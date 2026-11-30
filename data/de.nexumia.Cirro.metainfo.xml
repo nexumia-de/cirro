@@ -50,30 +50,46 @@
   <screenshots>
     <screenshot type="default">
       <caption>Rain radar for Germany with the past hour</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.7.0/radar-phone-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.0/radar-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Rain radar for Germany with the past hour</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.7.0/radar-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.0/radar-desktop-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Rain forecast one hour ahead</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.7.0/forecast-phone-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.0/forecast-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Rain forecast one hour ahead</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.7.0/forecast-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.0/forecast-desktop-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Temperature forecast and other weather maps</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.7.0/temperature-phone-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.0/temperature-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Temperature forecast and other weather maps</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.7.0/temperature-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.0/temperature-desktop-light.png</image>
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.8.0" date="2026-11-30">
+      <description>
+        <ul>
+          <li>Weather Radar has its own teal accent colour, and Preferences has a new Style choice: Follow System, Light or Dark.</li>
+          <li>The rain chart lines up with the time slider, marks the time you selected and shows its unit (mm/h).</li>
+          <li>Starting without a place now offers Use My Location and Search buttons, a searched place has a visible Add button, pins no longer sit on top of the town they mark, and a warning's advice is shown as normal text under "What to Do".</li>
+          <li>Map Layers on the phone: the chosen variant is readable below the layer name, descriptions use plain words, and the map names the layer it shows and when it was updated.</li>
+          <li>Show My Location and Search Places are now at the lower end of the map and Add Place at the bottom of the places list, within thumb reach on the phone; the header shows the full place name, and Play, Map Layers and the place menu button are larger touch targets.</li>
+          <li>At phone width the "No radar data" and "out of date" messages no longer cover the top of the map and the zoom-in button.</li>
+          <li>The Map Layers button stays usable while there is no radar data or the shown layer has no time steps.</li>
+          <li>Deleting a place from the Places page on the phone now shows the notification with Undo there, instead of on the hidden map page.</li>
+          <li>Without a connection the app now says "No radar data" with a Retry button instead of an endless "Loading radar…" and a message that blocked other messages.</li>
+          <li>The rain legend shows the same colours as the radar on the map in dark style.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.7.0" date="2026-11-23">
       <description>
         <ul>
