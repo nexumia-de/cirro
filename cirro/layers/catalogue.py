@@ -44,6 +44,7 @@ class Variant:
     lead: timedelta = timedelta(0)
     every: timedelta | None = None
     dims: tuple = ()  # other WMS dimensions: (name, value) pairs
+    details: str | None = None  # the model behind it; None: the layer's
 
 
 @dataclass(frozen=True)
@@ -73,7 +74,9 @@ class Layer:
     wms: tuple  # WMS layer names, drawn in one request
     role: str = BASE
     note: str = ""  # subtitle in the picker, in plain words: area and reach
-    details: str = ""  # the model behind it: next to the legend, not in the picker
+    # The model behind it: next to the legend, not in the picker. A variant
+    # from another model has its own (`Variant.details`).
+    details: str = ""
     style: str | None = None
     past: timedelta = timedelta(0)  # how far back the time bar reaches
     variants: tuple = ()
@@ -93,7 +96,7 @@ class Layer:
 
     def variant(self, index):
         if not self.variants:
-            return Variant("", self.wms, "", self.style)
+            return Variant("", self.wms, "", self.style, details=self.details)
         v = self.variants[min(max(index, 0), len(self.variants) - 1)]
         return Variant(
             v.label,
@@ -103,6 +106,7 @@ class Layer:
             v.lead,
             v.every,
             v.dims,
+            v.details if v.details is not None else self.details,
         )
 
 
@@ -434,11 +438,12 @@ LAYERS = (
         value=Value("wind"),
         variants=(
             Variant("Global model"),
-            Variant("AI model", ("Aicon_reg025_fd_sl_UV10M",)),
+            Variant("AI model", ("Aicon_reg025_fd_sl_UV10M",), details="AICON model"),
             Variant(
                 "Sea",
                 ("Ewam_reg005x010_fd_sl_UV10M",),
                 style="ewam_reg005x010_fd_sl_uv10m_windbarbs_epsg3857",
+                details="Wave model, ~5 km",
             ),
         ),
     ),
@@ -467,8 +472,12 @@ LAYERS = (
         value=TEMPERATURE,
         variants=(
             Variant("Europe model"),
-            Variant("Global model, 7 days", ("Icon_reg025_fd_sl_T2M",)),
-            Variant("AI model", ("Aicon_reg025_fd_sl_T",)),
+            Variant(
+                "Global model, 7 days",
+                ("Icon_reg025_fd_sl_T2M",),
+                details="ICON global model, ~28 km",
+            ),
+            Variant("AI model", ("Aicon_reg025_fd_sl_T",), details="AICON model, ~28 km"),
         ),
     ),
     Layer(
@@ -501,13 +510,16 @@ LAYERS = (
         variants=(
             Variant("Europe model"),
             Variant("Europe model, dense", style="icon-eu_reg00625_fd_sl_qff_isolines_dense"),
-            Variant("Global model", ("Icon_reg025_fd_sl_PMSL",), style=""),
-            Variant("AI model", ("Aicon_reg025_fd_sl_PMSL",), style=""),
+            Variant(
+                "Global model", ("Icon_reg025_fd_sl_PMSL",), style="", details="ICON global model"
+            ),
+            Variant("AI model", ("Aicon_reg025_fd_sl_PMSL",), style="", details="AICON model"),
             Variant(
                 "Ensemble mean",
                 ("Icon-eps_reg025_fd_sl_PMSL",),
                 style="",
                 dims=(("ENSEMBLE_PRODUCT", "Products:Unweighted mean of all members"),),
+                details="ICON ensemble",
             ),
         ),
     ),
@@ -563,10 +575,11 @@ LAYERS = (
         variants=(
             Variant("Europe"),
             Variant("Europe, clear sky", ("UVI_CS",)),
-            Variant("World, cloudy", ("UVI_Global_CL",)),
-            Variant("World, clear sky", ("UVI_Global_CS",)),
+            # The worldwide fields are not ICON-EU; their model is not recorded.
+            Variant("World, cloudy", ("UVI_Global_CL",), details=""),
+            Variant("World, clear sky", ("UVI_Global_CS",), details=""),
             Variant("Time of maximum", ("UVZeit",)),
-            Variant("Time of maximum, world", ("UVZeit_Global_CL",)),
+            Variant("Time of maximum, world", ("UVZeit_Global_CL",), details=""),
         ),
     ),
     Layer(

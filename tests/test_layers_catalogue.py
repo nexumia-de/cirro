@@ -66,3 +66,21 @@ def test_notes_are_plain_words():
         for word in jargon:
             assert word not in layer.note, f"{layer.id}: {word}"
         assert "overlay" not in layer.note.lower()
+
+
+def test_details_name_the_model_of_the_variant_shown():
+    """A variant from another model does not carry the layer's model."""
+    temperature = catalogue.get("temperature")
+    assert temperature.variant(0).details == "ICON-EU model, ~7 km"
+    assert temperature.variant(1).details == "ICON global model, ~28 km"
+    assert temperature.variant(2).details == "AICON model, ~28 km"
+    assert catalogue.get("uv").variant(2).details == ""
+    assert catalogue.get("satellite").variant(1).details == "Meteosat"
+    assert catalogue.get("lightning").variant(0).details == ""
+    for layer in catalogue.LAYERS:
+        for index, variant in enumerate(layer.variants):
+            wms = layer.variant(index).wms[0].lower()
+            if wms.startswith("aicon"):
+                assert "AICON" in layer.variant(index).details, f"{layer.id}: {variant.label}"
+            elif wms.startswith("icon_"):
+                assert "ICON global" in layer.variant(index).details, f"{layer.id}: {variant.label}"

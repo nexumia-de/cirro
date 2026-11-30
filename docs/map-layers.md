@@ -52,9 +52,13 @@ issues below decide which ones and how they are presented.
 - Picker rows ([decision](decisions/layer-picker-rows.md), issue #92):
   a layer with variants is an `AdwComboRow` with `use-subtitle`; its
   subtitle is "variant · note" and wraps, so no value is cut at 360 px.
+  libadwaita writes the variant alone into the subtitle (after
+  `notify::selected` since 1.6); the row puts the note back on
+  `notify::subtitle`.
   Notes are plain words; "overlay" is not written, the switch says it.
 - The legend has a heading: the layer and its variant
-  ("Temperature · Europe model"), then `details` in dim text; it shows
+  ("Temperature · Europe model"), then the `details` of that variant
+  (`Variant.details`, else the layer's) in dim text; it shows
   as soon as the layer is chosen. The header's "Updated …" is about the
   base layer shown (`timeaxis.updated()`): the model run, else the
   latest step that is not in the future; a date for daily layers.

@@ -32,6 +32,9 @@ def test_variant_row_keeps_the_variant_in_the_subtitle():
     assert row.get_subtitle() == "1 hour · Europe"
     row.set_selected(3)
     assert row.get_subtitle() == "24 hours · Europe"
+    # libadwaita after 1.5 writes the variant alone after notify::selected.
+    row.set_subtitle("24 hours")
+    assert row.get_subtitle() == "24 hours · Europe"
 
 
 def test_shown_title():

@@ -30,10 +30,16 @@ def _variant_row(layer, selected):
     )
 
     def update(*_):
-        row.set_subtitle(subtitle(layer, row.get_selected()))
+        text = subtitle(layer, row.get_selected())
+        if row.get_subtitle() != text:
+            row.set_subtitle(text)
 
-    # Connected first: the row has the new subtitle when the choice applies.
+    # libadwaita writes the variant alone into the subtitle, before
+    # notify::selected up to 1.5 and after it in later versions: put the
+    # note back whenever it does. Connected first: the row has the new
+    # subtitle when the choice applies.
     row.connect("notify::selected", update)
+    row.connect("notify::subtitle", update)
     update()
     return row
 

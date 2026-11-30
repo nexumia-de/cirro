@@ -27,7 +27,8 @@ showed; "Updated …" in the header was always the radar's time.
   rejected: the variant of a layer that is not chosen would be hidden,
   and choosing a variant is how such a layer is chosen.
 - `Layer.note` is plain words (area, reach); the model is
-  `Layer.details`. "overlay" is not written: the switch says it.
+  `Layer.details`, or `Variant.details` where a variant comes from
+  another model. "overlay" is not written: the switch says it.
 - The legend has a heading: the layer and variant ("Pollen · Birch"),
   then the details in dim text. It is shown as soon as the layer is
   chosen, also while the legend loads or when a layer has none.
@@ -39,8 +40,11 @@ showed; "Updated …" in the header was always the radar's time.
 
 - The details of an overlay are not shown anywhere (overlays have no
   legend); they stay in the catalogue.
-- The subtitle is set by the picker after libadwaita set it to the
-  variant alone. Should a later libadwaita set it again afterwards, the
-  row shows the variant without the note.
+- libadwaita sets the subtitle to the variant alone: before
+  `notify::selected` in 1.5, after it in later versions (read in
+  `adw-combo-row.c` on 2026-11-30). The picker therefore sets its own
+  subtitle on `notify::selected` and again on `notify::subtitle`. Only
+  1.5 was run; the later order is covered by a test that writes the
+  subtitle the way libadwaita does.
 - To reverse: in `cirro/layers/picker.py` build the rows without
   `use_subtitle` and pass `subtitle(layer)`.

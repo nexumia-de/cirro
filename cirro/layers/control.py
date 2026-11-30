@@ -131,8 +131,8 @@ class LayerControl:
         if manager.base is None:
             self.legend.set_legend(legend)
             return
-        layer = manager.base.layer
-        self.legend.set_legend(legend, shown_title(layer, manager.base_variant), layer.details)
+        title = shown_title(manager.base.layer, manager.base_variant)
+        self.legend.set_legend(legend, title, manager.base.variant.details)
 
     # Failures and taps
 
