@@ -1,17 +1,25 @@
-"""Preferences: the place selected at startup, the playback speed and
-saving mobile data (docs/places.md, default place; cirro/data_saver.py)."""
+"""Preferences: the place selected at startup, the playback speed,
+saving mobile data and the style (docs/places.md, default place;
+cirro/data_saver.py; docs/design.md)."""
 
 import gi
 
 gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, GLib, Gtk  # noqa: E402
+from phosh_toolkit.style import style_row  # noqa: E402
 
-from cirro.timebar import SPEEDS  # noqa: E402
+from cirro.settings_file import load_string, save_string  # noqa: E402
+from cirro.timebar import SETTINGS, SPEEDS  # noqa: E402
+
+# Group and key of the style in settings.ini.
+STYLE_KEY = ("appearance", "style")
 
 
 class PreferencesDialog(Adw.PreferencesDialog):
-    def __init__(self, store, speed_action, saver_action=None, notify_action=None):
+    def __init__(
+        self, store, speed_action, saver_action=None, notify_action=None, settings=SETTINGS
+    ):
         super().__init__(search_enabled=False)
         self._store = store
         self._places = [store.own] + store.places()
@@ -76,6 +84,15 @@ class PreferencesDialog(Adw.PreferencesDialog):
         places.add(notify)
         page.add(places)
         page.add(radar)
+        # Follow System / Light / Dark, applied at once and kept
+        # (docs/design.md; main.py applies it at start-up).
+        appearance = Adw.PreferencesGroup(title="Appearance")
+        self.style_row = style_row(
+            load_string(*STYLE_KEY, "system", settings),
+            lambda style: save_string(*STYLE_KEY, style, settings),
+        )
+        appearance.add(self.style_row)
+        page.add(appearance)
         self.add(page)
 
     def _on_place(self, row, _):

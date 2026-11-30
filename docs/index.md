@@ -17,6 +17,7 @@ Change history is in [log.md](log.md).
 
 # Design
 
+* [Visual design](design.md) - Cirro's teal accent and why it is not a radar colour; the Style choice (Follow System / Light / Dark) in the preferences.
 * [Radar architecture](radar-architecture.md) - How radar frames are fetched, cached, projected and animated on the map.
 * [Point nowcast](nowcast.md) - Rain rate at the selected place over 3 hours, the bar chart and the "Rain starts in N min" sentence.
 * [Warnings per place](warnings.md) - Official DWD warnings from the CAP status zip for the selected and every saved place: a line under the nowcast, the places list and a dialog with list and detail page.
