@@ -20,6 +20,11 @@ GUIDES = (1, 10)
 UNIT = "mm/h"
 # Width of the cursor at the selected time; the "Now" line is 1 px.
 CURSOR = 2
+NO_PLACE = "Add a place to see its rain"
+NO_DATA_YET = "Waiting for radar data"
+# Least height of the row's text buttons: a touch target (a stock
+# button is 34 px high).
+TOUCH_HEIGHT = 44
 
 
 def _rgba(rgb):
@@ -195,10 +200,34 @@ class NowcastView(Gtk.Box):
         )
         row.append(self._sentence)
         row.append(self._place)
+        # Saves an unsaved point (a search result); shown instead of the
+        # actions menu (issue #93).
+        self._add = Gtk.Button(
+            label="_Add",
+            use_underline=True,
+            action_name="win.add-place",
+            valign=Gtk.Align.CENTER,
+            tooltip_text="Add Place",
+            height_request=TOUCH_HEIGHT,
+            visible=False,
+        )
+        row.append(self._add)
         if actions:
             actions.set_valign(Gtk.Align.CENTER)
             row.append(actions)
         self.append(row)
+        # Without any place: the two ways to get one.
+        self._first_run = Gtk.Box(spacing=6, homogeneous=True, margin_bottom=6)
+        for label, action in (("Use My _Location", "win.locate"), ("_Search", "win.search")):
+            self._first_run.append(
+                Gtk.Button(
+                    label=label,
+                    use_underline=True,
+                    action_name=action,
+                    height_request=TOUCH_HEIGHT,
+                )
+            )
+        self.append(self._first_run)
         # The window's breakpoint hides the chart itself; this box hides
         # it while there is nothing to show.
         self.chart = NowcastChart()
@@ -220,20 +249,28 @@ class NowcastView(Gtk.Box):
         self._cache = {k: v for k, v in list(self._cache.items()) if k[0] in names}
         self._start()
 
-    def set_place(self, position, label=""):
-        """Sample at (latitude, longitude), or show a hint without one.
-        `label` says what the place is, e.g. "My location"."""
+    def set_place(self, position, label="", unsaved=False, hint=None):
+        """Sample at (latitude, longitude), or show a hint without one:
+        `hint`, or else how to get a place, with buttons. `label` says
+        what the place is, e.g. "My location"; `unsaved` offers to add
+        it."""
         self._place.set_label(label)
         self._place.set_visible(bool(label))
+        self._add.set_visible(bool(position) and unsaved)
+        self._first_run.set_visible(not position and hint is None)
+        if not position:
+            self._sentence.set_label(hint or NO_PLACE)
         point = position and (round(position[0], 3), round(position[1], 3))
         if point == self._point and point:
             return
         self._point = point
         if not point:
             self._generation += 1
-            self._sentence.set_label("Add a place or search for one")
             self._chart_box.set_visible(False)
             return
+        if not self._entries:
+            # Nothing to sample yet: don't leave the hint standing.
+            self._sentence.set_label(NO_DATA_YET)
         self._start()
 
     def _start(self):

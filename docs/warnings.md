@@ -22,7 +22,9 @@ sources:
   "Now, until further notice"). A row pushes the detail page inside the
   dialog (back button, swipe back): headline, level, period, height
   limit when the warning applies only above or below a height, the
-  description, the instruction and "Source: Deutscher Wetterdienst".
+  description, the instruction as body text under the heading "What to
+  Do" (it is the most actionable text of the page, issue #93) and
+  "Source: Deutscher Wetterdienst".
   With one warning the dialog opens on its detail page.
 - Texts are DWD's English CAP texts, unchanged, so they carry the DWD
   source note.

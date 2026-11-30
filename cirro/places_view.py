@@ -10,6 +10,8 @@ from gi.repository import Adw, Gio, GLib, GObject, Gtk  # noqa: E402
 
 from cirro.pins import OWN_ICON, PLACE_ICON, status  # noqa: E402
 
+EMPTY_HINT = "No saved places yet. Add one to see its rain here."
+
 
 class PlacesView(Gtk.ScrolledWindow):
     """`activated(place id)` when a row is chosen."""
@@ -27,7 +29,21 @@ class PlacesView(Gtk.ScrolledWindow):
         self._list = Gtk.ListBox(css_classes=["navigation-sidebar"])
         self._list.update_property([Gtk.AccessibleProperty.LABEL], ["Places"])
         self._list.connect("row-activated", self._on_row_activated)
-        self.set_child(self._list)
+        # Says how the list fills while only the own location is in it.
+        self._hint = Gtk.Label(
+            label=EMPTY_HINT,
+            xalign=0,
+            wrap=True,
+            margin_start=18,
+            margin_end=18,
+            margin_top=6,
+            margin_bottom=12,
+            css_classes=["dim-label"],
+        )
+        box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+        box.append(self._list)
+        box.append(self._hint)
+        self.set_child(box)
         store.connect("changed", lambda *_: self._rebuild())
         self._rebuild()
 
@@ -60,6 +76,7 @@ class PlacesView(Gtk.ScrolledWindow):
 
     def _rebuild(self):
         self._list.bind_model(self._store.model, self._row)
+        self._hint.set_visible(not self._store.places())
         self._update_selection()
 
     def _update_selection(self):
@@ -115,10 +132,11 @@ class PlacesView(Gtk.ScrolledWindow):
                 item = Gio.MenuItem.new("Move _Down", None)
                 item.set_action_and_target_value("win.place-down", target)
                 menu.append_item(item)
-        for label, action in (
-            ("_Rename…", "win.rename-place"),
-            ("Set as _Default", "win.set-default-place"),
-        ):
+        actions = [("_Rename…", "win.rename-place")]
+        # Not for the place that already is the default one.
+        if place is not self._store.default:
+            actions.append(("Set as _Default", "win.set-default-place"))
+        for label, action in actions:
             item = Gio.MenuItem.new(label, None)
             item.set_action_and_target_value(action, target)
             menu.append_item(item)

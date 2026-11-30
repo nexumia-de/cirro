@@ -147,3 +147,23 @@ def test_disk_cache_round_trip(tmp_path):
     assert cache.load() == (None, None)
     cache.save(b"zip", '"abc"')
     assert cache.load() == (b"zip", '"abc"')
+
+
+def test_detail_page_shows_the_instruction_as_body_text(warnings):
+    gi = pytest.importorskip("gi")
+    gi.require_version("Adw", "1")
+    from gi.repository import Adw, Gtk
+
+    from cirro.warnings.view import INSTRUCTION_HEADING, WarningsDialog
+    from tests.widgets import descendants
+
+    if not Gtk.init_check():
+        pytest.skip("no display")
+    Adw.init()
+    warning = next(w for w in warnings if w.instruction)
+    labels = descendants(WarningsDialog([warning])._detail_page(warning), Gtk.Label)
+    heading = next(label for label in labels if label.get_label() == INSTRUCTION_HEADING)
+    advice = next(label for label in labels if label.get_label() == warning.instruction)
+    assert heading.has_css_class("heading")
+    assert not advice.has_css_class("dim-label")
+    assert labels.index(heading) + 1 == labels.index(advice)

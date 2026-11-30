@@ -14,7 +14,8 @@ pin turns teal (the [accent](design.md)) and its name becomes the header title. 
 [point nowcast](nowcast.md) below the map (sentence and chart) is for
 that place. The search (magnifier at the lower end of the map, Ctrl+F) shows a found
 city or town without saving it: it gets a teal pin, its name becomes
-the title, and the nowcast row says "Not saved" and offers "Add Place".
+the title, and the nowcast row says "Not saved" and has an "Add"
+button that saves it (in place of the actions menu, issue #93).
 A tap on the map does nothing; it only pans (the owner's call on
 2026-10-27: a pin dropped by every tap got in the way).
 
@@ -29,19 +30,31 @@ places list; its menu opens upwards:
   of the map, the header shows "Cancel" and "Save", and the user pans
   the map under the pin; "Save" adds a place at the map centre and
   selects it. Pins and rows don't change the selection meanwhile.
+  "Cancel" is the only way out: the header has no back arrow to the
+  list on the phone. The nowcast row reads "Pan the map to the new
+  place" instead of the nowcast, details and warnings of the place
+  selected before, which come back when the mode ends (issue #93).
 
 A **long press** (touch) or a **right click** (mouse) on the map opens
 a small menu at that spot (issue #51, `cirro/map_press.py`): "Add
 Place Here" saves a place there, names it from Nominatim and selects
 it; "Show Rain Here" shows the nowcast there as an unsaved point ("Not
-saved", with "Add Place" in its menu), like a search result. A plain
+saved", with the "Add" button), like a search result. A plain
 tap still only pans. Not offered while choosing a place on the map.
 
 Places can't be moved. To change a spot, add a new place and delete
 the old one.
 
-With no place at all, the nowcast row reads "Add a place or search for
-one". The old fallback to the map centre is gone (issue #38).
+With no place at all, the nowcast row reads "Add a place to see its
+rain" above two buttons, "Use My Location" (`win.locate`, the same as
+the header's button) and "Search" (`win.search`); the old plain hint
+could not be tapped (issue #93). The old fallback to the map centre is
+gone (issue #38). While only the own location is in the places list,
+a line below it says "No saved places yet. Add one to see its rain
+here."
+The two buttons and the "Add" button of an unsaved point are at least
+44 px high (`TOUCH_HEIGHT` in `cirro/nowcast_view.py`); a stock text
+button is 34 px.
 
 On the desktop the places are also listed in a sidebar. On the phone
 (below 600 sp) the sidebar is its own page *below* the map: the map's
@@ -149,9 +162,9 @@ sentence ("Place Actions"). Each sidebar row has the same menu, plus
 
 | Action | Effect |
 |---|---|
-| Add Place | Only for an unsaved search result: saves it and selects it. |
+| Add Place | Only for an unsaved point (search result, "Show Rain Here"): the "Add" button next to "Not saved" saves it and selects it. |
 | Rename… | `AdwAlertDialog` with an `AdwEntryRow` (Enter confirms). "Use Default Name" drops the custom name. |
-| Set as Default | The place selected at startup. |
+| Set as Default | The place selected at startup. Not offered for the place that already is the default one, in both menus. |
 | Delete | Removes the place. The toast offers "Undo", with no confirmation dialog. It shows on the page in front: on the list while the list covers the map (phone), on the map otherwise (`cirro/toasts.py`, issue #86). The map layers' toasts stay on the map. The own location can't be deleted. |
 | Move Up / Move Down | Reorder in the sidebar (keyboard friendly; no drag and drop). |
 
@@ -207,6 +220,14 @@ and 11):
 
 - The pins are `GtkButton`s in a `ShumateMarkerLayer`, styled `osd` and
   `circular`. `style.css` (`.cirro-pin`) makes them at least 44×44 px.
+- A pin sits above its point, its lower edge on it, so it does not
+  hide the map's label of the town it marks (issue #93); a label the
+  map draws above the town's dot can still be covered. The marker layer
+  centres a marker on its point (libshumate 1.2 on the dev host ignores
+  a marker's `valign`), so `pins.raise_pin()` gives the button an empty
+  bottom margin as high as the pin (`PIN_SIZE`). The unsaved point and
+  the fixed pin of "Choose on Map" sit the same way; only the pin
+  itself takes taps, the empty half below does not.
   The own location uses `find-location-symbolic` and saved places
   `mark-location-symbolic`, so the icon tells them apart, not colour.
   The selected pin adds `suggested-action`, and the header title names

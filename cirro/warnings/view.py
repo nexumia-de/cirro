@@ -13,6 +13,7 @@ from cirro.layers.legend import swatch_class  # noqa: E402
 from cirro.warnings import cap, text  # noqa: E402
 
 SOURCE_NOTE = "Source: Deutscher Wetterdienst"
+INSTRUCTION_HEADING = "What to Do"
 
 
 def _swatch(warning):
@@ -136,7 +137,12 @@ class WarningsDialog(Adw.Dialog):
         if warning.description:
             box.append(_label(warning.description))
         if warning.instruction:
-            box.append(_label(warning.instruction, ["dim-label"]))
+            # The most actionable text of the page: body text under
+            # its own heading (issue #93).
+            advice = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=6)
+            advice.append(_label(INSTRUCTION_HEADING, ["heading"]))
+            advice.append(_label(warning.instruction))
+            box.append(advice)
         note = SOURCE_NOTE
         if warning.sender and warning.sender != "Deutscher Wetterdienst":
             note = f"{warning.sender}\n{note}"

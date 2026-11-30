@@ -1,0 +1,1 @@
+Starting without a place now offers Use My Location and Search buttons, a searched place has a visible Add button, pins no longer sit on top of the town they mark, and a warning's advice is shown as normal text under "What to Do".
