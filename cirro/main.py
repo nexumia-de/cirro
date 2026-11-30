@@ -128,7 +128,7 @@ class Application(Adw.Application):
         )
         # Follow System, Light or Dark, chosen in the preferences.
         style.apply(load_string(*STYLE_KEY, "system"))
-        # Running from the source tree: the app icon is not installed.
+        # Running from the source tree: the icons are not installed.
         icons = Path(__file__).resolve().parent.parent / "data" / "icons"
         if icons.is_dir():
             Gtk.IconTheme.get_for_display(Gdk.Display.get_default()).add_search_path(str(icons))
