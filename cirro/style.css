@@ -11,6 +11,39 @@
   min-width: 10px;
 }
 
+/* Radar legend: one swatch per class of colors.SCALE, in the same order.
+   Data colours, opaque so they look the same in light and dark style
+   (docs/decisions/colour-scale.md); tests/test_legend.py keeps them in
+   step with colors.SCALE. */
+.cirro-radar-swatch {
+  min-height: 10px;
+  border-radius: 2px;
+}
+.cirro-radar-swatch-0 {
+  background-color: #9bd5f5;
+}
+.cirro-radar-swatch-1 {
+  background-color: #4a9ee8;
+}
+.cirro-radar-swatch-2 {
+  background-color: #1c5fd1;
+}
+.cirro-radar-swatch-3 {
+  background-color: #2eb84f;
+}
+.cirro-radar-swatch-4 {
+  background-color: #f2d022;
+}
+.cirro-radar-swatch-5 {
+  background-color: #f28a1c;
+}
+.cirro-radar-swatch-6 {
+  background-color: #e01b24;
+}
+.cirro-radar-swatch-7 {
+  background-color: #b51cc9;
+}
+
 /* Warnings line under the nowcast: a full-width button. */
 .cirro-warnings {
   padding: 4px 6px;
