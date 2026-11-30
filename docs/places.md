@@ -151,7 +151,7 @@ sentence ("Place Actions"). Each sidebar row has the same menu, plus
 | Add Place | Only for an unsaved search result: saves it and selects it. |
 | Rename… | `AdwAlertDialog` with an `AdwEntryRow` (Enter confirms). "Use Default Name" drops the custom name. |
 | Set as Default | The place selected at startup. |
-| Delete | Removes the place. The toast offers "Undo", with no confirmation dialog. The own location can't be deleted. |
+| Delete | Removes the place. The toast offers "Undo", with no confirmation dialog. It shows on the page in front: on the list while the list covers the map (phone), on the map otherwise (`cirro/toasts.py`, issue #86). The own location can't be deleted. |
 | Move Up / Move Down | Reorder in the sidebar (keyboard friendly; no drag and drop). |
 
 The issue asked for a bottom sheet on the phone and a popover on the
@@ -218,3 +218,8 @@ button worked (2026-10-26). On the phone the owner confirmed
 marked as not current, and it updates once a fix arrives again. Not
 checked yet: touch on the phone, the on-screen keyboard over the
 rename and search dialogs, and "Current Location" in the "+" menu.
+
+Delete toast (issue #86, 2026-11-30, driver script on recorded data):
+at 360×720 with the list in front, "“Cabin” deleted" with Undo shows at
+the bottom of the list and Undo brings the place back; at 360×720 on the
+map page and at 1000×700 it shows on the map, above the bar below it.
