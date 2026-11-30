@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-11-30
+* **Creation**: [Visual design](design.md) (issue #88): Cirro's own accent, teal `#0e7c86` with white text (4.95:1), instead of libadwaita's blue, which was close to the radar colours of light rain; Preferences → Appearance → Style (Follow System / Light / Dark) with `phosh_toolkit.style`, kept in `settings.ini` (`settings_file.load_string`/`save_string`) and applied at start-up. Checked at 360×720 (light and dark) and 1000×700 on the libadwaita 1.5 host, where the accent comes from the `@define-color` fallback; review: the CSS variables rendered on libadwaita 1.7 (light, dark, high contrast, Preferences) and the pin contrast per radar class recorded in the design concept.
 * **Update**: [Radar architecture](radar-architecture.md) refresh policy (issue #87): without any radar data the banner shows "No radar data – check the connection" with "Retry" and the time bar says "No radar data"; the endless failure toasts are gone (radar: banner or the short "Reload failed"; map layers: "Layer not available" with Retry, [map layers](map-layers.md)), so Undo and "Location unavailable" are no longer held back. New `cirro/radar_status.py`. Checked offline at 360×720 and 1000×700 and with a driver script (failure, Retry, Show My Location, failing layer, demo data).
 
 ## 2026-11-22

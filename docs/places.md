@@ -10,10 +10,10 @@ generated: { by: claude-code/2.1.310, at: 2026-10-26T20:00:00Z }
 
 Each saved place is a pin on the map, and the own location has its
 own pin with a different icon. Tapping a pin selects it. The selected
-pin turns blue and its name becomes the header title. The
+pin turns teal (the [accent](design.md)) and its name becomes the header title. The
 [point nowcast](nowcast.md) below the map (sentence and chart) is for
 that place. The search (magnifier in the header, Ctrl+F) shows a found
-city or town without saving it: it gets a blue pin, its name becomes
+city or town without saving it: it gets a teal pin, its name becomes
 the title, and the nowcast row says "Not saved" and offers "Add Place".
 A tap on the map does nothing; it only pans (the owner's call on
 2026-10-27: a pin dropped by every tap got in the way).
@@ -24,7 +24,7 @@ New places come from the "+" menu of the places list ("Add Place"):
 - **Current Location**: a saved place at the own location's current
   fix. Without a fix from this session it starts the location portal
   and saves on the first fix, or shows "Location unavailable".
-- **Choose on Map**: a pick mode. A fixed blue pin sits in the middle
+- **Choose on Map**: a pick mode. A fixed teal pin sits in the middle
   of the map, the header shows "Cancel" and "Save", and the user pans
   the map under the pin; "Save" adds a place at the map centre and
   selects it. Pins and rows don't change the selection meanwhile.
@@ -178,6 +178,8 @@ Preferences (main menu, Ctrl+,) is an `AdwPreferencesDialog` with:
 - "Playback Speed": moved here from the main menu. The setting stays in
   `settings.ini` (`cirro/timebar.py`) through the action
   `app.playback-speed`.
+- "Style" in the group Appearance: Follow System, Light or Dark
+  ([visual design](design.md)).
 
 "Reload Radar" moved from the header into the main menu (Ctrl+R, F5).
 The header had no room for it at 360 px next to the back, location and
