@@ -17,6 +17,13 @@
   padding: 0;
 }
 
+/* Buttons on the map and in the bottom bars: touch targets of at least
+   44 px (docs/places.md, thumb reach). */
+.cirro-touch {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
 
 /* Swatch of a coloured class in a map layer's legend. */
 .cirro-legend-chip {
