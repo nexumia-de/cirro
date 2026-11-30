@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-11-30
+* **Update**: [Radar architecture](radar-architecture.md) refresh policy (issue #87): without any radar data the banner shows "No radar data – check the connection" with "Retry" and the time bar says "No radar data"; the endless failure toasts are gone (radar: banner or the short "Reload failed"; map layers: "Layer not available" with Retry, [map layers](map-layers.md)), so Undo and "Location unavailable" are no longer held back. New `cirro/radar_status.py`. Checked offline at 360×720 and 1000×700 and with a driver script (failure, Retry, Show My Location, failing layer, demo data).
+
 ## 2026-11-22
 * **Update**: [Dependencies](dependencies.md): Cirro uses phosh-toolkit v0.8.1 (submodule, `phosh-toolkit` module, workflows) and adopts its [Report a Problem](../../phosh-toolkit/docs/feedback.md): main menu entry "Report a Problem…" (`app.report-problem`, installed by `feedback.install` with Cirro's `User-Agent`), and the About dialog's "Report an Issue" opens the bug form with version and device filled in. The `tests` job installs libadwaita, libshumate and libsoup typelibs and runs under `xvfb-run` with `PHOSH_TOOLKIT_TEST_KEYRING=memory`; `tests/test_report_problem.py`.
 * **Update**: DMI radar for Denmark built (issue #11, [decision](decisions/dmi-radar.md)): DMI facts verified live and recorded ([data sources](data-sources.md) section 8, including DMI's terms for mobile apps), oblique stereographic projection, DBZH → rain rate with the file's Z–R relation, full-range scans fetched only on start, return and Reload, provider chosen by the selected place. Checked live with a place in Copenhagen at 360×720.
