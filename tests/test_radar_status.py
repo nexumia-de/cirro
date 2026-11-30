@@ -54,14 +54,22 @@ def test_time_bar_says_why_it_is_empty():
     if not Gtk.init_check():
         pytest.skip("no display")
     bar = TimeBar()
+    # What others append (the Map Layers button) stays usable (#98).
+    extra = Gtk.Button()
+    bar.append(extra)
     assert LOADING in labels(bar)
     bar.set_empty(radar_status.NO_DATA)
     assert radar_status.NO_DATA in labels(bar)
     assert LOADING not in labels(bar)
-    assert not bar.get_sensitive()
+    assert not bar.usable
+    assert not bar._play.get_sensitive() and not bar._scale.is_sensitive()
+    assert extra.is_sensitive()
     # A retry is loading again; frames replace the text.
     bar.set_empty()
     assert LOADING in labels(bar)
     bar.set_frames([Entry("a", T0, T0, False, b"")], T0)
     assert LOADING not in labels(bar)
-    assert bar.get_sensitive()
+    assert bar.usable
+    assert bar._play.is_sensitive() and bar._scale.is_sensitive()
+    bar.set_timeless("No time steps")
+    assert not bar.usable and extra.is_sensitive()
