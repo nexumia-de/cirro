@@ -17,7 +17,7 @@ from cirro.legend import Legend  # noqa: E402
 from cirro.map_press import MapPress  # noqa: E402
 from cirro.namer import Namer  # noqa: E402
 from cirro.nowcast_view import NowcastView  # noqa: E402
-from cirro.pins import PLACE_ICON, PinLayer, status  # noqa: E402
+from cirro.pins import PIN_SIZE, PLACE_ICON, PinLayer, status  # noqa: E402
 from cirro.place_details import PlaceDetails  # noqa: E402
 from cirro.places import PlaceStore  # noqa: E402
 from cirro.places_rain import PlacesRain  # noqa: E402
@@ -50,6 +50,7 @@ SCALE_MIN_WIDTH = 860
 # Below this height the nowcast chart leaves too little map; the
 # sentence stays.
 CHART_MIN_HEIGHT = 560
+PICK_HINT = "Pan the map to the new place"
 
 
 class Window(Adw.ApplicationWindow):
@@ -114,6 +115,9 @@ class Window(Adw.ApplicationWindow):
         save.connect("clicked", lambda *_: self._finish_pick())
         self._pick_header = Adw.HeaderBar(
             title_widget=Adw.WindowTitle(title="Add Place", subtitle="Pan the map"),
+            # "Cancel" is the one way out: no back arrow to the list next
+            # to it on the phone.
+            show_back_button=False,
             show_start_title_buttons=False,
             show_end_title_buttons=False,
             visible=False,
@@ -160,6 +164,8 @@ class Window(Adw.ApplicationWindow):
             css_classes=["circular", "suggested-action", "cirro-pin"],
             halign=Gtk.Align.CENTER,
             valign=Gtk.Align.CENTER,
+            # Like the pins: the lower edge is on the point, the map centre.
+            margin_bottom=PIN_SIZE,
             can_target=False,
             visible=False,
         )
@@ -468,6 +474,7 @@ class Window(Adw.ApplicationWindow):
         add("place-down", lambda place_id: self._reorder(place_id, 1))
         add("add-place", self._add_point, None)
         add("search", self._search, None)
+        add("locate", self._on_locate, None)
         add("layers", lambda _: self.layers.present_picker(), None)
         add("add-place-search", self._add_from_search, None)
         add("add-current-location", self._add_current_location, None)
@@ -530,7 +537,6 @@ class Window(Adw.ApplicationWindow):
         if self._point:
             name, latitude, longitude = self._point
             title, label, position = name or "Selected Point", "Not saved", (latitude, longitude)
-            menu.append("_Add Place", "win.add-place")
         elif place:
             title, position = place.title, place.position
             label = status(place) or ""
@@ -548,10 +554,15 @@ class Window(Adw.ApplicationWindow):
                 menu.append_item(item)
         else:
             title, label, position = "Weather Radar", "", None
-        self._place_actions.set_visible(menu.get_n_items() > 0)
+        hint = None
+        if self._picking:
+            # The nowcast of the place selected before says nothing
+            # about the one being chosen.
+            label, position, hint = "", None, PICK_HINT
+        self._place_actions.set_visible(menu.get_n_items() > 0 and not self._picking)
         self._title.set_title(title)
         self._content.set_title(title)
-        self.nowcast.set_place(position, label)
+        self.nowcast.set_place(position, label, unsaved=bool(self._point), hint=hint)
         self.details.set_place(position)
         if position and isinstance(self.source, SourceSwitch):
             self.source.set_provider(provider.for_point(*position))
@@ -618,6 +629,7 @@ class Window(Adw.ApplicationWindow):
     def _start_pick(self, _):
         """Choose a new place: the map pans under a fixed pin."""
         self._picking = True
+        self._update_place()
         self.pins.select(None)
         self.split.set_show_content(True)
         self._crosshair.set_visible(True)
@@ -633,6 +645,7 @@ class Window(Adw.ApplicationWindow):
 
     def _end_pick(self):
         self._picking = False
+        self._update_place()
         self.pins.select(self._selected)
         self._crosshair.set_visible(False)
         self._pick_header.set_visible(False)

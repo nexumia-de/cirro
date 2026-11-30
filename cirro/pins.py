@@ -10,6 +10,18 @@ from gi.repository import GObject, Gtk, Shumate  # noqa: E402
 
 OWN_ICON = "find-location-symbolic"
 PLACE_ICON = "mark-location-symbolic"
+# Height of a pin (`.cirro-pin` in style.css).
+PIN_SIZE = 44
+
+
+def raise_pin(button):
+    """Put a pin above its point, the lower edge on it, so it does not
+    cover the map's label of the town it marks (issue #93). The marker
+    layer centres a marker on its point; an empty margin as high as the
+    pin below it moves the pin up by half of the marker."""
+    button.set_valign(Gtk.Align.START)
+    button.set_margin_bottom(PIN_SIZE)
+    return button
 
 
 def status(place):
@@ -34,10 +46,12 @@ class PinLayer(Shumate.MarkerLayer):
         # a selected pin; the nowcast row says "Not saved".
         self._point = Shumate.Marker(visible=False, can_target=False)
         self._point.set_child(
-            Gtk.Button(
-                icon_name=PLACE_ICON,
-                can_focus=False,
-                css_classes=["circular", "suggested-action", "cirro-pin"],
+            raise_pin(
+                Gtk.Button(
+                    icon_name=PLACE_ICON,
+                    can_focus=False,
+                    css_classes=["circular", "suggested-action", "cirro-pin"],
+                )
             )
         )
         self._point.get_child().update_property(
@@ -91,6 +105,6 @@ class PinLayer(Shumate.MarkerLayer):
         button.update_property([Gtk.AccessibleProperty.LABEL], [label])
         place_id = place.id
         button.connect("clicked", lambda *_: self.emit("activated", place_id))
-        marker = Shumate.Marker(child=button)
+        marker = Shumate.Marker(child=raise_pin(button))
         marker.set_location(place.latitude, place.longitude)
         return marker
