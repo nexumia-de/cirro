@@ -16,8 +16,10 @@ def test_swatches_match_the_colour_scale():
 
 
 def test_swatches_are_opaque():
-    block = CSS[CSS.index(".cirro-radar-swatch") :]
-    assert "rgba" not in block and "alpha(" not in block and "opacity" not in block
+    bodies = re.findall(r"\.cirro-radar-swatch[^{]*\{([^}]*)\}", CSS)
+    assert len(bodies) == len(colors.SCALE) + 1
+    for body in bodies:
+        assert "rgba" not in body and "alpha(" not in body and "opacity" not in body
 
 
 def test_no_swatch_css_in_python():
