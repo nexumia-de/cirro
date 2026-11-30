@@ -95,3 +95,4 @@ def test_updated_is_the_model_run_or_the_latest_past_step():
     assert updated(steps, "", now) == steps[1]
     assert updated(steps, "", parse_time("2026-11-07T05:00:00Z")) is None
     assert updated([], "", now) is None
+    assert updated([], "2026-11-07T03:00:00.000Z", now) is None  # no time axis

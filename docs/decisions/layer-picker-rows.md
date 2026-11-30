@@ -43,8 +43,9 @@ showed; "Updated …" in the header was always the radar's time.
 - libadwaita sets the subtitle to the variant alone: before
   `notify::selected` in 1.5, after it in later versions (read in
   `adw-combo-row.c` on 2026-11-30). The picker therefore sets its own
-  subtitle on `notify::selected` and again on `notify::subtitle`. Only
-  1.5 was run; the later order is covered by a test that writes the
-  subtitle the way libadwaita does.
+  subtitle on `notify::selected` and again on `notify::subtitle`. Run
+  on 1.5, 1.7.6 and 1.10.0 (the libadwaita of `org.gnome.Platform//51`,
+  the Flatpak's runtime): the note stays after a variant is chosen; a
+  test also writes the subtitle the way later versions do.
 - To reverse: in `cirro/layers/picker.py` build the rows without
   `use_subtitle` and pass `subtitle(layer)`.

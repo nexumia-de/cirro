@@ -134,11 +134,13 @@ def latest_at(times, now):
 
 def updated(steps, reference_time, now):
     """When the data of a layer is from: the model run of a forecast,
-    else the latest step that is not in the future. None: unknown."""
+    else the latest step that is not in the future. None: unknown, or
+    a layer without time steps."""
+    if not steps:
+        return None
     if reference_time:
         return parse_time(reference_time)
-    past = [time_ for time_ in steps if time_ <= now]
-    return past[-1] if past else None
+    return steps[latest_at(steps, now)] if steps[0] <= now else None
 
 
 def usable(steps, reference_time, lead, every=None):
