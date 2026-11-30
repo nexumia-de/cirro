@@ -46,6 +46,7 @@ def fps_override(environ=os.environ):
 # A longer gap between two frame clock ticks (a stall, a hidden window)
 # does not make the playhead jump.
 MAX_TICK_SECONDS = 0.1
+LOADING = "Loading radar…"
 
 
 def advance(position, frames, count, ready, hold=END_PAUSE_FRAMES):
@@ -239,9 +240,7 @@ class TimeBar(Gtk.Box):
         self._changed = self._adjustment.connect("value-changed", self._on_value_changed)
         column.append(self._scale)
         self.append(column)
-        self.set_sensitive(False)
-        self._time.set_label("--:--")
-        self._kind.set_label("Loading radar…")
+        self.set_empty()
 
     @property
     def index(self):
@@ -285,6 +284,11 @@ class TimeBar(Gtk.Box):
             self._adjustment.set_value(index)
         self._position = float(index)
         self._update(emit=True)
+
+    def set_empty(self, text=None):
+        """No radar frames: still loading, or `text` says why not."""
+        self.set_timeless(text or LOADING)
+        self._time.set_label("--:--")
 
     def set_timeless(self, text):
         """A map layer without time steps (climate maps, warnings only)."""
