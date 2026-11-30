@@ -102,6 +102,7 @@ M2 animates the whole timeline:
 | `cirro/timebar.py` | `TimeBar` widget (step 7); the playback timing is in pure functions (`advance()`, `blend()`, `due()`, `step_frames()`), tested in `tests/test_timebar.py`; `load_speed()` / `save_speed()` for the speed setting. |
 | `cirro/location.py` | Own location through the location portal (below). |
 | `cirro/radar_status.py` | Banner (no data, out of date) and the short failure toast texts. |
+| `cirro/banner_box.py` | Puts the banner above the map inside the page's content, so the map starts below it at every width. |
 | `cirro/window.py` | Map, location button and marker, stale banner, time bar, legend. Polls, plays and tracks the location only while the window is mapped and not `suspended`. The map scale shows kilometres only and is hidden below 600 sp (an `AdwBreakpoint`): at 360 px it overlapped the OSM and DWD attribution, which has to stay readable. |
 | `cirro/main.py` | `app.playback-speed(f)`: stateful action behind the "Playback Speed" radio items of the main menu (0.5, 1, 2), kept in the key file `$XDG_CONFIG_HOME/cirro/settings.ini` (`[playback] speed=`). `app.step-time(n)`: n frames later (earlier if negative), Ctrl+Right / Ctrl+Left; an app action so that screenshots can activate it over D-Bus. About dialog with "What's New" from `cirro/metainfo.py`. |
 
@@ -136,6 +137,15 @@ shows the toast "Reload failed" with the default timeout. No toast
 stays forever (`timeout=0`): toasts queue, so an endless one held back
 the Undo toast and "Location unavailable", and its long title was cut
 off at 360 px. Texts and the banner rule are in `cirro/radar_status.py`.
+
+The banner is the first child of the page's content, above the map
+(`cirro/banner_box.py`), not a top bar of the `AdwToolbarView` (issue
+#99): at 360 px its title and button take two rows (86 px), but as a
+top bar it got the height of one row (about 49 px, GTK 4.14 /
+libadwaita 1.5), lay over the top 37 px of the map and covered half of
+the zoom-in button. In the box it is measured for its width and the map
+gets the height that is left. Not checked with the newer libadwaita of
+the Flatpak's GNOME runtime; the box is right with either.
 
 Timings on the x86_64 dev container (M1): index table 0.5 s (once),
 colouring 40 ms per frame, member download 0.1–0.6 MB.
