@@ -132,10 +132,10 @@ else
 endif
 install_data(desktop, install_dir: get_option('datadir') / 'applications')
 install_data(metainfo, install_dir: get_option('datadir') / 'metainfo')
-install_data('data/icons' / base_id + '.svg',
+install_data('data/icons/hicolor/scalable/apps' / base_id + '.svg',
   install_dir: get_option('datadir') / 'icons/hicolor/scalable/apps',
   rename: app_id + '.svg')
-install_data('data/icons' / base_id + '-layers-symbolic.svg',
+install_data('data/icons/hicolor/symbolic/apps' / base_id + '-layers-symbolic.svg',
   install_dir: get_option('datadir') / 'icons/hicolor/symbolic/apps')
 
 desktop_file_validate = find_program('desktop-file-validate', required: false)
