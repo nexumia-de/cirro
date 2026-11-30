@@ -34,4 +34,4 @@ Change history is in [log.md](log.md).
 
 # Decision records
 
-* [Decisions](decisions/index.md) - Name, language, map widget, radar data source, colour scale, no own backend, smooth playback, movable own-location pin, radar focus without a forecast view, CAP warnings, metered polling, notifications, DMI radar for Denmark; rejected: forecast source.
+* [Decisions](decisions/index.md) - Name, language, map widget, radar data source, colour scale, no own backend, smooth playback, movable own-location pin, radar focus without a forecast view, CAP warnings, metered polling, notifications, DMI radar for Denmark, layer picker rows; rejected: forecast source.
