@@ -86,13 +86,13 @@ PHOSH_TOOLKIT_TEST_KEYRING=memory dbus-run-session -- xvfb-run -a python3.12 -m 
 Run from the source tree, the app adds `data/icons` to the icon theme
 search path, because the icons are not installed. The folder is laid out
 like the installed theme (`hicolor/scalable/apps`,
-`hicolor/symbolic/apps`): GTK 4.14 treats an icon lying directly in a
+`hicolor/symbolic/apps`): GTK (4.14, 4.18) treats an icon lying directly in a
 search path as a plain image even when its name ends in `-symbolic`, so
 it keeps the file's dark fill instead of the text colour and is
 invisible in dark style (issue #101; `tests/test_icons.py`). The lookup
 test needs GdkPixbuf's SVG loader (`librsvg2-common`): without it GTK
-finds no SVG icon at all, so the test is skipped; the CI test job does
-not install it and runs only the layout test. A new
+finds no SVG icon at all, so the test is skipped; the CI test job
+installs it so the test runs there. A new
 symbolic icon goes into `hicolor/symbolic/apps` and gets an
 `install_data` line in `meson.build`.
 

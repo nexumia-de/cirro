@@ -29,7 +29,7 @@ def loads_svg():
 
 
 def test_layers_icon_is_recoloured():
-    # Without the SVG loader (Ubuntu: librsvg2-common, missing in the CI
+    # Without the SVG loader (Ubuntu: librsvg2-common, installed in the CI
     # test job) GTK finds no SVG icon at all; the layout test below still
     # runs there.
     if not loads_svg():
