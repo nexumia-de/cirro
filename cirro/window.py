@@ -10,6 +10,7 @@ from phosh_toolkit.location import Location  # noqa: E402
 
 from cirro import provider, radar_source, radar_status  # noqa: E402
 from cirro.add_place_bar import add_place_bar  # noqa: E402
+from cirro.banner_box import banner_box  # noqa: E402
 from cirro.dmi_source import DmiSource  # noqa: E402
 from cirro.forward_swipe import ForwardSwipe  # noqa: E402
 from cirro.frames import FrameStore  # noqa: E402
@@ -194,10 +195,11 @@ class Window(Adw.ApplicationWindow):
             ),
             persist=not os.environ.get("CIRRO_DEMO_DATA"),
         )
-        view = Adw.ToolbarView(content=self._toasts)
+        # The banner is content, not a top bar: at 360 px it has two rows
+        # and lay over the map (issue #99).
+        view = Adw.ToolbarView(content=banner_box(self._banner, self._toasts))
         view.add_top_bar(header)
         view.add_top_bar(self._pick_header)
-        view.add_top_bar(self._banner)
         view.add_bottom_bar(Adw.Clamp(maximum_size=560, child=bottom))
 
         # Sidebar with the list of places (issue #18).
