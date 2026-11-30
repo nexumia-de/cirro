@@ -64,18 +64,40 @@ Durations of an hour or more read "1 h 25 min".
 cairo draw functions need pycairo, which the dev host lacks. Bar height
 is logarithmic between 0.05 and 50 mm/h (0.1 mm/h → 10 %, 1 → 43 %,
 10 → 77 %), bars use the radar scale's colours (data colours), and
-the guides at 1 and 10 mm/h, the axis, the "Now" line and the labels use
-the widget's foreground colour, so they follow dark and high-contrast
-styles. Colour is not the only carrier: bar height, the guide labels,
-the legend below and the sentence carry the same information; the
-chart is an accessible image whose description is the sentence. Time
-labels: "Now" and every full local hour that does not collide with it.
+the guides at 1 and 10 mm/h, the axis, the "Now" line, the cursor and
+the labels use the widget's foreground colour, so they follow dark and
+high-contrast styles. Colour is not the only carrier: bar height, the
+guide labels, the legend below and the sentence carry the same
+information; the chart is an accessible image whose description is the
+sentence. The guide labels "1" and "10" have their unit "mm/h" below
+them, left of the time labels. Time labels: "Now" and every full local
+hour that does not collide with it; every full hour keeps its tick, like
+the slider's marks below.
 
-Layout: 72 px high; fits 360 px (37 slots of about 9 px). An
+Time axis (issue #91): the chart has no axis of its own while the time
+bar shows the radar. `TimeBar.axis(chart)` returns the slider's
+`time_axis.Axis` in the chart's coordinates: the times of the first and
+last frame and the x of the slider's centre on them
+(`Gtk.Range.get_range_rect()`, inset by half the slider's measured
+width, which is how GtkRange places the slider and its marks). So a bar
+is right above the slider position of its time, and the hour labels are
+above the slider's hour marks; `tests/test_time_axis.py` compares the
+axis with the slider GTK draws. A 2 px cursor marks the selected time
+(`set_selected`, also between two frames during playback); the "Now"
+line is 1 px and fainter while the cursor is shown. While the time bar
+shows another map layer's timeline (or none), the chart spans its own
+width from −60 to +120 min as before, without a cursor; the window
+redraws the chart on every layer change, because a switch to a timeless
+or still loading layer emits no `selected`. The time bar
+has no "Now" mark: its label says "Now", the filled part of the bar ends
+there, and the chart's "Now" line is above it.
+
+Layout: 72 px high; fits 360 px (37 slots of about 6 px between the
+play button and the layers button). An
 `AdwBreakpoint` hides the chart below 560 sp of window height (phone in
 landscape), where the map would get too small; the sentence stays.
-Checked at 360×720 (light and dark), 720×360 and 1000×700 with the
-recorded demo data.
+Checked at 360×720 (light and dark) and 1000×700 with the recorded demo
+data and `app.step-time(12)` / `app.step-time(-8)`.
 
 # Open points
 

@@ -2,6 +2,7 @@
 rain rate at the selected place (docs/nowcast.md)."""
 
 import threading
+from datetime import timedelta
 
 import gi
 
@@ -9,12 +10,16 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gdk, GLib, Graphene, Gtk  # noqa: E402
 
 from cirro import colors, nowcast  # noqa: E402
+from cirro.time_axis import Axis  # noqa: E402
 from cirro.timebar import clock  # noqa: E402
 
 # Time axis of the chart, in minutes relative to the analysis time.
 FIRST, LAST, STEP = -60, 120, 5
 # Guide lines with their rate in mm/h.
 GUIDES = (1, 10)
+UNIT = "mm/h"
+# Width of the cursor at the selected time; the "Now" line is 1 px.
+CURSOR = 2
 
 
 def _rgba(rgb):
@@ -26,9 +31,12 @@ def _rgba(rgb):
 
 class NowcastChart(Gtk.Widget):
     """One bar per 5-min frame, height on a log scale of the rain rate,
-    coloured like the map. Chrome (axis, labels, "Now" line) uses the
-    widget's foreground colour, so it follows light, dark and high
-    contrast. Drawn with GtkSnapshot, which needs no pycairo."""
+    coloured like the map. Chrome (axis, labels, "Now" line, cursor)
+    uses the widget's foreground colour, so it follows light, dark and
+    high contrast. Drawn with GtkSnapshot, which needs no pycairo.
+
+    The time axis is the time bar's (`set_axis`): a bar sits right
+    above its slider position, and a cursor marks the selected time."""
 
     HEIGHT = 72
 
@@ -37,13 +45,29 @@ class NowcastChart(Gtk.Widget):
             hexpand=True, accessible_role=Gtk.AccessibleRole.IMG, css_classes=["caption", "numeric"]
         )
         self.update_property(
-            [Gtk.AccessibleProperty.LABEL], ["Rain rate from one hour ago to two hours ahead"]
+            [Gtk.AccessibleProperty.LABEL],
+            ["Rain rate in mm/h from one hour ago to two hours ahead"],
         )
         self._values = []
+        self._axis = lambda: None
+        self._selected = None
 
     def set_values(self, values):
         self._values = values or []
         self.queue_draw()
+
+    def set_axis(self, axis):
+        """`axis()` returns the time bar's `Axis` in this widget's
+        coordinates, or None while the time bar shows another timeline;
+        the chart then spans its own width."""
+        self._axis = axis
+        self.queue_draw()
+
+    def set_selected(self, time_):
+        """Draw the cursor at `time_`; None hides it."""
+        if time_ != self._selected:
+            self._selected = time_
+            self.queue_draw()
 
     def do_measure(self, orientation, for_size):
         if orientation == Gtk.Orientation.VERTICAL:
@@ -54,6 +78,20 @@ class NowcastChart(Gtk.Widget):
         layout = self.create_pango_layout(text)
         width, height = layout.get_pixel_size()
         return layout, width, height
+
+    def _own_axis(self, gutter, width):
+        """Without the time bar's axis: all values across the widget,
+        right of a gutter for the guide labels."""
+        t0 = next((v.valid_time - timedelta(minutes=v.minutes) for v in self._values), None)
+        if t0 is None:
+            return None
+        slot = (width - gutter) / ((LAST - FIRST) // STEP + 1)
+        return Axis(
+            t0 + timedelta(minutes=FIRST),
+            t0 + timedelta(minutes=LAST),
+            gutter + slot / 2,
+            width - slot / 2,
+        )
 
     def do_snapshot(self, snapshot):
         width, height = self.get_width(), self.get_height()
@@ -73,49 +111,68 @@ class NowcastChart(Gtk.Widget):
             snapshot.append_layout(layout, colour)
             snapshot.restore()
 
-        # Left gutter for the guide labels, bottom row for the time axis.
+        # Left of the plot: the guide labels and, in the axis row, their
+        # unit. Bottom row: the time axis.
         labels = [self._layout(str(g)) for g in GUIDES]
-        gutter = max(w for _, w, _ in labels) + 4
-        axis_h = self._layout("Now")[2]
+        unit, unit_w, axis_h = self._layout(UNIT)
+        gutter = max([unit_w] + [w for _, w, _ in labels]) + 4
+        axis = self._axis()
+        shared = axis is not None
+        if not shared:
+            axis = self._own_axis(gutter, width)
+        if axis is None:
+            return
         top, bottom = 1, height - axis_h - 2
         plot = bottom - top
-        slot = (width - gutter) / ((LAST - FIRST) // STEP + 1)
+        slot = axis.slot(STEP)
+        left, right = axis.x0 - slot / 2, axis.x1 + slot / 2
 
-        def x_of(minutes):
-            return gutter + (minutes - FIRST) / STEP * slot
-
-        for (layout, _, h), rate in zip(labels, GUIDES, strict=False):
+        for (layout, w, h), rate in zip(labels, GUIDES, strict=False):
             y = round(bottom - nowcast.bar_height(rate) * plot)
-            rect(ink(0.15), gutter, y, width - gutter, 1)
-            text(layout, ink(0.55), 0, y - h / 2)
+            rect(ink(0.15), left, y, right - left, 1)
+            text(layout, ink(0.55), left - 4 - w, y - h / 2)
+        text(unit, ink(0.55), left - 4 - unit_w, bottom + 2)
 
         bar = max(1.0, slot * 0.7)
         for value in self._values:
             colour = colors.rgb(value.rate)
-            if colour is None or not FIRST <= value.minutes <= LAST:
+            if colour is None or not axis.covers(value.valid_time):
                 continue
             h = max(1.0, nowcast.bar_height(value.rate) * plot)
-            rect(_rgba(colour), x_of(value.minutes) + (slot - bar) / 2, bottom - h, bar, h)
+            rect(_rgba(colour), axis.x(value.valid_time) - bar / 2, bottom - h, bar, h)
 
-        rect(ink(0.35), gutter, bottom, width - gutter, 1)
+        rect(ink(0.35), left, bottom, right - left, 1)
 
         # "Now" line and label, then the full local hours where they fit.
-        now_x = x_of(0) + slot / 2
-        rect(ink(0.8), round(now_x), top, 1, bottom + 2 - top)
+        # With a cursor the "Now" line is the fainter reference.
+        cursor = self._selected if shared else None
+        if cursor is not None and not axis.covers(cursor):
+            cursor = None
         taken = []
-        ticks = [(now_x, "Now")]
+        ticks: list[tuple[float, str]] = []
         for value in self._values:
-            if value.minutes != 0 and value.valid_time.astimezone().minute == 0:
-                ticks.append((x_of(value.minutes) + slot / 2, clock(value.valid_time)))
-        for x, label in ticks:
-            layout, w, _ = self._layout(label)
-            left = min(max(x - w / 2, gutter), width - w)
-            if any(left < end + 6 and left + w + 6 > start for start, end in taken):
+            if not axis.covers(value.valid_time):
                 continue
-            taken.append((left, left + w))
+            x = axis.x(value.valid_time)
+            if value.minutes == 0:
+                rect(ink(0.8 if cursor is None else 0.35), round(x), top, 1, bottom + 2 - top)
+                ticks.insert(0, (x, "Now"))
+            elif value.valid_time.astimezone().minute == 0:
+                ticks.append((x, clock(value.valid_time)))
+        for x, label in ticks:
+            # Every hour gets its tick, like the slider's marks below;
+            # only labels that would collide are left out.
             if label != "Now":
                 rect(ink(0.35), round(x), bottom, 1, 3)
-            text(layout, ink(1.0 if label == "Now" else 0.55), left, bottom + 2)
+            layout, w, _ = self._layout(label)
+            start = min(max(x - w / 2, left), width - w)
+            if any(start < end + 6 and start + w + 6 > begin for begin, end in taken):
+                continue
+            taken.append((start, start + w))
+            text(layout, ink(1.0 if label == "Now" else 0.55), start, bottom + 2)
+
+        if cursor is not None:
+            rect(ink(0.9), round(axis.x(cursor)) - 1, top, CURSOR, bottom + 2 - top)
 
 
 class NowcastView(Gtk.Box):

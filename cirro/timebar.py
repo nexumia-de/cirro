@@ -1,5 +1,5 @@
-"""Time bar below the map: scrub through the frames, play/pause, a "Now"
-mark and forecast labelling (docs/radar-architecture.md, TimeBar).
+"""Time bar below the map: scrub through the frames, play/pause and
+forecast labelling (docs/radar-architecture.md, TimeBar).
 
 Playback moves a fractional playhead at the display's frame rate; the
 map crossfades between the two frames on either side of it
@@ -13,8 +13,11 @@ from pathlib import Path
 
 import gi
 
+gi.require_version("Graphene", "1.0")
 gi.require_version("Gsk", "4.0")
-from gi.repository import GLib, GObject, Gsk, Gtk, Pango  # noqa: E402
+from gi.repository import GLib, GObject, Graphene, Gsk, Gtk, Pango  # noqa: E402
+
+from cirro.time_axis import Axis, between, track  # noqa: E402
 
 log = logging.getLogger(__name__)
 
@@ -251,6 +254,46 @@ class TimeBar(Gtk.Box):
     def playing(self):
         return self._tick != 0
 
+    @property
+    def selected_time(self):
+        """The time shown: between two frames while playing. None
+        without frames."""
+        if not self._entries:
+            return None
+        index, fraction = blend(self._position, len(self._entries))
+        time_ = self._entries[index].valid_time
+        if not fraction:
+            return time_
+        return between(time_, self._entries[index + 1].valid_time, fraction)
+
+    def axis(self, widget):
+        """The slider's time axis in `widget`'s coordinates, so that
+        `widget` can draw a time right above its slider position; None
+        without a timeline of clock times or before the first layout."""
+        if len(self._entries) < 2 or self._daily or not self._scale.get_width():
+            return None
+        trough = self._scale.get_range_rect()
+        x0, x1 = track(trough.x, trough.width, self._slider_width())
+        points = []
+        for x in (x0, x1):
+            ok, point = self._scale.compute_point(widget, Graphene.Point().init(x, 0))
+            if not ok:
+                return None
+            points.append(point.x)
+        if points[1] <= points[0]:
+            return None
+        return Axis(self._entries[0].valid_time, self._entries[-1].valid_time, *points)
+
+    def _slider_width(self):
+        # GtkScale has no getter for it: scale > trough > slider.
+        trough = self._scale.get_first_child()
+        while trough and trough.get_css_name() != "trough":
+            trough = trough.get_next_sibling()
+        slider = trough and trough.get_first_child()
+        while slider and slider.get_css_name() != "slider":
+            slider = slider.get_next_sibling()
+        return slider.measure(Gtk.Orientation.HORIZONTAL, -1)[0] if slider else 0
+
     def set_speed(self, speed):
         """Playback speed factor, 1 = one 5-min step per STEP_SECONDS."""
         self._speed = speed
@@ -273,9 +316,9 @@ class TimeBar(Gtk.Box):
         self._scale.clear_marks()
         step = round((times[1] - times[0]).total_seconds() / 60) if len(times) > 1 else 5
         for i, entry in enumerate(entries):
-            if i == now and not daily:
-                self._scale.add_mark(i, Gtk.PositionType.BOTTOM, "Now")
-            elif mark(entry, entries[i - 1] if i else None, step):
+            # No mark for "Now": the label above says it, the filled part
+            # of the bar ends there and the nowcast chart draws its line.
+            if mark(entry, entries[i - 1] if i else None, step):
                 self._scale.add_mark(i, Gtk.PositionType.BOTTOM, None)
         # The measured part of the bar is filled, the forecast is not.
         self._scale.set_fill_level(now)

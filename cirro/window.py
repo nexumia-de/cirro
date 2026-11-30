@@ -276,6 +276,12 @@ class Window(Adw.ApplicationWindow):
         )
         self.nowcast = NowcastView(self._place_actions)
         bottom.prepend(self.nowcast)
+        # The chart shares the time bar's axis while that shows the radar.
+        chart = self.nowcast.chart
+        chart.set_axis(lambda: self.timebar.axis(chart) if self.layers.radar else None)
+        # A switch to a timeless or still loading layer emits no
+        # "selected", but the chart has to drop the radar's axis.
+        self.layers.manager.connect("changed", lambda *_: chart.queue_draw())
         # Sunrise, sunset and wind at the place (issues #54, #59).
         self.details = PlaceDetails(live=not os.environ.get("CIRRO_DEMO_DATA"))
         self.nowcast.append(self.details)
@@ -377,8 +383,10 @@ class Window(Adw.ApplicationWindow):
 
     def _on_selected(self, timebar, index):
         if not self.layers.radar:
+            self.nowcast.chart.set_selected(None)
             self.layers.selected(index, None)
             return
+        self.nowcast.chart.set_selected(timebar.selected_time)
         self.layers.selected(index, self._entries[index].valid_time)
         rendered = self.renderer.get(self._entries[index])
         if rendered:
@@ -392,6 +400,7 @@ class Window(Adw.ApplicationWindow):
     def _on_blend(self, timebar, index, fraction):
         if not self.layers.radar:
             return
+        self.nowcast.chart.set_selected(timebar.selected_time)
         # Playback between two frames: crossfade their textures.
         rendered = self.renderer.get(self._entries[index])
         if not rendered:

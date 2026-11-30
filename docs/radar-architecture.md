@@ -66,8 +66,9 @@ RadarSource ──► FrameStore ──► Colorizer ──► RadarLayer (Shuma
    both textures in a GSK cross-fade node (`push_cross_fade`), so the
    blend happens in the GSK renderer (on the GPU with GL/Vulkan), never
    in Python or numpy.
-7. **TimeBar**: `Gtk.Scale` with a mark per full hour and a "Now"
-   mark, the measured part filled, play/pause button, label "14:05" plus
+7. **TimeBar**: `Gtk.Scale` with a mark per full hour (none for "Now";
+   the [nowcast chart](nowcast.md) above shares its time axis and draws
+   the "Now" line), the measured part filled, play/pause button, label "14:05" plus
    "35 min ago" / "Now" / "Forecast +35 min". Smooth playback
    ([decision](decisions/smooth-playback.md)): a fractional playhead
    advanced by a widget tick callback (the display's frame clock),
