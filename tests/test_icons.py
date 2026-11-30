@@ -4,10 +4,12 @@ from the source tree (docs/dev-environment.md, icons)."""
 from pathlib import Path
 
 import gi
+import pytest
 
 gi.require_version("Gdk", "4.0")
+gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gdk, Gtk  # noqa: E402
+from gi.repository import Gdk, GdkPixbuf, Gtk  # noqa: E402
 
 from cirro.layers.control import LAYERS_ICON  # noqa: E402
 
@@ -22,7 +24,16 @@ def lookup(name):
     return theme.lookup_icon(name, None, 16, 1, Gtk.TextDirection.LTR, 0)
 
 
+def loads_svg():
+    return any(fmt.get_name() == "svg" for fmt in GdkPixbuf.Pixbuf.get_formats())
+
+
 def test_layers_icon_is_recoloured():
+    # Without the SVG loader (Ubuntu: librsvg2-common, missing in the CI
+    # test job) GTK finds no SVG icon at all; the layout test below still
+    # runs there.
+    if not loads_svg():
+        pytest.skip("no SVG loader for GdkPixbuf (librsvg2-common)")
     # GTK draws an icon in the text colour only when it knows it as
     # symbolic; otherwise the file's own dark fill stays, which is
     # invisible in dark style (issue #101).

@@ -89,7 +89,10 @@ like the installed theme (`hicolor/scalable/apps`,
 `hicolor/symbolic/apps`): GTK 4.14 treats an icon lying directly in a
 search path as a plain image even when its name ends in `-symbolic`, so
 it keeps the file's dark fill instead of the text colour and is
-invisible in dark style (issue #101; `tests/test_icons.py`). A new
+invisible in dark style (issue #101; `tests/test_icons.py`). The lookup
+test needs GdkPixbuf's SVG loader (`librsvg2-common`): without it GTK
+finds no SVG icon at all, so the test is skipped; the CI test job does
+not install it and runs only the layout test. A new
 symbolic icon goes into `hicolor/symbolic/apps` and gets an
 `install_data` line in `meson.build`.
 
