@@ -160,13 +160,15 @@ class NowcastChart(Gtk.Widget):
             elif value.valid_time.astimezone().minute == 0:
                 ticks.append((x, clock(value.valid_time)))
         for x, label in ticks:
+            # Every hour gets its tick, like the slider's marks below;
+            # only labels that would collide are left out.
+            if label != "Now":
+                rect(ink(0.35), round(x), bottom, 1, 3)
             layout, w, _ = self._layout(label)
             start = min(max(x - w / 2, left), width - w)
             if any(start < end + 6 and start + w + 6 > begin for begin, end in taken):
                 continue
             taken.append((start, start + w))
-            if label != "Now":
-                rect(ink(0.35), round(x), bottom, 1, 3)
             text(layout, ink(1.0 if label == "Now" else 0.55), start, bottom + 2)
 
         if cursor is not None:

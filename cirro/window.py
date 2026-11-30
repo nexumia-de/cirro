@@ -272,6 +272,9 @@ class Window(Adw.ApplicationWindow):
         # The chart shares the time bar's axis while that shows the radar.
         chart = self.nowcast.chart
         chart.set_axis(lambda: self.timebar.axis(chart) if self.layers.radar else None)
+        # A switch to a timeless or still loading layer emits no
+        # "selected", but the chart has to drop the radar's axis.
+        self.layers.manager.connect("changed", lambda *_: chart.queue_draw())
         # Sunrise, sunset and wind at the place (issues #54, #59).
         self.details = PlaceDetails(live=not os.environ.get("CIRRO_DEMO_DATA"))
         self.nowcast.append(self.details)

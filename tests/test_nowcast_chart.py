@@ -92,3 +92,12 @@ def test_own_axis_spans_the_widget(chart):
     width = chart.get_width()
     xs = [x + w for x, w, _ in rects(chart)]
     assert max(xs) == pytest.approx(width, abs=1)
+
+
+def test_every_hour_has_its_tick(chart):
+    # The first full hour is too close to "Now" for its label, not for its tick.
+    chart.set_values(VALUES)
+    chart.set_axis(lambda: AXIS)
+    hours = [v for v in VALUES if v.minutes and v.valid_time.astimezone().minute == 0]
+    ticks = [r for r in rects(chart) if r[1] == 1 and r[2] == 3]
+    assert len(ticks) == len(hours)

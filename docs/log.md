@@ -2,6 +2,7 @@
 
 ## 2026-11-30
 * **Update**: [Point nowcast](nowcast.md) (issue #91): the chart uses the time bar's time axis (`cirro/time_axis.py`, `TimeBar.axis()`), so a bar is right above the slider position of its time; a cursor marks the selected time and the "Now" line is fainter next to it; the y axis is labelled "mm/h"; the "Now" mark under the slider is gone ([radar architecture](radar-architecture.md)). Checked at 360×720 (light, dark) and 1000×700 with the demo data at `app.step-time(12)` and `(-8)`.
+* **Update**: [Point nowcast](nowcast.md) (review of PR #100): the chart is redrawn on every layer change (a switch to a timeless or still loading layer left the radar's axis and cursor in place), and every full hour keeps its tick when its label collides with "Now".
 
 ## 2026-11-22
 * **Update**: [Dependencies](dependencies.md): Cirro uses phosh-toolkit v0.8.1 (submodule, `phosh-toolkit` module, workflows) and adopts its [Report a Problem](../../phosh-toolkit/docs/feedback.md): main menu entry "Report a Problem…" (`app.report-problem`, installed by `feedback.install` with Cirro's `User-Agent`), and the About dialog's "Report an Issue" opens the bug form with version and device filled in. The `tests` job installs libadwaita, libshumate and libsoup typelibs and runs under `xvfb-run` with `PHOSH_TOOLKIT_TEST_KEYRING=memory`; `tests/test_report_problem.py`.

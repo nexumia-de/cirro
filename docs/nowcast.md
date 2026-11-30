@@ -71,7 +71,8 @@ guide labels, the legend below and the sentence carry the same
 information; the chart is an accessible image whose description is the
 sentence. The guide labels "1" and "10" have their unit "mm/h" below
 them, left of the time labels. Time labels: "Now" and every full local
-hour that does not collide with it.
+hour that does not collide with it; every full hour keeps its tick, like
+the slider's marks below.
 
 Time axis (issue #91): the chart has no axis of its own while the time
 bar shows the radar. `TimeBar.axis(chart)` returns the slider's
@@ -85,7 +86,9 @@ axis with the slider GTK draws. A 2 px cursor marks the selected time
 (`set_selected`, also between two frames during playback); the "Now"
 line is 1 px and fainter while the cursor is shown. While the time bar
 shows another map layer's timeline (or none), the chart spans its own
-width from −60 to +120 min as before, without a cursor. The time bar
+width from −60 to +120 min as before, without a cursor; the window
+redraws the chart on every layer change, because a switch to a timeless
+or still loading layer emits no `selected`. The time bar
 has no "Now" mark: its label says "Now", the filled part of the bar ends
 there, and the chart's "Now" line is above it.
 
