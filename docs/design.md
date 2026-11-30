@@ -30,8 +30,11 @@ Why teal: the selected pin, the pick-mode pin and the Save button are
 libadwaita's default blue is close to the radar classes 0.5 mm/h
 (`#4A9EE8`) and 1 mm/h (`#1C5FD1`), so the selected pin blended into
 moderate rain. Teal lies between the scale's blues and its green
-(`#2EB84F`, [colour scale](decisions/colour-scale.md)) and is darker
-than both neighbours. The colour is the proposal of the issue; the
+(`#2EB84F`, [colour scale](decisions/colour-scale.md)). Over the map
+(classes drawn with alpha `0xB8`) it has more luminance contrast than
+libadwaita's blue against every class: 2.0–3.5:1 against 0.1, 0.5, 2, 5
+and 10 mm/h; against 1, 20 and 50 mm/h it is about as light as the
+class (1.2–1.4:1) and stands apart by hue only. The colour is the proposal of the issue; the
 owner may choose another hue.
 
 # Style
