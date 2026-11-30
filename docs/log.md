@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-11-30
+* **Update**: [Places](places.md) (review of PR #108): the first-run buttons "Use My Location" and "Search" and the "Add" button of an unsaved point are 44 px high instead of the stock 34 px (touch target); `tests/test_nowcast_view.py` pins it.
 * **Update**: [Places](places.md), [point nowcast](nowcast.md) (issue #93): without a place the nowcast row has the buttons "Use My Location" and "Search" (new action `win.locate`); an unsaved point gets a visible "Add" button instead of a menu with one item; while a place is chosen on the map the row reads "Pan the map to the new place" and the header keeps only "Cancel" (no back arrow); pins, the unsaved point and the pick pin sit above their point (`pins.raise_pin()`). Checked at 360×720 and 1000×700 with a driver script and recorded data. The phone landscape layout of issue #93 is not part of this (issue #107).
 * **Update**: [Warnings](warnings.md) (issue #93): the instruction on a warning's detail page is body text under the heading "What to Do", no longer dimmed.
 * **Update**: [Places](places.md) (issue #93): the places list says "No saved places yet. Add one to see its rain here." while only the own location is in it, and a row's menu does not offer "Set as Default" for the default place.

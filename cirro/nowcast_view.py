@@ -22,6 +22,9 @@ UNIT = "mm/h"
 CURSOR = 2
 NO_PLACE = "Add a place to see its rain"
 NO_DATA_YET = "Waiting for radar data"
+# Least height of the row's text buttons: a touch target (a stock
+# button is 34 px high).
+TOUCH_HEIGHT = 44
 
 
 def _rgba(rgb):
@@ -205,6 +208,7 @@ class NowcastView(Gtk.Box):
             action_name="win.add-place",
             valign=Gtk.Align.CENTER,
             tooltip_text="Add Place",
+            height_request=TOUCH_HEIGHT,
             visible=False,
         )
         row.append(self._add)
@@ -215,7 +219,14 @@ class NowcastView(Gtk.Box):
         # Without any place: the two ways to get one.
         self._first_run = Gtk.Box(spacing=6, homogeneous=True, margin_bottom=6)
         for label, action in (("Use My _Location", "win.locate"), ("_Search", "win.search")):
-            self._first_run.append(Gtk.Button(label=label, use_underline=True, action_name=action))
+            self._first_run.append(
+                Gtk.Button(
+                    label=label,
+                    use_underline=True,
+                    action_name=action,
+                    height_request=TOUCH_HEIGHT,
+                )
+            )
         self.append(self._first_run)
         # The window's breakpoint hides the chart itself; this box hides
         # it while there is nothing to show.

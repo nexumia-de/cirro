@@ -8,7 +8,7 @@ gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gtk  # noqa: E402
 
-from cirro.nowcast_view import NO_DATA_YET, NO_PLACE, NowcastView  # noqa: E402
+from cirro.nowcast_view import NO_DATA_YET, NO_PLACE, TOUCH_HEIGHT, NowcastView  # noqa: E402
 from tests.widgets import descendants  # noqa: E402
 
 KASSEL = (51.31, 9.48)
@@ -55,3 +55,12 @@ def test_a_hint_replaces_the_nowcast_without_the_buttons(view):
     # Back at the place, the hint goes.
     view.set_place(KASSEL, "My location")
     assert view._sentence.get_label() == NO_DATA_YET
+
+
+def test_the_rows_buttons_are_touch_targets(view):
+    buttons = [*descendants(view._first_run, Gtk.Button), view._add]
+    # A hidden widget measures 0.
+    view._add.set_visible(True)
+    for button in buttons:
+        _, height, _, _ = button.measure(Gtk.Orientation.VERTICAL, -1)
+        assert height >= TOUCH_HEIGHT == 44
