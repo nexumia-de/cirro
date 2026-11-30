@@ -14,8 +14,16 @@ from cirro.layers.legend import LayerLegend  # noqa: E402
 from cirro.layers.manager import LayerManager  # noqa: E402
 from cirro.layers.picker import LayerPicker  # noqa: E402
 from cirro.radar_status import LAYER_FAILED  # noqa: E402
+from cirro.timebar import clock, day  # noqa: E402
 
 LAYERS_ICON = "de.nexumia.Cirro-layers-symbolic"
+
+
+def shown_title(layer, variant):
+    """What the map shows, above the legend: "Pollen · Birch"."""
+    if not layer.variants:
+        return layer.title
+    return f"{layer.title} · {layer.variant(variant).label}"
 
 
 class LayerControl:
@@ -111,9 +119,20 @@ class LayerControl:
     def ready(self, index):
         return self.manager.ready(index)
 
+    def updated_text(self):
+        """ "Updated 09:00" for the DWD base layer shown ("Updated Sat 7 Nov"
+        for a daily one), "" while that is not known."""
+        time_ = self.manager.updated
+        if time_ is None:
+            return ""
+        return f"Updated {day(time_) if self.manager.daily else clock(time_)}"
+
     def _on_legend(self, manager, legend):
-        title = manager.base.layer.title if manager.base else ""
-        self.legend.set_legend(legend, title)
+        if manager.base is None:
+            self.legend.set_legend(legend)
+            return
+        layer = manager.base.layer
+        self.legend.set_legend(legend, shown_title(layer, manager.base_variant), layer.details)
 
     # Failures and taps
 

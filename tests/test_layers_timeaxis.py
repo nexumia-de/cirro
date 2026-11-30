@@ -84,3 +84,14 @@ def test_latest_at():
     assert latest_at(times, t("2026-11-07T11:30")) == 1
     assert latest_at(times, t("2026-11-07T09:00")) == 0
     assert latest_at(times, t("2026-11-08T00:00")) == 2
+
+
+def test_updated_is_the_model_run_or_the_latest_past_step():
+    from cirro.layers.timeaxis import updated
+
+    steps = [parse_time(f"2026-11-07T{h:02}:00:00Z") for h in (6, 9, 12, 15)]
+    now = parse_time("2026-11-07T10:30:00Z")
+    assert updated(steps, "2026-11-07T03:00:00.000Z", now) == parse_time("2026-11-07T03:00:00Z")
+    assert updated(steps, "", now) == steps[1]
+    assert updated(steps, "", parse_time("2026-11-07T05:00:00Z")) is None
+    assert updated([], "", now) is None

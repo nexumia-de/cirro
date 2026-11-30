@@ -1,12 +1,13 @@
-"""Legend of a DWD base layer below the map: a colour scale with its
-lower bounds, or coloured classes with names (cirro/layers/legend_data.py).
+"""Legend of a DWD base layer below the map: the layer's name, then a
+colour scale with its lower bounds, or coloured classes with names
+(cirro/layers/legend_data.py).
 Data colours are fixed (docs/design.md allows them for data); the labels
 use the theme."""
 
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gdk, Gtk  # noqa: E402
+from gi.repository import Gdk, Gtk, Pango  # noqa: E402
 
 from cirro.layers.legend_data import thin  # noqa: E402
 
@@ -46,16 +47,21 @@ class LayerLegend(Gtk.Box):
             margin_end=12,
             margin_top=6,
             margin_bottom=6,
+            spacing=2,
         )
         self.set_visible(False)
 
-    def set_legend(self, legend, title=""):
+    def set_legend(self, legend, title="", details=""):
+        """`title` names the layer above the legend (also while there is
+        no legend), `details` the model behind it; both ellipsize, so
+        the window still fits 360 px."""
         while child := self.get_first_child():
             self.remove(child)
+        self.set_visible(bool(legend or title))
+        if title:
+            self._heading(title, details)
         if legend is None:
-            self.set_visible(False)
             return
-        self.set_visible(True)
         if legend.kind == "scale":
             self._scale(legend)
         else:
@@ -63,6 +69,22 @@ class LayerLegend(Gtk.Box):
         self.update_property(
             [Gtk.AccessibleProperty.LABEL], [f"Legend of {title}" if title else "Legend"]
         )
+
+    def _heading(self, title, details):
+        row = Gtk.Box(spacing=6)
+        end = Pango.EllipsizeMode.END
+        row.append(Gtk.Label(label=title, xalign=0, ellipsize=end, css_classes=["caption-heading"]))
+        if details:
+            row.append(
+                Gtk.Label(
+                    label=details,
+                    xalign=0,
+                    hexpand=True,
+                    ellipsize=end,
+                    css_classes=["caption", "dim-label"],
+                )
+            )
+        self.append(row)
 
     def _scale(self, legend):
         """Swatches in equal columns; each label spans the columns up to

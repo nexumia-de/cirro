@@ -33,7 +33,7 @@ issues below decide which ones and how they are presented.
 
 | File | Job |
 |---|---|
-| `catalogue.py` | One `Layer` per picker row: WMS names, role (base or overlay), group, note, how far back the time bar reaches (`past`), variants (other WMS layer, CQL filter or style; forecast sums with their first `lead` and cadence `every`), tap value kind, extra credits, English legend labels, opacity (base layers 75 %). |
+| `catalogue.py` | One `Layer` per picker row: WMS names, role (base or overlay), group, note (plain words: area and reach), details (the model behind it), how far back the time bar reaches (`past`), variants (other WMS layer, CQL filter or style; forecast sums with their first `lead` and cadence `every`), tap value kind, extra credits, English legend labels, opacity (base layers 75 %). |
 | `timeaxis.py` | Parses the `time` dimension (instants, `start/end/period`), windows it, picks the nearest step. |
 | `wms.py` | GTK-free requests: per-layer `GetCapabilities` (time axis and `REFERENCE_TIME`), `GetMap` in EPSG:3857, `GetLegendGraphic` as JSON, `GetFeatureInfo` as JSON with `propertyName`. |
 | `cache.py` | PNGs on disk in `~/.cache/cirro/layers/`, 80 MB, oldest out; not for timeless layers. |
@@ -49,6 +49,15 @@ issues below decide which ones and how they are presented.
   crossfade. With a DWD base layer, the time bar shows that layer's
   steps (`Fri 14:00`, "Forecast +5 h", dates for daily layers) and the
   radar is hidden; the nowcast sentence below the map stays.
+- Picker rows ([decision](decisions/layer-picker-rows.md), issue #92):
+  a layer with variants is an `AdwComboRow` with `use-subtitle`; its
+  subtitle is "variant · note" and wraps, so no value is cut at 360 px.
+  Notes are plain words; "overlay" is not written, the switch says it.
+- The legend has a heading: the layer and its variant
+  ("Temperature · Europe model"), then `details` in dim text; it shows
+  as soon as the layer is chosen. The header's "Updated …" is about the
+  base layer shown (`timeaxis.updated()`): the model run, else the
+  latest step that is not in the future; a date for daily layers.
 - Layers are drawn by the same texture layer as the radar
   (`cirro/radar_layer.py`), base layers behind the radar, overlays
   behind the pins.

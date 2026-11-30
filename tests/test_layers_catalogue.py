@@ -57,3 +57,12 @@ def test_forecast_sums_skip_steps_without_data():
     hourly = catalogue.get("precip-eu").variant(0)
     assert usable(steps, run, hourly.lead, hourly.every) == steps
     assert usable(steps, "", twelve.lead, twelve.every) == steps
+
+
+def test_notes_are_plain_words():
+    """Model names belong in `details`, shown next to the legend (issue #92)."""
+    jargon = ("ICON", "AICON", "NowCastMIX", "ensemble", "EPS", "km", "model start")
+    for layer in catalogue.LAYERS:
+        for word in jargon:
+            assert word not in layer.note, f"{layer.id}: {word}"
+        assert "overlay" not in layer.note.lower()

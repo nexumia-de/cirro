@@ -1,20 +1,41 @@
 """The layer picker (issue #60): one base layer (radio buttons, the
 radar first) and any overlays (switches), grouped as in the catalogue.
 A layer with variants is a combo row; choosing a variant also chooses
-the layer. Changes apply at once; there is nothing to confirm."""
+the layer. The chosen variant is the first part of the subtitle, which
+wraps: next to the title it was cut to "…" at 360 px (issue #92).
+Changes apply at once; there is nothing to confirm."""
 
 import gi
 
 gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
-from gi.repository import Adw, Gtk  # noqa: E402
+from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
 from cirro.layers import catalogue  # noqa: E402
 
 
-def _subtitle(layer):
-    kind = "overlay" if layer.role == catalogue.OVERLAY else ""
-    return " · ".join(part for part in (layer.note, kind) if part)
+def subtitle(layer, variant=None):
+    """The chosen variant, then the layer's note. The switch says that a
+    row is an overlay; the model is next to the legend."""
+    label = layer.variant(variant).label if layer.variants and variant is not None else ""
+    return GLib.markup_escape_text(" · ".join(part for part in (label, layer.note) if part))
+
+
+def _variant_row(layer, selected):
+    row = Adw.ComboRow(
+        title=layer.title,
+        use_subtitle=True,  # no value next to the title
+        model=Gtk.StringList.new([v.label for v in layer.variants]),
+        selected=selected,
+    )
+
+    def update(*_):
+        row.set_subtitle(subtitle(layer, row.get_selected()))
+
+    # Connected first: the row has the new subtitle when the choice applies.
+    row.connect("notify::selected", update)
+    update()
+    return row
 
 
 class LayerPicker(Adw.Dialog):
@@ -50,23 +71,18 @@ class LayerPicker(Adw.Dialog):
         if layer is None:
             row = Adw.ActionRow(
                 title="Rain Radar",
-                subtitle="Measured and forecast to +2 h, Germany",
+                subtitle="Measured and forecast, next 2 hours, Germany",
                 activatable_widget=radio,
             )
         elif layer.variants:
-            row = Adw.ComboRow(
-                title=layer.title,
-                subtitle=_subtitle(layer),
-                model=Gtk.StringList.new([v.label for v in layer.variants]),
-                selected=self._manager.base_variant if current else 0,
-            )
+            row = _variant_row(layer, self._manager.base_variant if current else 0)
             row.connect(
                 "notify::selected",
                 lambda r, _p, chosen=layer: self._choose_base(chosen.id, r.get_selected()),
             )
         else:
             row = Adw.ActionRow(
-                title=layer.title, subtitle=_subtitle(layer), activatable_widget=radio
+                title=layer.title, subtitle=subtitle(layer), activatable_widget=radio
             )
         row.add_prefix(radio)
 
@@ -91,12 +107,7 @@ class LayerPicker(Adw.Dialog):
         switch = Gtk.Switch(active=view is not None, valign=Gtk.Align.CENTER)
         switch.update_property([Gtk.AccessibleProperty.LABEL], [layer.title])
         if layer.variants:
-            row = Adw.ComboRow(
-                title=layer.title,
-                subtitle=_subtitle(layer),
-                model=Gtk.StringList.new([v.label for v in layer.variants]),
-                selected=view.variant_index if view else 0,
-            )
+            row = _variant_row(layer, view.variant_index if view else 0)
             row.add_suffix(switch)
 
             def chosen(r, _param):
@@ -108,7 +119,7 @@ class LayerPicker(Adw.Dialog):
             row.connect("notify::selected", chosen)
         else:
             row = Adw.ActionRow(
-                title=layer.title, subtitle=_subtitle(layer), activatable_widget=switch
+                title=layer.title, subtitle=subtitle(layer), activatable_widget=switch
             )
             row.add_suffix(switch)
 
