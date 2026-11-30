@@ -236,6 +236,7 @@ class Window(Adw.ApplicationWindow):
         self.source.connect("changed", self._on_frames_changed)
         self.source.connect("failed", self._on_failed)
         self.layers.manager.connect("changed", lambda *_: self._set_failed(self._failed))
+        self.layers.manager.connect("changed", self._update_subtitle)
         self.source.connect("notify::stale", self._update_banner)
         # Reload is in the main menu: the header has no room for it on
         # the phone next to the places' buttons.
@@ -356,13 +357,22 @@ class Window(Adw.ApplicationWindow):
     def _on_frames_changed(self, source):
         self._entries = source.store.timeline()
         t0 = source.store.analysis_time
-        self._title.set_subtitle(f"Updated {clock(t0)}" if t0 else "")
+        self._update_subtitle()
         self._failed = self._failed and t0 is None
         if self.layers.radar:
             self.timebar.set_frames(self._entries, t0)
         self.nowcast.set_frames(self._entries, t0)
         self.places_rain.set_frames(self._entries, t0)
         self._update_banner()
+
+    def _update_subtitle(self, *_):
+        """ "Updated …" is about the layer the map shows (issue #92)."""
+        if self.layers.radar:
+            t0 = self.source.store.analysis_time
+            text = f"Updated {clock(t0)}" if t0 else ""
+        else:
+            text = self.layers.updated_text()
+        self._title.set_subtitle(text)
 
     def _is_rendered(self, index):
         if not self.layers.radar:

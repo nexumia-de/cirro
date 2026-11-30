@@ -44,6 +44,7 @@ class Variant:
     lead: timedelta = timedelta(0)
     every: timedelta | None = None
     dims: tuple = ()  # other WMS dimensions: (name, value) pairs
+    details: str | None = None  # the model behind it; None: the layer's
 
 
 @dataclass(frozen=True)
@@ -72,7 +73,10 @@ class Layer:
     group: str
     wms: tuple  # WMS layer names, drawn in one request
     role: str = BASE
-    note: str = ""  # subtitle in the picker: source and area
+    note: str = ""  # subtitle in the picker, in plain words: area and reach
+    # The model behind it: next to the legend, not in the picker. A variant
+    # from another model has its own (`Variant.details`).
+    details: str = ""
     style: str | None = None
     past: timedelta = timedelta(0)  # how far back the time bar reaches
     variants: tuple = ()
@@ -92,7 +96,7 @@ class Layer:
 
     def variant(self, index):
         if not self.variants:
-            return Variant("", self.wms, "", self.style)
+            return Variant("", self.wms, "", self.style, details=self.details)
         v = self.variants[min(max(index, 0), len(self.variants) - 1)]
         return Variant(
             v.label,
@@ -102,6 +106,7 @@ class Layer:
             v.lead,
             v.every,
             v.dims,
+            v.details if v.details is not None else self.details,
         )
 
 
@@ -200,7 +205,8 @@ LAYERS = (
         "Precipitation Forecast",
         "Precipitation",
         ("Icon-eu_reg00625_fd_sl_TOTPREC01H",),
-        note="ICON-EU model, Europe, ~7 km",
+        note="Europe",
+        details="ICON-EU model, ~7 km",
         value=MM,
         variants=(
             Variant("1 hour"),
@@ -215,7 +221,8 @@ LAYERS = (
         "Precipitation Forecast, 7 Days",
         "Precipitation",
         ("Icon_reg025_fd_sl_TOTPREC06H",),
-        note="ICON global model, ~28 km",
+        note="Worldwide",
+        details="ICON global model, ~28 km",
         value=MM,
         variants=(
             Variant("6 hours", lead=6 * H, every=6 * H),
@@ -229,7 +236,8 @@ LAYERS = (
         "Precipitation Probability",
         "Precipitation",
         ("Icon-eps_reg025_fd_sl_TOTPREC24H",),
-        note="Chance in 24 h, ICON ensemble, 7 days",
+        note="Chance within 24 hours, 7 days",
+        details="ICON ensemble",
         value=Value("number", "%"),
         variants=tuple(
             Variant(
@@ -245,7 +253,8 @@ LAYERS = (
         "Precipitation Forecast, AI Model",
         "Precipitation",
         ("Aicon_reg025_fd_sl_TOTPREC06H",),
-        note="AICON, ~28 km",
+        note="Worldwide, from an AI weather model",
+        details="AICON model, ~28 km",
         value=MM,
         variants=(
             Variant("6 hours", lead=9 * H),
@@ -285,7 +294,7 @@ LAYERS = (
         "Thunderstorms",
         ("NCEW_EU",),
         role=OVERLAY,
-        note="Detected and forecast lightning, to +3 h",
+        note="Detected and forecast, next 3 hours",
         past=3 * H,
         legend=LIGHTNING_LEGEND,
     ),
@@ -295,7 +304,7 @@ LAYERS = (
         "Thunderstorms",
         ("Blitzdichte",),
         role=OVERLAY,
-        note="Strikes of the last 15 min",
+        note="Strikes of the last 15 minutes",
         past=3 * H,
         opacity=0.85,
     ),
@@ -323,7 +332,8 @@ LAYERS = (
         "Thunderstorms",
         ("Accumulated_Flash_Area",),
         role=OVERLAY,
-        note="Meteosat Lightning Imager",
+        note="Flashes seen by a weather satellite",
+        details="Meteosat Lightning Imager",
         past=H,
         credits=(EUMETSAT,),
         variants=(
@@ -366,7 +376,8 @@ LAYERS = (
         "Warnings",
         ("Autowarn_Vorhersage",),
         role=OVERLAY,
-        note="NowCastMIX, moved forward 60 min",
+        note="Automatic warnings for the next hour",
+        details="NowCastMIX, moved forward 60 min",
         past=3 * H,
         variants=(Variant("Forecast"), Variant("Analysis", ("Autowarn_Analyse",))),
     ),
@@ -376,7 +387,8 @@ LAYERS = (
         "Gust Probability",
         "Wind",
         ("Icon-eps_reg025_fd_sl_VMAX10M12H",),
-        note="Chance in 12 h, ICON ensemble, 7 days",
+        note="Chance within 12 hours, 7 days",
+        details="ICON ensemble",
         value=Value("number", "%"),
         variants=tuple(
             Variant(
@@ -391,7 +403,8 @@ LAYERS = (
         "Storm Probability",
         "Wind",
         ("icon-d2-eps_ecwarn_reg002_fd_sl_pVMAX10MgtX",),
-        note="Gusts > 29 m/s, ICON-D2 ensemble, Germany",
+        note="Chance of gusts over 29 m/s (11 Bft)",
+        details="ICON-D2 and ICON-EU ensembles",
         value=Value("number", "%"),
         variants=(
             Variant("Germany, 2 days"),
@@ -403,7 +416,8 @@ LAYERS = (
         "Wind Probability",
         "Wind",
         ("Icon-eps_reg025_fd_pl_SP10M",),
-        note="Mean wind at 10 m, ICON ensemble, 7 days",
+        note="Mean wind at 10 m height, 7 days",
+        details="ICON ensemble",
         value=Value("number", "%"),
         variants=tuple(
             Variant(
@@ -419,15 +433,17 @@ LAYERS = (
         "Wind",
         ("Icon_reg025_fd_sl_UV10M",),
         role=OVERLAY,
-        note="10 m, ICON global",
+        note="Wind at 10 m height",
+        details="ICON global model",
         value=Value("wind"),
         variants=(
-            Variant("ICON global"),
-            Variant("AI model", ("Aicon_reg025_fd_sl_UV10M",)),
+            Variant("Global model"),
+            Variant("AI model", ("Aicon_reg025_fd_sl_UV10M",), details="AICON model"),
             Variant(
                 "Sea",
                 ("Ewam_reg005x010_fd_sl_UV10M",),
                 style="ewam_reg005x010_fd_sl_uv10m_windbarbs_epsg3857",
+                details="Wave model, ~5 km",
             ),
         ),
     ),
@@ -451,12 +467,17 @@ LAYERS = (
         "Temperature",
         "Temperature",
         ("Icon-eu_reg00625_fd_gl_T",),
-        note="2 m, ICON-EU, ~7 km",
+        note="Air temperature at 2 m height",
+        details="ICON-EU model, ~7 km",
         value=TEMPERATURE,
         variants=(
             Variant("Europe model"),
-            Variant("Global model, 7 days", ("Icon_reg025_fd_sl_T2M",)),
-            Variant("AI model", ("Aicon_reg025_fd_sl_T",)),
+            Variant(
+                "Global model, 7 days",
+                ("Icon_reg025_fd_sl_T2M",),
+                details="ICON global model, ~28 km",
+            ),
+            Variant("AI model", ("Aicon_reg025_fd_sl_T",), details="AICON model, ~28 km"),
         ),
     ),
     Layer(
@@ -464,7 +485,8 @@ LAYERS = (
         "Feels-Like Temperature",
         "Temperature",
         ("GefuehlteTemp",),
-        note="ICON-EU, 2 days",
+        note="Europe, 2 days",
+        details="ICON-EU model",
         value=TEMPERATURE,
         variants=(
             Variant("Hourly"),
@@ -481,19 +503,23 @@ LAYERS = (
         "Air Pressure",
         ("Icon-eu_reg00625_fd_sl_QFF",),
         role=OVERLAY,
-        note="Sea-level pressure, ICON-EU",
+        note="Sea-level pressure",
+        details="ICON-EU model",
         style="icon-eu_reg00625_fd_sl_qff_isolines",
         value=Value("number", "hPa"),
         variants=(
             Variant("Europe model"),
             Variant("Europe model, dense", style="icon-eu_reg00625_fd_sl_qff_isolines_dense"),
-            Variant("Global model", ("Icon_reg025_fd_sl_PMSL",), style=""),
-            Variant("AI model", ("Aicon_reg025_fd_sl_PMSL",), style=""),
+            Variant(
+                "Global model", ("Icon_reg025_fd_sl_PMSL",), style="", details="ICON global model"
+            ),
+            Variant("AI model", ("Aicon_reg025_fd_sl_PMSL",), style="", details="AICON model"),
             Variant(
                 "Ensemble mean",
                 ("Icon-eps_reg025_fd_sl_PMSL",),
                 style="",
                 dims=(("ENSEMBLE_PRODUCT", "Products:Unweighted mean of all members"),),
+                details="ICON ensemble",
             ),
         ),
     ),
@@ -503,7 +529,8 @@ LAYERS = (
         "Satellite Image",
         "Satellite",
         ("Satellite_meteosat_1km_euat_rgb_day_hrv_and_night_ir108_3h",),
-        note="Meteosat, every 3 hours",
+        note="Every 3 hours",
+        details="Meteosat",
         past=2 * D,
         credits=(EUMETSAT,),
         variants=(
@@ -517,7 +544,8 @@ LAYERS = (
         "Pollen",
         "Health",
         ("Pollenflug",),
-        note="DWD pollen index, Germany",
+        note="Pollen load, Germany",
+        details="DWD pollen index",
         value=Value("pollen"),
         credits=(BKG,),
         legend=POLLEN_LEGEND,
@@ -541,15 +569,17 @@ LAYERS = (
         "UV Index",
         "Health",
         ("UVIndex",),
-        note="Daily maximum, ICON-EU",
+        note="Daily maximum",
+        details="ICON-EU model",
         value=Value("number", "", 1),
         variants=(
             Variant("Europe"),
             Variant("Europe, clear sky", ("UVI_CS",)),
-            Variant("World, cloudy", ("UVI_Global_CL",)),
-            Variant("World, clear sky", ("UVI_Global_CS",)),
+            # The worldwide fields are not ICON-EU; their model is not recorded.
+            Variant("World, cloudy", ("UVI_Global_CL",), details=""),
+            Variant("World, clear sky", ("UVI_Global_CS",), details=""),
             Variant("Time of maximum", ("UVZeit",)),
-            Variant("Time of maximum, world", ("UVZeit_Global_CL",)),
+            Variant("Time of maximum, world", ("UVZeit_Global_CL",), details=""),
         ),
     ),
     Layer(
@@ -572,7 +602,8 @@ LAYERS = (
         "Waves, German Coast",
         "Sea",
         ("Cwam_reg0013x0008_fd_sl_SWH",),
-        note="German Bight and Baltic, ~900 m, 3 days",
+        note="German Bight and Baltic Sea, 3 days",
+        details="Wave model, ~900 m",
         value=Value("number", "m", 1),
         variants=tuple(
             Variant(label, (f"Cwam_reg0013x0008_fd_sl_{code}",)) for label, code in _CWAM
@@ -583,7 +614,8 @@ LAYERS = (
         "Waves, Europe",
         "Sea",
         ("Ewam_reg005x010_fd_sl_SWH",),
-        note="European seas, ~5 km, 5 days",
+        note="European seas, 5 days",
+        details="Wave model, ~5 km",
         value=Value("number", "m", 1),
         variants=tuple(Variant(label, (f"Ewam_reg005x010_fd_sl_{code}",)) for label, code in _CWAM),
     ),
@@ -594,7 +626,7 @@ LAYERS = (
         "Stations",
         ("RBSN_FF",),
         role=OVERLAY,
-        note="72 DWD stations, hourly; Beaufort force, arrow where it blows",
+        note="72 weather stations, hourly; Beaufort force, arrow where it blows",
         past=2 * D,
         source="wfs",
         field="SPEED",
@@ -606,7 +638,7 @@ LAYERS = (
         "Stations",
         ("RBSN_T2m",),
         role=OVERLAY,
-        note="72 DWD stations, hourly",
+        note="72 weather stations, hourly",
         past=2 * D,
         source="wfs",
         field="TEMPERATURE",
@@ -618,7 +650,7 @@ LAYERS = (
         "Stations",
         ("RBSN_RH",),
         role=OVERLAY,
-        note="72 DWD stations, hourly",
+        note="72 weather stations, hourly",
         past=2 * D,
         source="wfs",
         field="REL_HUMIDITY",
@@ -630,7 +662,7 @@ LAYERS = (
         "Stations",
         ("RBSN_RR",),
         role=OVERLAY,
-        note="DWD stations, daily",
+        note="Weather stations, daily",
         past=7 * D,
         source="wfs",
         field="PRECIPITATION",
@@ -642,7 +674,7 @@ LAYERS = (
         "Stations",
         ("RBSN_VPGB",),
         role=OVERLAY,
-        note="DWD stations, daily",
+        note="Weather stations, daily",
         past=7 * D,
         source="wfs",
         field="EVAPOTRANSPIRATION",
