@@ -16,6 +16,7 @@ python.install_sources(
   'cirro/__init__.py',
   'cirro/__main__.py',
   'cirro/add_place_bar.py',
+  'cirro/banner_box.py',
   'cirro/colors.py',
   'cirro/data_saver.py',
   'cirro/dmi.py',
