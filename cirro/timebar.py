@@ -219,6 +219,7 @@ class TimeBar(Gtk.Box):
         self.append(self._play)
 
         column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
+        self._column = column
         labels = Gtk.Box(spacing=6, margin_start=10, margin_end=10)
         self._time = Gtk.Label(xalign=0, css_classes=["heading", "numeric"])
         self._kind = Gtk.Label(
@@ -312,7 +313,7 @@ class TimeBar(Gtk.Box):
         now = times.index(analysis_time) if analysis_time in times else 0
         index = times.index(selected) if selected in times else now
 
-        self.set_sensitive(bool(entries))
+        self._set_usable(bool(entries))
         self._scale.clear_marks()
         step = round((times[1] - times[0]).total_seconds() / 60) if len(times) > 1 else 5
         for i, entry in enumerate(entries):
@@ -339,9 +340,20 @@ class TimeBar(Gtk.Box):
         self._entries = []
         self._analysis_time = None
         self._scale.clear_marks()
-        self.set_sensitive(False)
+        self._set_usable(False)
         self._time.set_label("–")
         self._kind.set_label(text)
+
+    def _set_usable(self, usable):
+        # Only the bar's own controls: what others append to it (the Map
+        # Layers button) stays usable without frames (issue #98).
+        self._play.set_sensitive(usable)
+        self._column.set_sensitive(usable)
+
+    @property
+    def usable(self):
+        """Whether there are frames to play and scrub through."""
+        return self._play.get_sensitive()
 
     def step(self, frames):
         """Select the frame `frames` later (earlier if negative), stopping

@@ -132,7 +132,10 @@ A failure with no data at all is a state, not an event (issue #87): the
 same banner shows "No radar data – check the connection" with "Retry",
 and the time bar says "No radar data" instead of "Loading radar…".
 Retry hides the banner and puts the time bar back to "Loading radar…"
-until the answer is in. A failed manual reload with data on screen
+until the answer is in. Without frames the time bar disables only its
+own play button and slider (`TimeBar._set_usable()`), so the Map Layers
+button that `cirro/layers/control.py` appends to it stays usable
+(issue #98). A failed manual reload with data on screen
 shows the toast "Reload failed" with the default timeout. No toast
 stays forever (`timeout=0`): toasts queue, so an endless one held back
 the Undo toast and "Location unavailable", and its long title was cut
