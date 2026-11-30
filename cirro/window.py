@@ -423,7 +423,10 @@ class Window(Adw.ApplicationWindow):
             return
         toast = Adw.Toast(title="Radar data could not be loaded", button_label="Retry", timeout=0)
         toast.connect("button-clicked", lambda *_: self.source.refresh())
-        self._page_toasts.add_toast(toast)
+        # Like the map layers' failure toast, it stays on the map: it does
+        # not time out, and a toast does not follow a page change, so on
+        # the list it would be gone once the map is back in front.
+        self._toasts.add_toast(toast)
 
     # Places: selection, pins and the nowcast (docs/places.md)
 

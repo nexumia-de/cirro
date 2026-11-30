@@ -1,7 +1,7 @@
 # Directory Update Log
 
 ## 2026-11-30
-* **Update**: [Places](places.md): the Undo toast after deleting a place, and the window's other toasts, show on the page in front (issue #86, `cirro/toasts.py`): the list has its own toast overlay, used while the list covers the map on the phone. Checked at 360×720 and 1000×700 with a driver script.
+* **Update**: [Places](places.md): the Undo toast after deleting a place, "Location unavailable" and the app's short toasts show on the page in front (issue #86, `cirro/toasts.py`): the list has its own toast overlay, used while the list covers the map on the phone. The radar and map layer failure toasts with Retry do not time out and stay on the map. Checked at 360×720 and 1000×700 with a driver script.
 
 ## 2026-11-22
 * **Update**: [Dependencies](dependencies.md): Cirro uses phosh-toolkit v0.8.1 (submodule, `phosh-toolkit` module, workflows) and adopts its [Report a Problem](../../phosh-toolkit/docs/feedback.md): main menu entry "Report a Problem…" (`app.report-problem`, installed by `feedback.install` with Cirro's `User-Agent`), and the About dialog's "Report an Issue" opens the bug form with version and device filled in. The `tests` job installs libadwaita, libshumate and libsoup typelibs and runs under `xvfb-run` with `PHOSH_TOOLKIT_TEST_KEYRING=memory`; `tests/test_report_problem.py`.

@@ -151,7 +151,7 @@ sentence ("Place Actions"). Each sidebar row has the same menu, plus
 | Add Place | Only for an unsaved search result: saves it and selects it. |
 | Rename… | `AdwAlertDialog` with an `AdwEntryRow` (Enter confirms). "Use Default Name" drops the custom name. |
 | Set as Default | The place selected at startup. |
-| Delete | Removes the place. The toast offers "Undo", with no confirmation dialog. It shows on the page in front: on the list while the list covers the map (phone), on the map otherwise (`cirro/toasts.py`, issue #86). The own location can't be deleted. |
+| Delete | Removes the place. The toast offers "Undo", with no confirmation dialog. It shows on the page in front: on the list while the list covers the map (phone), on the map otherwise (`cirro/toasts.py`, issue #86). The radar and map layer failure toasts stay on the map. The own location can't be deleted. |
 | Move Up / Move Down | Reorder in the sidebar (keyboard friendly; no drag and drop). |
 
 The issue asked for a bottom sheet on the phone and a popover on the
@@ -223,3 +223,5 @@ Delete toast (issue #86, 2026-11-30, driver script on recorded data):
 at 360×720 with the list in front, "“Cabin” deleted" with Undo shows at
 the bottom of the list and Undo brings the place back; at 360×720 on the
 map page and at 1000×700 it shows on the map, above the bar below it.
+A radar failure with the list in front puts "Radar data could not be
+loaded" with Retry on the map, where it shows after going back.
