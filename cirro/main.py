@@ -8,7 +8,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 gi.require_version("Shumate", "1.0")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Shumate  # noqa: E402
-from phosh_toolkit import feedback, http  # noqa: E402
+from phosh_toolkit import feedback, http, style  # noqa: E402
 
 from cirro import (  # noqa: E402
     APP_ID,
@@ -24,8 +24,8 @@ from cirro import (  # noqa: E402
 from cirro.data_saver import DataSaver, load_enabled, save_enabled  # noqa: E402
 from cirro.notify import background  # noqa: E402
 from cirro.notify.watcher import Watcher  # noqa: E402
-from cirro.preferences import PreferencesDialog  # noqa: E402
-from cirro.settings_file import load_bool, save_bool  # noqa: E402
+from cirro.preferences import STYLE_KEY, PreferencesDialog  # noqa: E402
+from cirro.settings_file import load_bool, load_string, save_bool  # noqa: E402
 from cirro.timebar import load_speed, save_speed  # noqa: E402
 from cirro.warnings.source import WarningSource  # noqa: E402
 from cirro.window import Window  # noqa: E402
@@ -120,12 +120,14 @@ class Application(Adw.Application):
         Adw.Application.do_startup(self)
         # Map tile requests (OSM tile policy: identify the application).
         Shumate.set_user_agent(USER_AGENT)
-        # Pin sizes (docs/places.md, pins).
+        # Accent colour (docs/design.md) and pin sizes (docs/places.md, pins).
         css = Gtk.CssProvider()
         css.load_from_path(str(Path(__file__).with_name("style.css")))
         Gtk.StyleContext.add_provider_for_display(
             Gdk.Display.get_default(), css, Gtk.STYLE_PROVIDER_PRIORITY_APPLICATION
         )
+        # Follow System, Light or Dark, chosen in the preferences.
+        style.apply(load_string(*STYLE_KEY, "system"))
         # Running from the source tree: the app icon is not installed.
         icons = Path(__file__).resolve().parent.parent / "data" / "icons"
         if icons.is_dir():

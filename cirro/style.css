@@ -1,3 +1,15 @@
+/* Cirro's accent: teal, a hue the radar scale does not use
+   (docs/design.md). libadwaita 1.5 hosts only read the named colours. */
+@define-color accent_bg_color #0e7c86;
+@define-color accent_fg_color #ffffff;
+@define-color accent_color #0e7c86;
+
+/* libadwaita 1.6+ derives the accent text colour from these. */
+:root {
+  --accent-bg-color: #0e7c86;
+  --accent-fg-color: #ffffff;
+}
+
 /* Map pins: touch targets of at least 44 px (docs/places.md, pins). */
 .cirro-pin {
   min-width: 44px;

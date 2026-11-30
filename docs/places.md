@@ -10,10 +10,10 @@ generated: { by: claude-code/2.1.310, at: 2026-10-26T20:00:00Z }
 
 Each saved place is a pin on the map, and the own location has its
 own pin with a different icon. Tapping a pin selects it. The selected
-pin turns blue and its name becomes the header title. The
+pin turns teal (the [accent](design.md)) and its name becomes the header title. The
 [point nowcast](nowcast.md) below the map (sentence and chart) is for
 that place. The search (magnifier in the header, Ctrl+F) shows a found
-city or town without saving it: it gets a blue pin, its name becomes
+city or town without saving it: it gets a teal pin, its name becomes
 the title, and the nowcast row says "Not saved" and offers "Add Place".
 A tap on the map does nothing; it only pans (the owner's call on
 2026-10-27: a pin dropped by every tap got in the way).
@@ -24,7 +24,7 @@ New places come from the "+" menu of the places list ("Add Place"):
 - **Current Location**: a saved place at the own location's current
   fix. Without a fix from this session it starts the location portal
   and saves on the first fix, or shows "Location unavailable".
-- **Choose on Map**: a pick mode. A fixed blue pin sits in the middle
+- **Choose on Map**: a pick mode. A fixed teal pin sits in the middle
   of the map, the header shows "Cancel" and "Save", and the user pans
   the map under the pin; "Save" adds a place at the map centre and
   selects it. Pins and rows don't change the selection meanwhile.
@@ -151,7 +151,7 @@ sentence ("Place Actions"). Each sidebar row has the same menu, plus
 | Add Place | Only for an unsaved search result: saves it and selects it. |
 | Rename… | `AdwAlertDialog` with an `AdwEntryRow` (Enter confirms). "Use Default Name" drops the custom name. |
 | Set as Default | The place selected at startup. |
-| Delete | Removes the place. The toast offers "Undo", with no confirmation dialog. It shows on the page in front: on the list while the list covers the map (phone), on the map otherwise (`cirro/toasts.py`, issue #86). The radar and map layer failure toasts stay on the map. The own location can't be deleted. |
+| Delete | Removes the place. The toast offers "Undo", with no confirmation dialog. It shows on the page in front: on the list while the list covers the map (phone), on the map otherwise (`cirro/toasts.py`, issue #86). The map layers' toasts stay on the map. The own location can't be deleted. |
 | Move Up / Move Down | Reorder in the sidebar (keyboard friendly; no drag and drop). |
 
 The issue asked for a bottom sheet on the phone and a popover on the
@@ -178,6 +178,8 @@ Preferences (main menu, Ctrl+,) is an `AdwPreferencesDialog` with:
 - "Playback Speed": moved here from the main menu. The setting stays in
   `settings.ini` (`cirro/timebar.py`) through the action
   `app.playback-speed`.
+- "Style" in the group Appearance: Follow System, Light or Dark
+  ([visual design](design.md)).
 
 "Reload Radar" moved from the header into the main menu (Ctrl+R, F5).
 The header had no room for it at 360 px next to the back, location and
@@ -223,5 +225,3 @@ Delete toast (issue #86, 2026-11-30, driver script on recorded data):
 at 360×720 with the list in front, "“Cabin” deleted" with Undo shows at
 the bottom of the list and Undo brings the place back; at 360×720 on the
 map page and at 1000×700 it shows on the map, above the bar below it.
-A radar failure with the list in front puts "Radar data could not be
-loaded" with Retry on the map, where it shows after going back.

@@ -17,8 +17,8 @@ class PageToasts:
     and of the bar below the map.
 
     The overlay is chosen when the toast is added; a toast does not move
-    when the page changes. Toasts about the map's data that do not time
-    out (radar and map layer failures) go to the map's overlay directly."""
+    when the page changes. The map layers' toasts go to the map's overlay
+    directly."""
 
     def __init__(
         self,
