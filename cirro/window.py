@@ -28,6 +28,7 @@ from cirro.renderer import CAPACITY, FrameRenderer  # noqa: E402
 from cirro.search import SearchDialog  # noqa: E402
 from cirro.source_switch import ATTRIBUTION, SourceSwitch  # noqa: E402
 from cirro.timebar import TimeBar, clock  # noqa: E402
+from cirro.toasts import PageToasts  # noqa: E402
 from cirro.warnings import cap  # noqa: E402
 from cirro.warnings.text import now as local_now  # noqa: E402
 from cirro.warnings.view import WarningsButton  # noqa: E402
@@ -216,7 +217,10 @@ class Window(Adw.ApplicationWindow):
         to_map = Gtk.Button(icon_name="go-next-symbolic", tooltip_text="Back to Map", visible=False)
         to_map.connect("clicked", lambda *_: self.split.set_show_content(True))
         sidebar_header.pack_end(to_map)
-        sidebar_view = Adw.ToolbarView(content=self.sidebar)
+        # The list has its own toast overlay: on the phone it covers the
+        # map, and with it the map's toasts (issue #86).
+        list_toasts = Adw.ToastOverlay(child=self.sidebar)
+        sidebar_view = Adw.ToolbarView(content=list_toasts)
         sidebar_view.add_top_bar(sidebar_header)
         self._content = Adw.NavigationPage(title="Weather Radar", child=view)
         self.split = Adw.NavigationSplitView(
@@ -224,6 +228,7 @@ class Window(Adw.ApplicationWindow):
             content=self._content,
             show_content=True,
         )
+        self._page_toasts = PageToasts(self.split, self._toasts, list_toasts)
         self._forward = ForwardSwipe(self.split)
         self.set_content(self.split)
 
@@ -427,7 +432,7 @@ class Window(Adw.ApplicationWindow):
         self._update_banner()
 
     def show_toast(self, title):
-        self._toasts.add_toast(Adw.Toast(title=title))
+        self._page_toasts.add_toast(Adw.Toast(title=title))
 
     def _on_failed(self, source, message, show):
         # No data at all is a state: banner and time bar, not a toast
@@ -664,7 +669,7 @@ class Window(Adw.ApplicationWindow):
         position = self.places.remove(place)
         toast = Adw.Toast(title=f"“{title}” deleted", button_label="_Undo", use_markup=False)
         toast.connect("button-clicked", lambda *_: self.places.restore(place, position))
-        self._toasts.add_toast(toast)
+        self._page_toasts.add_toast(toast)
 
     def _set_default(self, place_id):
         place = self._place(place_id)
@@ -714,4 +719,4 @@ class Window(Adw.ApplicationWindow):
         self._location_wanted = False
         if self._centre_on_fix or self._add_on_fix:
             self._centre_on_fix = self._add_on_fix = False
-            self._toasts.add_toast(Adw.Toast(title="Location unavailable"))
+            self._page_toasts.add_toast(Adw.Toast(title="Location unavailable"))

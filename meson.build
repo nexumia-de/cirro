@@ -48,6 +48,7 @@ python.install_sources(
   'cirro/source_switch.py',
   'cirro/sun.py',
   'cirro/timebar.py',
+  'cirro/toasts.py',
   'cirro/window.py',
   'cirro/wind.py',
   subdir: 'cirro',
