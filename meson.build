@@ -46,6 +46,7 @@ python.install_sources(
   'cirro/source.py',
   'cirro/source_switch.py',
   'cirro/sun.py',
+  'cirro/time_axis.py',
   'cirro/timebar.py',
   'cirro/window.py',
   'cirro/wind.py',
