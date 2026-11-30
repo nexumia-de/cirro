@@ -404,11 +404,15 @@ LAYERS = (
         "Wind",
         ("icon-d2-eps_ecwarn_reg002_fd_sl_pVMAX10MgtX",),
         note="Chance of gusts over 29 m/s (11 Bft)",
-        details="ICON-D2 and ICON-EU ensembles",
+        details="ICON-D2 ensemble",
         value=Value("number", "%"),
         variants=(
             Variant("Germany, 2 days"),
-            Variant("Europe, 6 days", ("icon-eu-eps_ecwarn_reg0125_fd_sl_pVMAX10MgtX",)),
+            Variant(
+                "Europe, 6 days",
+                ("icon-eu-eps_ecwarn_reg0125_fd_sl_pVMAX10MgtX",),
+                details="ICON-EU ensemble",
+            ),
         ),
     ),
     Layer(
@@ -453,12 +457,21 @@ LAYERS = (
         "Wind",
         ("icon-d2-eps_ecwarn_reg002_fd_sl_FP",),
         note="Probability of loads on power lines",
+        details="ICON-D2 ensemble",
         value=Value("number", "%"),
         variants=(
             Variant("Germany, 2 days"),
             Variant("Germany, windy", ("icon-d2-eps_ecwarn_reg002_fd_sl_FPW",)),
-            Variant("Europe, 6 days", ("icon-eu-eps_ecwarn_reg0125_fd_sl_FP",)),
-            Variant("Europe, windy", ("icon-eu-eps_ecwarn_reg0125_fd_sl_FPW",)),
+            Variant(
+                "Europe, 6 days",
+                ("icon-eu-eps_ecwarn_reg0125_fd_sl_FP",),
+                details="ICON-EU ensemble",
+            ),
+            Variant(
+                "Europe, windy",
+                ("icon-eu-eps_ecwarn_reg0125_fd_sl_FPW",),
+                details="ICON-EU ensemble",
+            ),
         ),
     ),
     # Temperature
@@ -535,7 +548,8 @@ LAYERS = (
         credits=(EUMETSAT,),
         variants=(
             Variant("Europe, colour"),
-            Variant("World, infrared", ("Satellite_worldmosaic_3km_world_ir108_3h",)),
+            # A mosaic of several satellites, not Meteosat alone; which is not recorded.
+            Variant("World, infrared", ("Satellite_worldmosaic_3km_world_ir108_3h",), details=""),
         ),
     ),
     # Health

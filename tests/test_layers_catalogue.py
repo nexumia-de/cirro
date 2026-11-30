@@ -75,7 +75,10 @@ def test_details_name_the_model_of_the_variant_shown():
     assert temperature.variant(1).details == "ICON global model, ~28 km"
     assert temperature.variant(2).details == "AICON model, ~28 km"
     assert catalogue.get("uv").variant(2).details == ""
-    assert catalogue.get("satellite").variant(1).details == "Meteosat"
+    assert catalogue.get("satellite").variant(0).details == "Meteosat"
+    assert catalogue.get("satellite").variant(1).details == ""  # world mosaic
+    assert catalogue.get("gust-risk").variant(0).details == "ICON-D2 ensemble"
+    assert catalogue.get("gust-risk").variant(1).details == "ICON-EU ensemble"
     assert catalogue.get("lightning").variant(0).details == ""
     for layer in catalogue.LAYERS:
         for index, variant in enumerate(layer.variants):
@@ -84,3 +87,7 @@ def test_details_name_the_model_of_the_variant_shown():
                 assert "AICON" in layer.variant(index).details, f"{layer.id}: {variant.label}"
             elif wms.startswith("icon_"):
                 assert "ICON global" in layer.variant(index).details, f"{layer.id}: {variant.label}"
+            elif wms.startswith("icon-eu-eps"):
+                assert "ICON-EU ensemble" in layer.variant(index).details, f"{layer.id}"
+            elif wms.startswith("icon-d2-eps"):
+                assert "ICON-D2 ensemble" in layer.variant(index).details, f"{layer.id}"

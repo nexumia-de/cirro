@@ -53,11 +53,15 @@ class LayerLegend(Gtk.Box):
 
     def set_legend(self, legend, title="", details=""):
         """`title` names the layer above the legend (also while there is
-        no legend), `details` the model behind it; both ellipsize, so
-        the window still fits 360 px."""
+        no legend), `details` the model behind it. The title wraps and
+        the details ellipsize, so the variant is never cut at 360 px."""
         while child := self.get_first_child():
             self.remove(child)
         self.set_visible(bool(legend or title))
+        # Also while the legend loads: the heading is shown by then.
+        self.update_property(
+            [Gtk.AccessibleProperty.LABEL], [f"Legend of {title}" if title else "Legend"]
+        )
         if title:
             self._heading(title, details)
         if legend is None:
@@ -66,14 +70,11 @@ class LayerLegend(Gtk.Box):
             self._scale(legend)
         else:
             self._classes(legend)
-        self.update_property(
-            [Gtk.AccessibleProperty.LABEL], [f"Legend of {title}" if title else "Legend"]
-        )
 
     def _heading(self, title, details):
         row = Gtk.Box(spacing=6)
         end = Pango.EllipsizeMode.END
-        row.append(Gtk.Label(label=title, xalign=0, ellipsize=end, css_classes=["caption-heading"]))
+        row.append(Gtk.Label(label=title, xalign=0, wrap=True, css_classes=["caption-heading"]))
         if details:
             row.append(
                 Gtk.Label(
