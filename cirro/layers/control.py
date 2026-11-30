@@ -13,6 +13,7 @@ from cirro.layers import catalogue  # noqa: E402
 from cirro.layers.legend import LayerLegend  # noqa: E402
 from cirro.layers.manager import LayerManager  # noqa: E402
 from cirro.layers.picker import LayerPicker  # noqa: E402
+from cirro.radar_status import LAYER_FAILED  # noqa: E402
 
 LAYERS_ICON = "de.nexumia.Cirro-layers-symbolic"
 
@@ -119,12 +120,8 @@ class LayerControl:
     def _on_failed(self, manager, title):
         if self._failed_toast is not None:
             return
-        toast = Adw.Toast(
-            title=f"Map layer “{title}” could not be loaded",
-            button_label="_Retry",
-            timeout=0,
-            use_markup=False,
-        )
+        # Default timeout: an endless toast would block the queue.
+        toast = Adw.Toast(title=LAYER_FAILED, button_label="_Retry")
         toast.connect("button-clicked", lambda *_: self.manager.retry())
         toast.connect("dismissed", lambda *_: setattr(self, "_failed_toast", None))
         self._failed_toast = toast
