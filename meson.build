@@ -15,6 +15,7 @@ pythondir = python.get_install_dir()
 python.install_sources(
   'cirro/__init__.py',
   'cirro/__main__.py',
+  'cirro/add_place_bar.py',
   'cirro/colors.py',
   'cirro/data_saver.py',
   'cirro/dmi.py',
@@ -24,6 +25,7 @@ python.install_sources(
   'cirro/geocode.py',
   'cirro/legend.py',
   'cirro/main.py',
+  'cirro/map_buttons.py',
   'cirro/map_press.py',
   'cirro/metainfo.py',
   'cirro/namer.py',

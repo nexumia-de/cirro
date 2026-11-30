@@ -63,7 +63,7 @@ class LayerControl:
         button = Gtk.Button(
             icon_name=LAYERS_ICON,
             tooltip_text="Map Layers",
-            css_classes=["circular", "flat"],
+            css_classes=["circular", "flat", "cirro-touch"],
             valign=Gtk.Align.CENTER,
             action_name="win.layers",
         )

@@ -212,7 +212,7 @@ class TimeBar(Gtk.Box):
         self._play = Gtk.Button(
             icon_name="media-playback-start-symbolic",
             valign=Gtk.Align.CENTER,
-            css_classes=["circular", "flat"],
+            css_classes=["circular", "flat", "cirro-touch"],
         )
         self._play.connect("clicked", lambda *_: self.set_playing(not self.playing))
         self._set_play_button(False)
