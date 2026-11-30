@@ -27,7 +27,13 @@ are part of its branding, which the app must not copy (see
   coverage the overlay is transparent.
 - One alpha value (`0xb8`) for all classes, so the base map stays
   visible underneath.
-- A legend bar below the map shows each class with its lower bound.
+- A legend bar below the map shows each class with its lower bound. Its
+  swatches are opaque (`.cirro-radar-swatch-N` in `cirro/style.css`),
+  not drawn with the overlay's alpha: the overlay sits on the always
+  light map, the legend on the window background, and with the alpha the
+  swatches came out much darker than the radar in dark style (issue
+  #90). A test (`tests/test_legend.py`) keeps the CSS colours equal to
+  `cirro/colors.py`.
 
 # Consequences
 

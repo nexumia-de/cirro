@@ -1,4 +1,4 @@
-"""Playback speed preference."""
+"""Playback speed and style preferences."""
 
 import pytest
 
@@ -6,6 +6,7 @@ pytest.importorskip("h5py")
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 
+from cirro.settings_file import load_bool, load_string, save_bool, save_string  # noqa: E402
 from cirro.timebar import load_speed, save_speed  # noqa: E402
 
 
@@ -20,3 +21,40 @@ def test_unknown_speed_falls_back(tmp_path):
     path = tmp_path / "settings.ini"
     path.write_text("[playback]\nspeed=7\n")
     assert load_speed(path) == 1.0
+
+
+def test_string_round_trip_keeps_other_settings(tmp_path):
+    path = tmp_path / "cirro" / "settings.ini"
+    assert load_string("appearance", "style", "system", path) == "system"
+    save_bool("notifications", "enabled", True, path)
+    save_string("appearance", "style", "dark", path)
+    assert load_string("appearance", "style", "system", path) == "dark"
+    assert load_bool("notifications", "enabled", False, path)
+
+
+def test_style_row_applies_and_keeps_the_choice(tmp_path):
+    try:
+        gi.require_version("Adw", "1")
+    except ValueError:
+        pytest.skip("libadwaita typelib missing")
+    from gi.repository import Adw, Gio, GLib
+
+    from cirro.places import PlaceStore
+    from cirro.preferences import STYLE_KEY, PreferencesDialog
+
+    Adw.init()
+    manager = Adw.StyleManager.get_default()
+    before = manager.get_color_scheme()
+    path = tmp_path / "settings.ini"
+    speed = Gio.SimpleAction.new_stateful("speed", GLib.VariantType("d"), GLib.Variant("d", 1.0))
+    store = PlaceStore(tmp_path / "places.json")
+    try:
+        row = PreferencesDialog(store, speed, settings=path).style_row
+        assert row.get_selected() == 0  # Follow System
+        row.set_selected(2)
+        assert manager.get_color_scheme() == Adw.ColorScheme.FORCE_DARK
+        assert load_string(*STYLE_KEY, "system", path) == "dark"
+        # The next dialog shows the kept choice.
+        assert PreferencesDialog(store, speed, settings=path).style_row.get_selected() == 2
+    finally:
+        manager.set_color_scheme(before)
