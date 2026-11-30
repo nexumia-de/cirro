@@ -61,7 +61,9 @@ issues below decide which ones and how they are presented.
   (`Variant.details`, else the layer's) in dim text; it shows
   as soon as the layer is chosen. The header's "Updated …" is about the
   base layer shown (`timeaxis.updated()`): the model run, else the
-  latest step that is not in the future; a date for daily layers.
+  latest step that is not in the future; a date for daily layers;
+  nothing for layers without time steps. The legend's accessible label
+  names the layer also while its legend loads.
 - Layers are drawn by the same texture layer as the radar
   (`cirro/radar_layer.py`), base layers behind the radar, overlays
   behind the pins.

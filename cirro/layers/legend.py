@@ -58,6 +58,10 @@ class LayerLegend(Gtk.Box):
         while child := self.get_first_child():
             self.remove(child)
         self.set_visible(bool(legend or title))
+        # Also while the legend loads: the heading is shown by then.
+        self.update_property(
+            [Gtk.AccessibleProperty.LABEL], [f"Legend of {title}" if title else "Legend"]
+        )
         if title:
             self._heading(title, details)
         if legend is None:
@@ -66,9 +70,6 @@ class LayerLegend(Gtk.Box):
             self._scale(legend)
         else:
             self._classes(legend)
-        self.update_property(
-            [Gtk.AccessibleProperty.LABEL], [f"Legend of {title}" if title else "Legend"]
-        )
 
     def _heading(self, title, details):
         row = Gtk.Box(spacing=6)
