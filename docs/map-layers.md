@@ -59,7 +59,8 @@ issues below decide which ones and how they are presented.
 - The legend has a heading: the layer and its variant
   ("Temperature · Europe model"), then the `details` of that variant
   (`Variant.details`, else the layer's) in dim text; it shows
-  as soon as the layer is chosen. The header's "Updated …" is about the
+  as soon as the layer is chosen. At 360 px the heading wraps and only
+  the details end in "…", so the variant is never cut. The header's "Updated …" is about the
   base layer shown (`timeaxis.updated()`): the model run, else the
   latest step that is not in the future; a date for daily layers;
   nothing for layers without time steps. The legend's accessible label
