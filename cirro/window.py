@@ -9,11 +9,13 @@ from gi.repository import Adw, Gio, GLib, GObject, Gtk, Shumate  # noqa: E402
 from phosh_toolkit.location import Location  # noqa: E402
 
 from cirro import provider, radar_source, radar_status  # noqa: E402
+from cirro.add_place_bar import add_place_bar  # noqa: E402
 from cirro.dmi_source import DmiSource  # noqa: E402
 from cirro.forward_swipe import ForwardSwipe  # noqa: E402
 from cirro.frames import FrameStore  # noqa: E402
 from cirro.layers.control import LayerControl  # noqa: E402
 from cirro.legend import Legend  # noqa: E402
+from cirro.map_buttons import MapButtons  # noqa: E402
 from cirro.map_press import MapPress  # noqa: E402
 from cirro.namer import Namer  # noqa: E402
 from cirro.nowcast_view import NowcastView  # noqa: E402
@@ -95,16 +97,6 @@ class Window(Adw.ApplicationWindow):
                 tooltip_text="Main Menu",
             )
         )
-        locate = Gtk.Button(icon_name="find-location-symbolic", tooltip_text="Show My Location")
-        locate.connect("clicked", self._on_locate)
-        header.pack_start(locate)
-        header.pack_start(
-            Gtk.Button(
-                icon_name="system-search-symbolic",
-                tooltip_text="Search Places",
-                action_name="win.search",
-            )
-        )
         self._header = header
 
         # Header while a new place is chosen on the map: the map pans
@@ -172,6 +164,10 @@ class Window(Adw.ApplicationWindow):
         self._crosshair.update_property([Gtk.AccessibleProperty.LABEL], ["New place"])
         overlay = Gtk.Overlay(child=self.map)
         overlay.add_overlay(self._crosshair)
+        # Locate and Search within thumb reach (issue #89).
+        self._map_buttons = MapButtons()
+        self._map_buttons.connect("locate", self._on_locate)
+        overlay.add_overlay(self._map_buttons)
 
         self.timebar = TimeBar(ready=self._is_rendered)
         self.timebar.connect("selected", self._on_selected)
@@ -209,15 +205,6 @@ class Window(Adw.ApplicationWindow):
         self.places_rain = PlacesRain(self.places, self.sidebar.set_rain)
         self.sidebar.connect("activated", lambda _, place_id: self._select(place_id, centre=True))
         sidebar_header = Adw.HeaderBar()
-        add_menu = Gio.Menu()
-        add_menu.append("_Search…", "win.add-place-search")
-        add_menu.append("_Current Location", "win.add-current-location")
-        add_menu.append("Choose on _Map", "win.add-place-on-map")
-        sidebar_header.pack_start(
-            Gtk.MenuButton(
-                icon_name="list-add-symbolic", tooltip_text="Add Place", menu_model=add_menu
-            )
-        )
         # On the phone the list is a page below the map: back to the map
         # with this button, a right-to-left swipe or Alt+→ (issue #50).
         to_map = Gtk.Button(icon_name="go-next-symbolic", tooltip_text="Back to Map", visible=False)
@@ -228,6 +215,7 @@ class Window(Adw.ApplicationWindow):
         list_toasts = Adw.ToastOverlay(child=self.sidebar)
         sidebar_view = Adw.ToolbarView(content=list_toasts)
         sidebar_view.add_top_bar(sidebar_header)
+        sidebar_view.add_bottom_bar(add_place_bar())
         self._content = Adw.NavigationPage(title="Weather Radar", child=view)
         self.split = Adw.NavigationSplitView(
             sidebar=Adw.NavigationPage(title="Places", child=sidebar_view),
@@ -278,7 +266,7 @@ class Window(Adw.ApplicationWindow):
         self._place_actions = Gtk.MenuButton(
             icon_name="view-more-symbolic",
             menu_model=self._place_menu,
-            css_classes=["flat"],
+            css_classes=["flat", "cirro-touch"],
             tooltip_text="Place Actions",
         )
         self.nowcast = NowcastView(self._place_actions)
@@ -644,6 +632,7 @@ class Window(Adw.ApplicationWindow):
         self.split.set_show_content(True)
         self._crosshair.set_visible(True)
         self._header.set_visible(False)
+        self._map_buttons.set_visible(False)
         self._pick_header.set_visible(True)
 
     def _finish_pick(self):
@@ -660,6 +649,7 @@ class Window(Adw.ApplicationWindow):
         self._crosshair.set_visible(False)
         self._pick_header.set_visible(False)
         self._header.set_visible(True)
+        self._map_buttons.set_visible(True)
 
     def _rename(self, place_id):
         place = self._place(place_id)

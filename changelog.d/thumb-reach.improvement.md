@@ -1,0 +1,1 @@
+Show My Location and Search Places are now at the lower end of the map and Add Place at the bottom of the places list, within thumb reach on the phone; the header shows the full place name, and Play, Map Layers and the place menu button are larger touch targets.

@@ -12,14 +12,15 @@ Each saved place is a pin on the map, and the own location has its
 own pin with a different icon. Tapping a pin selects it. The selected
 pin turns teal (the [accent](design.md)) and its name becomes the header title. The
 [point nowcast](nowcast.md) below the map (sentence and chart) is for
-that place. The search (magnifier in the header, Ctrl+F) shows a found
+that place. The search (magnifier at the lower end of the map, Ctrl+F) shows a found
 city or town without saving it: it gets a teal pin, its name becomes
 the title, and the nowcast row says "Not saved" and has an "Add"
 button that saves it (in place of the actions menu, issue #93).
 A tap on the map does nothing; it only pans (the owner's call on
 2026-10-27: a pin dropped by every tap got in the way).
 
-New places come from the "+" menu of the places list ("Add Place"):
+New places come from "Add Place", the button at the bottom of the
+places list; its menu opens upwards:
 
 - **Search…**: the search dialog; the result is saved at once.
 - **Current Location**: a saved place at the own location's current
@@ -150,8 +151,8 @@ Nominatim policy forbids search as you type. It shows up to 10 results
 a spinner is shown; with no results, or offline, an `AdwStatusPage`
 says so. The same dialog is used two ways:
 
-- from the header: show the result as a point (not saved);
-- from the sidebar's "+" menu ("Search…"): add the result as a place.
+- from the map's search button: show the result as a point (not saved);
+- from the list's "Add Place" menu ("Search…"): add the result as a place.
 
 # Actions on a place (issue #39)
 
@@ -194,9 +195,26 @@ Preferences (main menu, Ctrl+,) is an `AdwPreferencesDialog` with:
 - "Style" in the group Appearance: Follow System, Light or Dark
   ([visual design](design.md)).
 
-"Reload Radar" moved from the header into the main menu (Ctrl+R, F5).
-The header had no room for it at 360 px next to the back, location and
-search buttons.
+"Reload Radar" is in the main menu (Ctrl+R, F5), not in the header.
+
+# Thumb reach (issue #89)
+
+On the phone the controls used most are in the lower part of the
+screen ([decision](decisions/thumb-reach.md), the toolkit's
+[adaptive rules](../../phosh-toolkit/docs/adaptive-libadwaita.md) 10
+and 11):
+
+- The main header has only the back button to the list (phone), the
+  title and the main menu, so the selected place's name fits at 360 px.
+- "Search Places" and "Show My Location" are two `osd` buttons at the
+  lower end of the map, above the attribution (`cirro/map_buttons.py`):
+  rounded squares like the zoom buttons, so they don't look like pins.
+  Each has a tooltip and an accessible label. They are hidden while a
+  new place is chosen on the map.
+- "Add Place" is a bottom bar of the places list
+  (`cirro/add_place_bar.py`), also on the desktop.
+- `.cirro-touch` in `style.css` makes these buttons, Play/Pause, Map
+  Layers and the place's menu button (⋮) at least 44×44 px.
 
 # Pins (issue #38, `cirro/pins.py`)
 
