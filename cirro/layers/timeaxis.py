@@ -132,6 +132,15 @@ def latest_at(times, now):
     return max(0, bisect.bisect_right(times, now) - 1)
 
 
+def updated(steps, reference_time, now):
+    """When the data of a layer is from: the model run of a forecast,
+    else the latest step that is not in the future. None: unknown."""
+    if reference_time:
+        return parse_time(reference_time)
+    past = [time_ for time_ in steps if time_ <= now]
+    return past[-1] if past else None
+
+
 def usable(steps, reference_time, lead, every=None):
     """Steps a forecast sum has data for: `lead` after the model run
     `reference_time` (ISO text), then every `every`

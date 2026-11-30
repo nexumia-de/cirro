@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 
 from gi.repository import GLib, GObject
 
-from cirro.layers import catalogue, demo, geometry, info, legend_data, settings, wms
+from cirro.layers import catalogue, demo, geometry, info, legend_data, settings, timeaxis, wms
 from cirro.layers.cache import ImageCache
 from cirro.layers.station_view import StationView
 from cirro.layers.view import LayerView
@@ -155,6 +155,13 @@ class LayerManager(GObject.Object):
     def daily(self):
         axis = self.base.caps.axis if self.base and self.base.caps else None
         return axis is not None and axis.step >= timedelta(days=1)
+
+    @property
+    def updated(self):
+        """When the DWD base layer's data is from, or None."""
+        if self.base is None or self.base.caps is None:
+            return None
+        return timeaxis.updated(self.base.steps, self.base.caps.reference_time, demo.now())
 
     def show(self, index):
         """Show step `index` of the DWD base layer (and overlays at it)."""
