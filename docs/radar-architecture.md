@@ -100,6 +100,7 @@ M2 animates the whole timeline:
 | `cirro/renderer.py` | `FrameRenderer`: worker thread that decodes, reprojects and colours the requested frames (selected one first) into an LRU of 8 textures. |
 | `cirro/timebar.py` | `TimeBar` widget (step 7); the playback timing is in pure functions (`advance()`, `blend()`, `due()`, `step_frames()`), tested in `tests/test_timebar.py`; `load_speed()` / `save_speed()` for the speed setting. |
 | `cirro/location.py` | Own location through the location portal (below). |
+| `cirro/radar_status.py` | Banner (no data, out of date) and the short failure toast texts. |
 | `cirro/window.py` | Map, location button and marker, stale banner, time bar, legend. Polls, plays and tracks the location only while the window is mapped and not `suspended`. The map scale shows kilometres only and is hidden below 600 sp (an `AdwBreakpoint`): at 360 px it overlapped the OSM and DWD attribution, which has to stay readable. |
 | `cirro/main.py` | `app.playback-speed(f)`: stateful action behind the "Playback Speed" radio items of the main menu (0.5, 1, 2), kept in the key file `$XDG_CONFIG_HOME/cirro/settings.ini` (`[playback] speed=`). `app.step-time(n)`: n frames later (earlier if negative), Ctrl+Right / Ctrl+Left; an app action so that screenshots can activate it over D-Bus. About dialog with "What's New" from `cirro/metainfo.py`. |
 
@@ -122,10 +123,18 @@ A new analysis appears 3–4 min after its nominal time, so the next poll
 is due at *t0* + 9 min. When it is late, RadarSource retries every
 minute for 10 min, then every 5 min. Failed background polls are only
 logged; the stale guard shows an `AdwBanner` "Radar data from 14:05 is
-out of date" with "Reload" once *t0* is more than 30 min old. A failed
-manual reload, or a failure with no data at all, shows a toast with
-"Retry". Polls pause while the window is hidden and catch up when it
-comes back.
+out of date" with "Reload" once *t0* is more than 30 min old. Polls
+pause while the window is hidden and catch up when it comes back.
+
+A failure with no data at all is a state, not an event (issue #87): the
+same banner shows "No radar data – check the connection" with "Retry",
+and the time bar says "No radar data" instead of "Loading radar…".
+Retry hides the banner and puts the time bar back to "Loading radar…"
+until the answer is in. A failed manual reload with data on screen
+shows the toast "Reload failed" with the default timeout. No toast
+stays forever (`timeout=0`): toasts queue, so an endless one held back
+the Undo toast and "Location unavailable", and its long title was cut
+off at 360 px. Texts and the banner rule are in `cirro/radar_status.py`.
 
 Timings on the x86_64 dev container (M1): index table 0.5 s (once),
 colouring 40 ms per frame, member download 0.1–0.6 MB.
