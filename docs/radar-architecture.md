@@ -318,6 +318,15 @@ RSS and CPU time; starting playback logs the GSK renderer in use and
 the update rate chosen for it ("playing at up to 30 updates/s
 (VulkanRenderer)").
 
+`CIRRO_FPS=<1–60>` overrides that rate (issue #33), so the main
+thread's ≈ 0.5 core can be compared at 20 and 30 updates/s on the
+phone without a new build; the steps are an
+[owner check](owner-checks.md). If 20 looks as smooth and costs
+clearly less, `timebar.FPS` becomes 20 and the
+[smooth playback decision](decisions/smooth-playback.md) records the
+numbers; otherwise the next step is a profile of the main thread while
+playing.
+
 ### Phone, 20 vs. 30 updates/s (2026-12-01)
 
 Fairphone 6, release Flatpak 0.8.0, run by an agent in a hidden
@@ -335,15 +344,6 @@ on 2026-10-26, so the headless compositor's frame clock or the newer
 build changes the picture; 20 updates/s saves only ≈ 0.04 core there.
 Whether 20 looks as smooth needs the real screen, so `timebar.FPS`
 stays 30 until the owner compares both on Phosh.
-
-`CIRRO_FPS=<1–60>` overrides that rate (issue #33), so the main
-thread's ≈ 0.5 core can be compared at 20 and 30 updates/s on the
-phone without a new build; the steps are an
-[owner check](owner-checks.md). If 20 looks as smooth and costs
-clearly less, `timebar.FPS` becomes 20 and the
-[smooth playback decision](decisions/smooth-playback.md) records the
-numbers; otherwise the next step is a profile of the main thread while
-playing.
 
 # Fallback
 

@@ -10,10 +10,12 @@ generated: { by: claude-code/2.1.310, at: 2026-11-22T12:00:00Z }
 
 Agents close an issue when everything that works without the phone, an
 account, a secret or an upstream project is done, and put what is left
-here. Nothing in this file has been run by an agent. Tick a box when
-you have done it, note the result in the linked concept file, and
-delete a section once all its boxes are ticked. If a check fails, open
-an issue.
+here. Notes marked "phone 2026-12-01" come from an agent run on the
+phone (release 0.8.0 in a hidden headless cage, no touch input, no
+owner session); everything else has not been run by an agent. Tick a
+box when you have done it, note the result in the linked concept file,
+and delete a section once all its boxes are ticked. If a check fails,
+open an issue.
 
 # #50 Places view: back to the map (on device)
 
@@ -23,21 +25,12 @@ Xvfb only.
 - [ ] On the phone, open the places list and swipe right to left: the map shows again, nothing else changes. (phone 2026-12-01: not testable by an agent – the hidden cage has no touch input and a pointer drag does not start libadwaita's swipe)
 - [x] Tap the "Back to Map" button (›) in the list's header: same result. (phone 2026-12-01: v0.8.0 Flatpak at 360×720, tap opens the map again, nothing else changed)
 
-# #45 Nominatim usage policy (blocked host)
-
-The OSMF pages could not be reached from the cloud container or a web
-fetch (2026-10-26, 2026-11-22); [data sources](data-sources.md)
-section 9 lists what the code does.
-
-- [x] Read https://operations.osmfoundation.org/policies/nominatim/ and compare it with section 9 (1 request/s, identifying User-Agent, caching, no autocomplete, no bulk queries, ODbL attribution). (phone 2026-12-01: all six match; one more rule differs – apps must be able to switch the service without a software update, issue #115)
-- [x] Read https://osmfoundation.org/wiki/Licence/Attribution_Guidelines and check the search dialog note ("Place names © OpenStreetMap contributors (ODbL)") and the About dialog credit. (phone 2026-12-01: fits the geocoding safe harbour; "© OpenStreetMap contributors" is an accepted form, the licence link is in the About dialog)
-- [x] Mark section 9 *(live)* with the date, or open an issue for what differs. (phone 2026-12-01: marked live, issue #115)
-
 # #21 Warnings per place (on device)
 
 Built and checked under Broadway with live warnings ([warnings](warnings.md)).
 
-- [x] On the phone, select a place with a warning: the line under the nowcast shows it; tap it, open a warning, swipe back. (phone 2026-12-01: v0.8.0 at 360×720, recorded place in Auerbach/Vogtl. with live DWD frost and icy-surface warnings: line "2 warnings: Frost, icy surfaces", sheet lists both, detail opens; back with the header button, the swipe itself needs touch)
+- [x] On the phone, select a place with a warning: the line under the nowcast shows it; tap it, open a warning. (phone 2026-12-01: v0.8.0 at 360×720, recorded place in Auerbach/Vogtl. with live DWD frost and icy-surface warnings: line "2 warnings: Frost, icy surfaces", sheet lists both, detail opens; back with the header button works)
+- [ ] From the warning's detail page, swipe back: the list shows again. (phone 2026-12-01: not testable by an agent – needs touch)
 - [ ] With `CIRRO_DEBUG=1` on a stormy day, note how much the warnings download per hour and record it in [warnings](warnings.md). (phone 2026-12-01: not a stormy day – only frost, fog and icy-surface warnings)
 
 # #34 Poll less often on a metered connection (on device)
