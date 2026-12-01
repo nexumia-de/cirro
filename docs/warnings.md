@@ -59,6 +59,13 @@ surfaces, two sea warnings without polygon): parsing, times with
 offsets, holes, places with and without warnings, expiry, sorting,
 texts and the disk cache.
 
+On the phone (2026-12-01, release 0.8.0 in a hidden headless cage at
+360×720, empty data directories, a recorded place in Auerbach/Vogtl.):
+with DWD's live frost and icy-surface warnings the line under the
+nowcast read "2 warnings: Frost, icy surfaces"; a tap opened the sheet
+with both, a tap on one its detail page, and the header's back button
+returned to the list. The status zip was 442 kB.
+
 # Limits
 
 - Notifications for new warnings use the same source

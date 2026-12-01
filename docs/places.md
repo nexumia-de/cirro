@@ -260,6 +260,12 @@ marked as not current, and it updates once a fix arrives again. Not
 checked yet: touch on the phone, the on-screen keyboard over the
 rename and search dialogs, and "Current Location" in the "+" menu.
 
+On the phone (2026-12-01, release 0.8.0 in a hidden headless cage at
+360×720, tapped with a virtual pointer): the "Back to Map" button (›)
+in the places list's header shows the map again (issue #50). The
+right-to-left swipe and the long press on the map (issue #51) need
+touch, which the cage cannot send; they stay [owner checks](owner-checks.md).
+
 Delete toast (issue #86, 2026-11-30, driver script on recorded data):
 at 360×720 with the list in front, "“Cabin” deleted" with Undo shows at
 the bottom of the list and Undo brings the place back; at 360×720 on the

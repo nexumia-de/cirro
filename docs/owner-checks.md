@@ -20,8 +20,8 @@ an issue.
 Built in 47da5f1 ([places](places.md)); keyboard path checked under
 Xvfb only.
 
-- [ ] On the phone, open the places list and swipe right to left: the map shows again, nothing else changes.
-- [ ] Tap the "Back to Map" button (›) in the list's header: same result.
+- [ ] On the phone, open the places list and swipe right to left: the map shows again, nothing else changes. (phone 2026-12-01: not testable by an agent – the hidden cage has no touch input and a pointer drag does not start libadwaita's swipe)
+- [x] Tap the "Back to Map" button (›) in the list's header: same result. (phone 2026-12-01: v0.8.0 Flatpak at 360×720, tap opens the map again, nothing else changed)
 
 # #45 Nominatim usage policy (blocked host)
 
@@ -29,22 +29,22 @@ The OSMF pages could not be reached from the cloud container or a web
 fetch (2026-10-26, 2026-11-22); [data sources](data-sources.md)
 section 9 lists what the code does.
 
-- [ ] Read https://operations.osmfoundation.org/policies/nominatim/ and compare it with section 9 (1 request/s, identifying User-Agent, caching, no autocomplete, no bulk queries, ODbL attribution).
-- [ ] Read https://osmfoundation.org/wiki/Licence/Attribution_Guidelines and check the search dialog note ("Place names © OpenStreetMap contributors (ODbL)") and the About dialog credit.
-- [ ] Mark section 9 *(live)* with the date, or open an issue for what differs.
+- [x] Read https://operations.osmfoundation.org/policies/nominatim/ and compare it with section 9 (1 request/s, identifying User-Agent, caching, no autocomplete, no bulk queries, ODbL attribution). (phone 2026-12-01: all six match; one more rule differs – apps must be able to switch the service without a software update, issue #115)
+- [x] Read https://osmfoundation.org/wiki/Licence/Attribution_Guidelines and check the search dialog note ("Place names © OpenStreetMap contributors (ODbL)") and the About dialog credit. (phone 2026-12-01: fits the geocoding safe harbour; "© OpenStreetMap contributors" is an accepted form, the licence link is in the About dialog)
+- [x] Mark section 9 *(live)* with the date, or open an issue for what differs. (phone 2026-12-01: marked live, issue #115)
 
 # #21 Warnings per place (on device)
 
 Built and checked under Broadway with live warnings ([warnings](warnings.md)).
 
-- [ ] On the phone, select a place with a warning: the line under the nowcast shows it; tap it, open a warning, swipe back.
-- [ ] With `CIRRO_DEBUG=1` on a stormy day, note how much the warnings download per hour and record it in [warnings](warnings.md).
+- [x] On the phone, select a place with a warning: the line under the nowcast shows it; tap it, open a warning, swipe back. (phone 2026-12-01: v0.8.0 at 360×720, recorded place in Auerbach/Vogtl. with live DWD frost and icy-surface warnings: line "2 warnings: Frost, icy surfaces", sheet lists both, detail opens; back with the header button, the swipe itself needs touch)
+- [ ] With `CIRRO_DEBUG=1` on a stormy day, note how much the warnings download per hour and record it in [warnings](warnings.md). (phone 2026-12-01: not a stormy day – only frost, fog and icy-surface warnings)
 
 # #34 Poll less often on a metered connection (on device)
 
 Built with tests on a fake network monitor ([decision](decisions/metered-polling.md)).
 
-- [ ] On the phone on mobile data, run `CIRRO_DEBUG=1 flatpak run de.nexumia.Cirro` for 30 min: the log shows a radar download about every 15 min; note the MB/h in [radar architecture](radar-architecture.md).
+- [ ] On the phone on mobile data, run `CIRRO_DEBUG=1 flatpak run de.nexumia.Cirro` for 30 min: the log shows a radar download about every 15 min; note the MB/h in [radar architecture](radar-architecture.md). (phone 2026-12-01: not testable isolated – on a private session bus the network-monitor portal reports `metered=False`, so it needs the owner's session)
 
 # #33 Main thread cost while playing (on device)
 
@@ -52,7 +52,7 @@ Built with tests on a fake network monitor ([decision](decisions/metered-polling
 ([radar architecture](radar-architecture.md), measurements). Not
 measured by an agent: the dev container has no Vulkan renderer.
 
-- [ ] On the phone, play at Normal for 60 s with `CIRRO_DEBUG=1 flatpak run --env=CIRRO_FPS=30 de.nexumia.Cirro` and again with `CIRRO_FPS=20`; note the main thread's CPU (per-thread `/proc/<pid>/task/*/stat`, as on 2026-10-26) and whether 20 looks as smooth.
+- [ ] On the phone, play at Normal for 60 s with `CIRRO_DEBUG=1 flatpak run --env=CIRRO_FPS=30 de.nexumia.Cirro` and again with `CIRRO_FPS=20`; note the main thread's CPU (per-thread `/proc/<pid>/task/*/stat`, as on 2026-10-26) and whether 20 looks as smooth. (phone 2026-12-01, headless cage, not Phosh: main thread 0.27/0.26 core at 30, 0.24/0.21 at 20, see [radar architecture](radar-architecture.md); smoothness needs the real screen)
 - [ ] Record both in the "Phone" table of [radar architecture](radar-architecture.md); if 20 is as smooth and clearly cheaper, ask an agent to set `timebar.FPS = 20`.
 
 # #25 Notifications (on device)
@@ -60,18 +60,18 @@ measured by an agent: the dev container has no Vulkan renderer.
 Built and checked in the dev container with a stubbed background
 portal and notification call ([notifications](notifications.md)).
 
-- [ ] On the phone, turn on Preferences → Notifications: the portal asks; allow it. Close the app: it keeps running (`flatpak ps`).
+- [ ] On the phone, turn on Preferences → Notifications: the portal asks; allow it. Close the app: it keeps running (`flatpak ps`). (phone 2026-12-01: owner only – needs the owner's session portals and a log-out; the four checks of #25)
 - [ ] Log out and in: `cirro --background` runs without a window.
 - [ ] Wait for a level-2 warning or rain at the default place: a notification shows; tapping it opens the app.
 - [ ] Battery: with notifications on and the app closed, compare the battery drain over a few hours with notifications off; record it in [notifications](notifications.md).
 
 # #43 Required check "lint" (repository settings)
 
-- [ ] Re-import `.github/rulesets/main.json` in the repository's rulesets, so the new `lint` job is a required check.
+- [ ] Re-import `.github/rulesets/main.json` in the repository's rulesets, so the new `lint` job is a required check. (owner only: repository settings)
 
 # #51 Long press on the map (on device)
 
 Checked with the right click's code path under Broadway and a driver
 script ([places](places.md)).
 
-- [ ] On the phone, long-press an empty spot of the map: the menu opens there; "Add Place Here" adds a named place, "Show Rain Here" shows the nowcast for that spot. A short tap and panning still only move the map.
+- [ ] On the phone, long-press an empty spot of the map: the menu opens there; "Add Place Here" adds a named place, "Show Rain Here" shows the nowcast for that spot. A short tap and panning still only move the map. (phone 2026-12-01: not testable by an agent – the long press is touch-only and the hidden cage has no touch input)
