@@ -327,6 +327,24 @@ clearly less, `timebar.FPS` becomes 20 and the
 numbers; otherwise the next step is a profile of the main thread while
 playing.
 
+### Phone, 20 vs. 30 updates/s (2026-12-01)
+
+Fairphone 6, release Flatpak 0.8.0, run by an agent in a hidden
+headless `cage` at 720×1440 scale 2 (360×720 logical), not under Phosh,
+with empty data directories; GSK renderer `VulkanRenderer`. Playing at
+Normal for 60 s each, CPU from `/proc/<pid>/task/*/stat`:
+
+| `CIRRO_FPS` | Main thread | All threads |
+|---|---|---|
+| 30 (two runs) | 0.27 / 0.26 core | 0.43 / 0.45 core |
+| 20 (two runs) | 0.24 / 0.21 core | 0.40 / 0.38 core |
+
+The main thread costs about half of the ≈ 0.5 core measured under Phosh
+on 2026-10-26, so the headless compositor's frame clock or the newer
+build changes the picture; 20 updates/s saves only ≈ 0.04 core there.
+Whether 20 looks as smooth needs the real screen, so `timebar.FPS`
+stays 30 until the owner compares both on Phosh.
+
 # Fallback
 
 If decoding RV turns out impractical (see the
