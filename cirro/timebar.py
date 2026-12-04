@@ -140,6 +140,12 @@ def when(time_, now, daily=False):
     return local.format("%a %H:%M")
 
 
+def updated(time_, now, daily=False):
+    """The header's "Updated 09:00"; with the weekday ("Updated Sat 21:00")
+    when the time is not on today's date, so it is not read as today's."""
+    return f"Updated {when(time_, now, daily)}"
+
+
 def _span(minutes):
     minutes = abs(minutes)
     if minutes < 180:
