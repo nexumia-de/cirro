@@ -85,7 +85,8 @@ class LayerView(GObject.Object):
 
     @property
     def failed(self):
-        """The last request for this layer failed (cleared by a success or retry)."""
+        """A request for this layer failed; cleared by an image that loads
+        or by `retry()`, not by capabilities that load later."""
         return self._failed
 
     @property
