@@ -84,6 +84,12 @@ class LayerView(GObject.Object):
         return self.variant.wms[0]
 
     @property
+    def failed(self):
+        """A request for this layer failed; cleared by an image that loads
+        or by `retry()`, not by capabilities that load later."""
+        return self._failed
+
+    @property
     def timeless(self):
         return self.caps is not None and self.caps.axis is None
 

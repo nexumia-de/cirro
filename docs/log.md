@@ -1,5 +1,11 @@
 # Directory Update Log
 
+## 2026-12-05
+* **Update**: [Map layers](map-layers.md): review of PR #118 (issue #112): `LayerView.failed` is documented as it behaves (cleared by a loaded image or Retry, not by capabilities that load later), and the table says Retry goes back to "Loading layer…" only after failed capabilities. Checked from the source tree with the proxy on a dead port at 360×720 and 1000×700: the time bar says "No data for this layer".
+
+## 2026-12-04
+* **Update**: [Map layers](map-layers.md) (issue #112): with a DWD base layer whose capabilities request failed (or that has no time steps) the time bar says "No data for this layer"; while they load it says "Loading layer…" instead of keeping "Loading radar…". `LayerView.failed` is new; `tests/test_layers_control_empty.py` pins the texts. Checked at 360×720 and 1000×700 from the source tree with Temperature · Europe model chosen and the proxy pointed at a dead port (`Xdp` stubbed because the typelib is missing here); not checked in the Flatpak. The banner "No radar data – check the connection" still shows under a layer; it is about the radar.
+
 ## 2026-12-03
 * **Update**: [Map layers](map-layers.md) (issue #103): the header's "Updated …" of a DWD base layer shows the weekday ("Updated Sat 21:00") when the model run or latest step is not on today's local date; `timebar.updated()` builds the text from `timebar.when()`. Unit test in `tests/test_timebar.py`. Review: the test now checks the weekday itself, not only `when()`; screenshots of the demo temperature layer at 360×720 and 1000×700 with `TZ=America/Sao_Paulo` (the 00:00 UTC run falls on the previous local day: "Updated Sat 21:00") and `TZ=Europe/Berlin` ("Updated 01:00").
 

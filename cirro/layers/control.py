@@ -13,7 +13,7 @@ from cirro.layers import catalogue, demo  # noqa: E402
 from cirro.layers.legend import LayerLegend  # noqa: E402
 from cirro.layers.manager import LayerManager  # noqa: E402
 from cirro.layers.picker import LayerPicker  # noqa: E402
-from cirro.radar_status import LAYER_FAILED  # noqa: E402
+from cirro.radar_status import LAYER_FAILED, LAYER_LOADING, LAYER_NO_DATA  # noqa: E402
 from cirro.timebar import updated  # noqa: E402
 
 LAYERS_ICON = "de.nexumia.Cirro-layers-symbolic"
@@ -108,6 +108,17 @@ class LayerControl:
         elif manager.base is not None and manager.base.timeless:
             self._timebar.set_timeless(manager.base.layer.note or "No time steps")
             manager.follow(None)
+        else:
+            self._set_layer_empty(manager)
+
+    def _set_layer_empty(self, manager):
+        """A DWD base layer without time steps yet (or after a failed
+        request) says so, not "Loading radar…" (issue #112)."""
+        base = manager.base
+        if base is None or manager.steps()[0] or base.timeless:
+            return
+        failed = base.failed or base.caps is not None
+        self._timebar.set_timeless(LAYER_NO_DATA if failed else LAYER_LOADING)
 
     def selected(self, index, valid_time):
         """The time bar selected an entry."""
@@ -138,14 +149,19 @@ class LayerControl:
     # Failures and taps
 
     def _on_failed(self, manager, title):
+        self._set_layer_empty(manager)
         if self._failed_toast is not None:
             return
         # Default timeout: an endless toast would block the queue.
         toast = Adw.Toast(title=LAYER_FAILED, button_label="_Retry")
-        toast.connect("button-clicked", lambda *_: self.manager.retry())
+        toast.connect("button-clicked", lambda *_: self._retry())
         toast.connect("dismissed", lambda *_: setattr(self, "_failed_toast", None))
         self._failed_toast = toast
         self._toasts.add_toast(toast)
+
+    def _retry(self):
+        self.manager.retry()
+        self._set_layer_empty(self.manager)
 
     def _on_tap(self, gesture, n_press, x, y):
         if n_press != 1:
