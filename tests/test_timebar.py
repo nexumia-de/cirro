@@ -135,6 +135,15 @@ def test_when_shows_the_weekday_on_other_days():
     assert when(later, T0, daily=True) == day(later)
 
 
+def test_updated_has_the_weekday_when_not_today():
+    from cirro.timebar import _local, clock, day, updated
+
+    assert updated(T0, T0) == f"Updated {clock(T0)}"
+    earlier = T0 - timedelta(days=2)
+    assert updated(earlier, T0) == f"Updated {_local(earlier).format('%a')} {clock(earlier)}"
+    assert updated(earlier, T0, daily=True) == f"Updated {day(earlier)}"
+
+
 def test_marks():
     from cirro.timebar import mark
 

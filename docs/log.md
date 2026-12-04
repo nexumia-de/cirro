@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-03
+* **Update**: [Map layers](map-layers.md) (issue #103): the header's "Updated …" of a DWD base layer shows the weekday ("Updated Sat 21:00") when the model run or latest step is not on today's local date; `timebar.updated()` builds the text from `timebar.when()`. Unit test in `tests/test_timebar.py`. Review: the test now checks the weekday itself, not only `when()`; screenshots of the demo temperature layer at 360×720 and 1000×700 with `TZ=America/Sao_Paulo` (the 00:00 UTC run falls on the previous local day: "Updated Sat 21:00") and `TZ=Europe/Berlin` ("Updated 01:00").
+
 ## 2026-12-01
 * **Update**: [Owner checks](owner-checks.md) run on the phone by an agent (release 0.8.0 in a hidden headless cage at 360×720, empty data directories): the places list's "Back to Map" button (#50) and the warnings line, sheet and detail page with live DWD warnings (#21, [warnings](warnings.md)) work; the Nominatim policy and the OSM attribution guideline were read live ([data sources](data-sources.md) section 9 is now *live*; the one difference, switching the service without an update, is issue #115); 20 vs. 30 updates/s measured headless ([radar architecture](radar-architecture.md)). Review of PR #116: section 9 rewritten so it no longer calls the page unreachable, re-read from the cloud container (same text, plus the policy's rule that the developer must choose the public API deliberately); the finished #45 checklist removed from the owner checks; the untested swipe back of #21 kept as an open check. Not testable by an agent: touch swipe and long press (no touch input in the cage), the metered poll interval (the portal on a private bus reports unmetered), notifications (owner's session).
 

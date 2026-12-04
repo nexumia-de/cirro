@@ -62,7 +62,8 @@ issues below decide which ones and how they are presented.
   as soon as the layer is chosen. At 360 px the heading wraps and only
   the details end in "…", so the variant is never cut. The header's "Updated …" is about the
   base layer shown (`timeaxis.updated()`): the model run, else the
-  latest step that is not in the future; a date for daily layers;
+  latest step that is not in the future; with the weekday ("Updated Sat 21:00") when that
+  is not today, a date for daily layers (`timebar.updated()`);
   nothing for layers without time steps. The legend's accessible label
   names the layer also while its legend loads.
 - Layers are drawn by the same texture layer as the radar

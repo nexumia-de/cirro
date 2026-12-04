@@ -9,12 +9,12 @@ gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, Gtk  # noqa: E402
 
-from cirro.layers import catalogue  # noqa: E402
+from cirro.layers import catalogue, demo  # noqa: E402
 from cirro.layers.legend import LayerLegend  # noqa: E402
 from cirro.layers.manager import LayerManager  # noqa: E402
 from cirro.layers.picker import LayerPicker  # noqa: E402
 from cirro.radar_status import LAYER_FAILED  # noqa: E402
-from cirro.timebar import clock, day  # noqa: E402
+from cirro.timebar import updated  # noqa: E402
 
 LAYERS_ICON = "de.nexumia.Cirro-layers-symbolic"
 
@@ -120,12 +120,13 @@ class LayerControl:
         return self.manager.ready(index)
 
     def updated_text(self):
-        """ "Updated 09:00" for the DWD base layer shown ("Updated Sat 7 Nov"
-        for a daily one), "" while that is not known."""
+        """ "Updated 09:00" for the DWD base layer shown, "Updated Sat 21:00"
+        when that is not today and "Updated Sat 7 Nov" for a daily one;
+        "" while that is not known."""
         time_ = self.manager.updated
         if time_ is None:
             return ""
-        return f"Updated {day(time_) if self.manager.daily else clock(time_)}"
+        return updated(time_, demo.now(), self.manager.daily)
 
     def _on_legend(self, manager, legend):
         if manager.base is None:
