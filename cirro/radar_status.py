@@ -8,6 +8,8 @@ from cirro.timebar import clock
 NO_DATA = "No radar data"
 RELOAD_FAILED = "Reload failed"
 LAYER_FAILED = "Layer not available"
+LAYER_LOADING = "Loading layer…"
+LAYER_NO_DATA = "No data for this layer"
 
 
 def banner(analysis_time, stale, failed):
