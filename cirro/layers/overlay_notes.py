@@ -17,7 +17,7 @@ class OverlayNotes(Gtk.Box):
             margin_start=12,
             margin_end=12,
             margin_top=2,
-            margin_bottom=2,
+            margin_bottom=6,
             spacing=2,
         )
         self.set_visible(False)
