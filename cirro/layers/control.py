@@ -12,6 +12,7 @@ from gi.repository import Adw, Gtk  # noqa: E402
 from cirro.layers import catalogue, demo  # noqa: E402
 from cirro.layers.legend import LayerLegend  # noqa: E402
 from cirro.layers.manager import LayerManager  # noqa: E402
+from cirro.layers.overlay_notes import OverlayNotes  # noqa: E402
 from cirro.layers.picker import LayerPicker  # noqa: E402
 from cirro.radar_status import LAYER_FAILED, LAYER_LOADING, LAYER_NO_DATA  # noqa: E402
 from cirro.timebar import updated  # noqa: E402
@@ -52,9 +53,12 @@ class LayerControl:
         self.manager = LayerManager(simple_map, radar_layer, pins, persist)
         self.manager.connect("changed", self._on_changed)
         self.manager.connect("legend", self._on_legend)
+        self.manager.connect("overlays", self._on_overlays)
         self.manager.connect("failed", self._on_failed)
         self.legend = LayerLegend()
         legend_box.append(self.legend)
+        self.overlay_notes = OverlayNotes()
+        legend_box.append(self.overlay_notes)
         for prop in ("default-width", "default-height", "maximized", "fullscreened"):
             window.connect(f"notify::{prop}", self.manager.resized)
         window.connect("map", lambda *_: self.manager.resized())
@@ -74,6 +78,7 @@ class LayerControl:
         click.connect("released", self._on_tap)
         simple_map.get_map().add_controller(click)
         self._on_changed(self.manager)
+        self._on_overlays(self.manager)
 
     @property
     def radar(self):
@@ -145,6 +150,15 @@ class LayerControl:
             return
         title = shown_title(manager.base.layer, manager.base_variant)
         self.legend.set_legend(legend, title, manager.base.variant.details)
+
+    def _on_overlays(self, manager):
+        """Overlays have no legend: name each one below it, with its model."""
+        self.overlay_notes.set_overlays(
+            [
+                (shown_title(view.layer, view.variant_index), view.variant.details)
+                for view in manager.overlays.values()
+            ]
+        )
 
     # Failures and taps
 

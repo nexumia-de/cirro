@@ -36,12 +36,14 @@ class Step:
 class LayerManager(GObject.Object):
     """`changed` when the base layer or its time steps changed (the time
     bar is set up again); `legend` when the base layer's legend is known
-    (None: the radar's own, or none); `ready` when an image arrived;
-    `failed` with the layer title."""
+    (None: the radar's own, or none); `overlays` when an overlay was
+    switched on or off or chose another variant; `ready` when an image
+    arrived; `failed` with the layer title."""
 
     __gsignals__ = {
         "changed": (GObject.SignalFlags.RUN_FIRST, None, ()),
         "legend": (GObject.SignalFlags.RUN_FIRST, None, (object,)),
+        "overlays": (GObject.SignalFlags.RUN_FIRST, None, ()),
         "ready": (GObject.SignalFlags.RUN_FIRST, None, ()),
         "failed": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
     }
@@ -115,6 +117,7 @@ class LayerManager(GObject.Object):
         self._update_credits()
         if save:
             self._save()
+        self.emit("overlays")
 
     def _save(self):
         if not self._persist:

@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-06
+* **Update**: [Map layers](map-layers.md) (issue #104): every overlay shown is a line below the legend with its layer, variant and the model behind it (`cirro/layers/overlay_notes.py`, new `overlays` signal of the manager); the heading code of the legend is shared (`legend.heading()`). The [picker decision](decisions/layer-picker-rows.md) no longer says overlay details are shown nowhere. `tests/test_layers_overlay_notes.py` pins the lines. Checked from the source tree at 360×720 and 1000×700 with the demo data, the temperature base layer and two overlays; not checked in the Flatpak or on the phone.
+* **Update**: [Map layers](map-layers.md): review of PR #122: the overlay lines keep the legend's 6 px bottom margin, so the last line no longer sits at the window edge. Checked at 360×720 with the radar and four overlays (lines without details, wrapped titles) and with the temperature base layer and two overlays.
+
 ## 2026-12-05
 * **Update**: [Map layers](map-layers.md): review of PR #118 (issue #112): `LayerView.failed` is documented as it behaves (cleared by a loaded image or Retry, not by capabilities that load later), and the table says Retry goes back to "Loading layer…" only after failed capabilities. Checked from the source tree with the proxy on a dead port at 360×720 and 1000×700: the time bar says "No data for this layer".
 

@@ -68,6 +68,7 @@ python.install_sources(
   'cirro/layers/legend.py',
   'cirro/layers/legend_data.py',
   'cirro/layers/manager.py',
+  'cirro/layers/overlay_notes.py',
   'cirro/layers/picker.py',
   'cirro/layers/settings.py',
   'cirro/layers/station_layer.py',

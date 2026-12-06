@@ -39,6 +39,25 @@ def swatch_class(color):
     return name
 
 
+def heading(title, details=""):
+    """The layer and variant, then the model behind it in dim text. The
+    title wraps and the details ellipsize, so the variant is never cut
+    at 360 px."""
+    row = Gtk.Box(spacing=6)
+    row.append(Gtk.Label(label=title, xalign=0, wrap=True, css_classes=["caption-heading"]))
+    if details:
+        row.append(
+            Gtk.Label(
+                label=details,
+                xalign=0,
+                hexpand=True,
+                ellipsize=Pango.EllipsizeMode.END,
+                css_classes=["caption", "dim-label"],
+            )
+        )
+    return row
+
+
 class LayerLegend(Gtk.Box):
     def __init__(self):
         super().__init__(
@@ -63,29 +82,13 @@ class LayerLegend(Gtk.Box):
             [Gtk.AccessibleProperty.LABEL], [f"Legend of {title}" if title else "Legend"]
         )
         if title:
-            self._heading(title, details)
+            self.append(heading(title, details))
         if legend is None:
             return
         if legend.kind == "scale":
             self._scale(legend)
         else:
             self._classes(legend)
-
-    def _heading(self, title, details):
-        row = Gtk.Box(spacing=6)
-        end = Pango.EllipsizeMode.END
-        row.append(Gtk.Label(label=title, xalign=0, wrap=True, css_classes=["caption-heading"]))
-        if details:
-            row.append(
-                Gtk.Label(
-                    label=details,
-                    xalign=0,
-                    hexpand=True,
-                    ellipsize=end,
-                    css_classes=["caption", "dim-label"],
-                )
-            )
-        self.append(row)
 
     def _scale(self, legend):
         """Swatches in equal columns; each label spans the columns up to

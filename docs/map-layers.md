@@ -43,7 +43,7 @@ issues below decide which ones and how they are presented.
 | `control.py` | The window side: layers button at the end of the time bar, the time bar's entries for a DWD base layer ("Loading layer…" until its capabilities are in, "No data for this layer" after a failed request or without steps, never "Loading radar…"; Retry after failed capabilities puts it back to loading), legend, failure toast ("Layer not available" with Retry, default timeout, so it does not block other toasts), tap → toast. |
 | `wfs.py`, `station_view.py`, `station_layer.py` | Station layers (`source="wfs"`): time steps from the layer's WMS capabilities, one GeoJSON per step for all 72 stations, drawn by Cirro: wind as an arrow pointing where it blows with the Beaufort force, other values as numbers, in OSD pills; labels that would come closer than 10 px are left out. A tap names the nearest station within 30 km. |
 | `demo.py` | Demo mode for store screenshots: with `CIRRO_DEMO_DATA` and its `layers/` directory every WMS request is answered from recorded files, "now" is the recording time and images cover the recorded area. |
-| `picker.py`, `legend.py`, `settings.py` | The picker dialog, the legend widget, the saved choice (`settings.ini`, `[layers]`). |
+| `picker.py`, `legend.py`, `overlay_notes.py`, `settings.py` | The picker dialog, the legend widget (with `heading()`), the overlay lines below it, the saved choice (`settings.ini`, `[layers]`). |
 
 - The radar stays its own base layer with its own timeline and
   crossfade. With a DWD base layer, the time bar shows that layer's
@@ -66,6 +66,14 @@ issues below decide which ones and how they are presented.
   is not today, a date for daily layers (`timebar.updated()`);
   nothing for layers without time steps. The legend's accessible label
   names the layer also while its legend loads.
+- Overlays have no legend, so each one shown is a line of its own below
+  the legend (`overlay_notes.py`, issue #104): the layer and variant,
+  then its `details` in the same style as the legend heading ("Automatic
+  Nowcast Warnings · Analysis  NowCastMIX, moved forward 60 min"). Not a
+  tooltip and not a tap toast: both are hidden until found, and the toast
+  only exists for layers with a tap value. The manager's `overlays`
+  signal updates the lines; they show also while the radar is the base
+  layer.
 - Layers are drawn by the same texture layer as the radar
   (`cirro/radar_layer.py`), base layers behind the radar, overlays
   behind the pins.
