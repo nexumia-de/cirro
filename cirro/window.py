@@ -29,6 +29,7 @@ from cirro.radar_layer import RadarLayer  # noqa: E402
 from cirro.radar_source import RadarSource  # noqa: E402
 from cirro.renderer import CAPACITY, FrameRenderer  # noqa: E402
 from cirro.search import SearchDialog  # noqa: E402
+from cirro.side_panel import LANDSCAPE_MAX_HEIGHT, SidePanel  # noqa: E402
 from cirro.source_switch import ATTRIBUTION, SourceSwitch  # noqa: E402
 from cirro.timebar import TimeBar, clock  # noqa: E402
 from cirro.toasts import PageToasts  # noqa: E402
@@ -197,10 +198,16 @@ class Window(Adw.ApplicationWindow):
         )
         # The banner is content, not a top bar: at 360 px it has two rows
         # and lay over the map (issue #99).
-        view = Adw.ToolbarView(content=banner_box(self._banner, self._toasts))
+        view = Adw.ToolbarView()
+        # Under the map, or next to it on a short window (issue #107).
+        self._side = SidePanel(
+            view,
+            Adw.Clamp(maximum_size=560, child=bottom),
+            banner_box(self._banner, self._toasts),
+        )
+        view.set_content(self._side)
         view.add_top_bar(header)
         view.add_top_bar(self._pick_header)
-        view.add_bottom_bar(Adw.Clamp(maximum_size=560, child=bottom))
 
         # Sidebar with the list of places (issue #18).
         self.sidebar = PlacesView(self.places)
@@ -295,10 +302,14 @@ class Window(Adw.ApplicationWindow):
         self._on_data_saver()
 
         # Breakpoints: only the last matching one applies.
-        def breakpoint(condition, *setters):
+        def breakpoint(condition, *setters, on_apply=None, on_unapply=None):
             point = Adw.Breakpoint.new(Adw.BreakpointCondition.parse(condition))
             for widget, name, value in setters:
                 point.add_setter(widget, name, value)
+            if on_apply:
+                point.connect("apply", on_apply)
+            if on_unapply:
+                point.connect("unapply", on_unapply)
             self.add_breakpoint(point)
 
         no_scale = (scale, "visible", False)
@@ -310,6 +321,25 @@ class Window(Adw.ApplicationWindow):
         breakpoint(f"max-width: {SIDEBAR_MIN_WIDTH}sp", no_scale, collapsed, to_map_shown)
         breakpoint(
             f"max-width: {SIDEBAR_MIN_WIDTH}sp and max-height: {CHART_MIN_HEIGHT}sp",
+            no_scale,
+            no_chart,
+            collapsed,
+            to_map_shown,
+        )
+        # Phone in landscape (issue #107): the list is a page of its own
+        # and the nowcast sits next to the map. Narrow and short, e.g.
+        # 360×360, keeps the bar under the map.
+        breakpoint(
+            f"max-height: {LANDSCAPE_MAX_HEIGHT}sp",
+            no_scale,
+            no_chart,
+            collapsed,
+            to_map_shown,
+            on_apply=self._side.to_side,
+            on_unapply=self._side.to_bar,
+        )
+        breakpoint(
+            f"max-width: {SIDEBAR_MIN_WIDTH}sp and max-height: {LANDSCAPE_MAX_HEIGHT}sp",
             no_scale,
             no_chart,
             collapsed,

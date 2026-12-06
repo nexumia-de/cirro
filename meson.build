@@ -46,6 +46,7 @@ python.install_sources(
   'cirro/radar_status.py',
   'cirro/renderer.py',
   'cirro/search.py',
+  'cirro/side_panel.py',
   'cirro/settings_file.py',
   'cirro/source.py',
   'cirro/source_switch.py',
