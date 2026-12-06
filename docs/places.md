@@ -52,8 +52,9 @@ buttons to the row). The old fallback to the map centre is
 gone (issue #38). While only the own location is in the places list,
 a line below it says "No saved places yet. Add one to see its rain
 here."
-The "Add" button of an unsaved point is at least 44 px high (`TOUCH_HEIGHT` in `cirro/nowcast_view.py`); a stock text
-button is 34 px.
+The "Add" button of an unsaved point is at least 44 px high
+(`TOUCH_HEIGHT` in `cirro/nowcast_view.py`); a stock text button is
+34 px.
 
 On the desktop the places are also listed in a sidebar. On the phone
 (below 600 sp) the sidebar is its own page *below* the map: the map's
