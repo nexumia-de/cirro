@@ -21,17 +21,16 @@ def view():
     return NowcastView()
 
 
-def test_without_a_place_it_offers_location_and_search(view):
+def test_without_a_place_it_has_no_buttons(view):
+    # The map's own buttons are the way to a place (issue #119).
     assert view._sentence.get_label() == NO_PLACE
-    assert view._first_run.get_visible()
-    actions = [b.get_action_name() for b in descendants(view._first_run, Gtk.Button)]
-    assert actions == ["win.locate", "win.search"]
+    assert descendants(view, Gtk.Button) == [view._add]
     assert not view._add.get_visible()
 
 
-def test_a_place_hides_the_first_run_buttons(view):
+def test_a_place_leaves_no_buttons(view):
     view.set_place(KASSEL, "My location")
-    assert not view._first_run.get_visible()
+    assert descendants(view, Gtk.Button) == [view._add]
     assert not view._add.get_visible()
     # No frames yet: the hint does not stay.
     assert view._sentence.get_label() == NO_DATA_YET
@@ -45,11 +44,10 @@ def test_an_unsaved_point_gets_a_visible_add_button(view):
     assert not view._add.get_visible()
 
 
-def test_a_hint_replaces_the_nowcast_without_the_buttons(view):
+def test_a_hint_replaces_the_nowcast(view):
     view.set_place(KASSEL, "My location")
     view.set_place(None, hint="Pan the map to the new place")
     assert view._sentence.get_label() == "Pan the map to the new place"
-    assert not view._first_run.get_visible()
     assert not view._chart_box.get_visible()
     assert not view._add.get_visible()
     # Back at the place, the hint goes.
@@ -57,10 +55,8 @@ def test_a_hint_replaces_the_nowcast_without_the_buttons(view):
     assert view._sentence.get_label() == NO_DATA_YET
 
 
-def test_the_rows_buttons_are_touch_targets(view):
-    buttons = [*descendants(view._first_run, Gtk.Button), view._add]
+def test_the_add_button_is_a_touch_target(view):
     # A hidden widget measures 0.
     view._add.set_visible(True)
-    for button in buttons:
-        _, height, _, _ = button.measure(Gtk.Orientation.VERTICAL, -1)
-        assert height >= TOUCH_HEIGHT == 44
+    _, height, _, _ = view._add.measure(Gtk.Orientation.VERTICAL, -1)
+    assert height >= TOUCH_HEIGHT == 44

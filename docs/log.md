@@ -1,5 +1,9 @@
 # Directory Update Log
 
+## 2026-12-06
+* **Update**: [Places](places.md), [point nowcast](nowcast.md) (issue #119): without a place the nowcast row no longer has the buttons "Use My Location" and "Search"; the map has both. `win.locate` is gone with them. Checked at 360×720 and 1000×700.
+* **Update**: [Places](places.md), [point nowcast](nowcast.md): review of PR #121: the changelog sentence names the rain line and the map buttons as users see them; doc lines rewrapped. Checked from the source tree with demo data and no places at 360×720 and 1000×700.
+
 ## 2026-12-05
 * **Update**: [Map layers](map-layers.md): review of PR #118 (issue #112): `LayerView.failed` is documented as it behaves (cleared by a loaded image or Retry, not by capabilities that load later), and the table says Retry goes back to "Loading layer…" only after failed capabilities. Checked from the source tree with the proxy on a dead port at 360×720 and 1000×700: the time bar says "No data for this layer".
 

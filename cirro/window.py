@@ -474,7 +474,6 @@ class Window(Adw.ApplicationWindow):
         add("place-down", lambda place_id: self._reorder(place_id, 1))
         add("add-place", self._add_point, None)
         add("search", self._search, None)
-        add("locate", self._on_locate, None)
         add("layers", lambda _: self.layers.present_picker(), None)
         add("add-place-search", self._add_from_search, None)
         add("add-current-location", self._add_current_location, None)
