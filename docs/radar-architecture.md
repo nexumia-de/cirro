@@ -151,27 +151,31 @@ the zoom-in button. In the box it is measured for its width and the map
 gets the height that is left. Not checked with the newer libadwaita of
 the Flatpak's GNOME runtime; the box is right with either.
 
-## Layout
-
-Below 400 sp of window height (phone in landscape, 720×360) the bottom
-bar of the `AdwToolbarView` (nowcast, time bar, legend) moves to a
-300 px panel to the right of the map and the places list is collapsed
-into its own page, as on the phone in portrait (issue #107). A
-breakpoint setter cannot move a widget to another parent, so the
-breakpoint's `apply` and `unapply` signals call `SidePanel.to_side()` and
-`to_bar()` (`cirro/side_panel.py`). A window that is also narrower than
-600 sp (360×360) keeps the bar under the map: the last breakpoint
-without the move wins. The chart stays hidden there (below 560 sp). At
-720×360 the map is 420×314 px instead of a strip of 150 px, and the
-list no longer breaks names ("Frankfur-t"). Checked at 720×360,
-720×294, 360×360, 1000×380, 360×720 and 1000×700; the portrait and
-desktop layouts are pixel-identical to before.
-
 Timings on the x86_64 dev container (M1): index table 0.5 s (once),
 colouring 40 ms per frame, member download 0.1–0.6 MB.
 
 `Shumate.set_user_agent()` makes libshumate send the app's User-Agent
 for tiles; libshumate's tile downloader keeps its own 100 MB file cache.
+
+## Layout
+
+Below 400 sp of window height (phone in landscape, 720×360) the bottom
+bar of the `AdwToolbarView` (nowcast, time bar, legend) moves to a
+panel to the right of the map and the places list is collapsed into
+its own page, as on the phone in portrait (issue #107). A
+breakpoint setter cannot move a widget to another parent, so the
+breakpoint's `apply` and `unapply` signals call `SidePanel.to_side()` and
+`to_bar()` (`cirro/side_panel.py`). The panel is a fixed 300 px (an
+`AdwClamp`): a long nowcast sentence widened it to 341 px, and the map
+jumped whenever the text changed. A window that is also narrower than
+600 sp (360×360) keeps the bar under the map: the last breakpoint
+without the move wins. The chart stays hidden there (below 560 sp). At
+720×360 the map is 419×314 px instead of a strip of 150 px, and the
+list no longer breaks names ("Frankfur-t"). Checked at 720×360,
+720×294, 360×360, 1000×380, 360×720 and 1000×700; the portrait and
+desktop layouts are pixel-identical to before. A live resize
+(`xdotool windowsize` under Xvfb) through 1000×700, 720×360, 360×360,
+360×720 and 1000×380 moves the bar each time without GTK warnings.
 
 ## Alignment check
 

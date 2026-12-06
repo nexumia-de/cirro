@@ -73,6 +73,21 @@ def test_bar_moves_to_the_right_of_the_map_and_back():
         window.destroy()
 
 
+def test_long_text_keeps_the_panel_width():
+    window, panel, bar, area = make(720, 360)
+    try:
+        panel.to_side()
+        settle()
+        before = bounds(area, window).get_width()
+        bar.set_wrap(True)
+        bar.set_label("Light rain from 21:55, heavier from 22:20 until about 23:10, then dry")
+        settle()
+        assert bounds(bar, window).get_width() == SIDE_WIDTH
+        assert bounds(area, window).get_width() == before
+    finally:
+        window.destroy()
+
+
 def test_moving_twice_is_harmless():
     window, panel, bar, area = make(720, 360)
     try:

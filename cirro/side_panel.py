@@ -30,16 +30,21 @@ class SidePanel(Gtk.Box):
         self._bar = bar
         map_area.set_hexpand(True)
         self.append(map_area)
-        self._panel = Gtk.Box(
-            orientation=Gtk.Orientation.HORIZONTAL, width_request=SIDE_WIDTH, visible=False
-        )
+        # Not expanding: the map gets the rest of the width.
+        self._panel = Gtk.Box(orientation=Gtk.Orientation.HORIZONTAL, hexpand=False, visible=False)
         self._panel.append(Gtk.Separator(orientation=Gtk.Orientation.VERTICAL))
+        # A fixed width: a long nowcast sentence would otherwise widen the
+        # panel and make the map jump when the text changes.
+        self._clamp = Adw.Clamp(
+            maximum_size=SIDE_WIDTH, tightening_threshold=SIDE_WIDTH, width_request=SIDE_WIDTH
+        )
+        self._panel.append(self._clamp)
         self.append(self._panel)
         view.add_bottom_bar(bar)
 
     @property
     def beside(self) -> bool:
-        return self._bar.get_parent() is self._panel
+        return self._bar.get_parent() is self._clamp
 
     def to_side(self, *_):
         """Move the bar from the toolbar view's bottom to the right of the map."""
@@ -47,14 +52,14 @@ class SidePanel(Gtk.Box):
             return
         self._view.remove(self._bar)
         self._bar.set_valign(Gtk.Align.CENTER)
-        self._panel.append(self._bar)
+        self._clamp.set_child(self._bar)
         self._panel.set_visible(True)
 
     def to_bar(self, *_):
         """Back under the map."""
         if not self.beside:
             return
-        self._panel.remove(self._bar)
+        self._clamp.set_child(None)
         self._panel.set_visible(False)
         self._bar.set_valign(Gtk.Align.FILL)
         self._view.add_bottom_bar(self._bar)

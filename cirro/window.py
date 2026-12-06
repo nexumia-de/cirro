@@ -316,34 +316,26 @@ class Window(Adw.ApplicationWindow):
         no_chart = (self.nowcast.chart, "visible", False)
         collapsed = (self.split, "collapsed", True)
         to_map_shown = (to_map, "visible", True)
+        # Short phone windows, portrait (360×500) and landscape (720×360).
+        phone_short = (no_scale, no_chart, collapsed, to_map_shown)
         breakpoint(f"max-width: {SCALE_MIN_WIDTH}sp", no_scale)
         breakpoint(f"max-height: {CHART_MIN_HEIGHT}sp", no_scale, no_chart)
         breakpoint(f"max-width: {SIDEBAR_MIN_WIDTH}sp", no_scale, collapsed, to_map_shown)
         breakpoint(
-            f"max-width: {SIDEBAR_MIN_WIDTH}sp and max-height: {CHART_MIN_HEIGHT}sp",
-            no_scale,
-            no_chart,
-            collapsed,
-            to_map_shown,
+            f"max-width: {SIDEBAR_MIN_WIDTH}sp and max-height: {CHART_MIN_HEIGHT}sp", *phone_short
         )
         # Phone in landscape (issue #107): the list is a page of its own
         # and the nowcast sits next to the map. Narrow and short, e.g.
         # 360×360, keeps the bar under the map.
         breakpoint(
             f"max-height: {LANDSCAPE_MAX_HEIGHT}sp",
-            no_scale,
-            no_chart,
-            collapsed,
-            to_map_shown,
+            *phone_short,
             on_apply=self._side.to_side,
             on_unapply=self._side.to_bar,
         )
         breakpoint(
             f"max-width: {SIDEBAR_MIN_WIDTH}sp and max-height: {LANDSCAPE_MAX_HEIGHT}sp",
-            no_scale,
-            no_chart,
-            collapsed,
-            to_map_shown,
+            *phone_short,
         )
 
         # Start with the default place (issue #40); recorded screenshots
