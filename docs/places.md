@@ -57,7 +57,7 @@ The two buttons and the "Add" button of an unsaved point are at least
 button is 34 px.
 
 On the desktop the places are also listed in a sidebar. On the phone
-(below 600 sp) the sidebar is its own page *below* the map: the map's
+(below 600 sp wide or 400 sp high, i.e. also in landscape) the sidebar is its own page *below* the map: the map's
 back button or a left-to-right swipe opens the list, and a
 right-to-left swipe, the "Back to Map" button (›) in the list's header
 or Alt+→ go back to the map without changing anything (issue #50).

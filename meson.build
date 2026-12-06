@@ -47,6 +47,7 @@ python.install_sources(
   'cirro/renderer.py',
   'cirro/search.py',
   'cirro/settings_file.py',
+  'cirro/side_panel.py',
   'cirro/source.py',
   'cirro/source_switch.py',
   'cirro/sun.py',

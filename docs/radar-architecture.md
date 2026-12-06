@@ -103,6 +103,7 @@ M2 animates the whole timeline:
 | `cirro/location.py` | Own location through the location portal (below). |
 | `cirro/radar_status.py` | Banner (no data, out of date) and the short failure toast texts. |
 | `cirro/banner_box.py` | Puts the banner above the map inside the page's content, so the map starts below it at every width. |
+| `cirro/side_panel.py` | The page's content: the map and, below 400 sp of window height, the panel with the nowcast, time bar and legend to the right of the map (section "Layout"). |
 | `cirro/window.py` | Map, location button and marker, stale banner, time bar, legend. Polls, plays and tracks the location only while the window is mapped and not `suspended`. The map scale shows kilometres only and is hidden below 600 sp (an `AdwBreakpoint`): at 360 px it overlapped the OSM and DWD attribution, which has to stay readable. |
 | `cirro/main.py` | `app.playback-speed(f)`: stateful action behind the "Playback Speed" radio items of the main menu (0.5, 1, 2), kept in the key file `$XDG_CONFIG_HOME/cirro/settings.ini` (`[playback] speed=`). `app.step-time(n)`: n frames later (earlier if negative), Ctrl+Right / Ctrl+Left; an app action so that screenshots can activate it over D-Bus. About dialog with "What's New" from `cirro/metainfo.py`. |
 
@@ -155,6 +156,26 @@ colouring 40 ms per frame, member download 0.1–0.6 MB.
 
 `Shumate.set_user_agent()` makes libshumate send the app's User-Agent
 for tiles; libshumate's tile downloader keeps its own 100 MB file cache.
+
+## Layout
+
+Below 400 sp of window height (phone in landscape, 720×360) the bottom
+bar of the `AdwToolbarView` (nowcast, time bar, legend) moves to a
+panel to the right of the map and the places list is collapsed into
+its own page, as on the phone in portrait (issue #107). A
+breakpoint setter cannot move a widget to another parent, so the
+breakpoint's `apply` and `unapply` signals call `SidePanel.to_side()` and
+`to_bar()` (`cirro/side_panel.py`). The panel is a fixed 300 px (an
+`AdwClamp`): a long nowcast sentence widened it to 341 px, and the map
+jumped whenever the text changed. A window that is also narrower than
+600 sp (360×360) keeps the bar under the map: the last breakpoint
+without the move wins. The chart stays hidden there (below 560 sp). At
+720×360 the map is 419×314 px instead of a strip of 150 px, and the
+list no longer breaks names ("Frankfur-t"). Checked at 720×360,
+720×294, 360×360, 1000×380, 360×720 and 1000×700; the portrait and
+desktop layouts are pixel-identical to before. A live resize
+(`xdotool windowsize` under Xvfb) through 1000×700, 720×360, 360×360,
+360×720 and 1000×380 moves the bar each time without GTK warnings.
 
 ## Alignment check
 
