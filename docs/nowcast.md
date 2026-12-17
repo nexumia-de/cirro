@@ -13,9 +13,9 @@ selected place, what the place is ("My location", "Not saved"), its
 actions menu (for an unsaved point an "Add" button instead), and a bar chart with one bar per 5-min frame from −60 min
 to +120 min. The place is the selected pin or a search result
 ([places](places.md)); its name is the header title. Without any, the
-row reads "Add a place to see its rain" with the buttons "Use My
-Location" and "Search", and the chart is hidden; while a place is
-chosen on the map it reads "Pan the map to the new place"
+row reads "Add a place to see its rain" and the chart is hidden (the
+map's Search Places and Show My Location buttons are the way to a
+place); while a place is chosen on the map it reads "Pan the map to the new place"
 ([places](places.md)). A place selected before the first radar frames
 are in reads "Waiting for radar data". No extra download: the
 values come from the [FrameStore](radar-architecture.md) frames the map

@@ -22,7 +22,7 @@ UNIT = "mm/h"
 CURSOR = 2
 NO_PLACE = "Add a place to see its rain"
 NO_DATA_YET = "Waiting for radar data"
-# Least height of the row's text buttons: a touch target (a stock
+# Least height of the row's text button: a touch target (a stock
 # button is 34 px high).
 TOUCH_HEIGHT = 44
 
@@ -216,18 +216,6 @@ class NowcastView(Gtk.Box):
             actions.set_valign(Gtk.Align.CENTER)
             row.append(actions)
         self.append(row)
-        # Without any place: the two ways to get one.
-        self._first_run = Gtk.Box(spacing=6, homogeneous=True, margin_bottom=6)
-        for label, action in (("Use My _Location", "win.locate"), ("_Search", "win.search")):
-            self._first_run.append(
-                Gtk.Button(
-                    label=label,
-                    use_underline=True,
-                    action_name=action,
-                    height_request=TOUCH_HEIGHT,
-                )
-            )
-        self.append(self._first_run)
         # The window's breakpoint hides the chart itself; this box hides
         # it while there is nothing to show.
         self.chart = NowcastChart()
@@ -251,13 +239,12 @@ class NowcastView(Gtk.Box):
 
     def set_place(self, position, label="", unsaved=False, hint=None):
         """Sample at (latitude, longitude), or show a hint without one:
-        `hint`, or else how to get a place, with buttons. `label` says
+        `hint`, or else how to get a place. `label` says
         what the place is, e.g. "My location"; `unsaved` offers to add
         it."""
         self._place.set_label(label)
         self._place.set_visible(bool(label))
         self._add.set_visible(bool(position) and unsaved)
-        self._first_run.set_visible(not position and hint is None)
         if not position:
             self._sentence.set_label(hint or NO_PLACE)
         point = position and (round(position[0], 3), round(position[1], 3))
