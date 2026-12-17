@@ -1,6 +1,7 @@
 # Directory Update Log
 
 ## 2026-12-17
+* **Update**: [Radar architecture](radar-architecture.md) section "Worker results", [dependencies](dependencies.md) (issue #125): phosh-toolkit v0.13.3 (module and `toolkit/` submodule; `tasks.run` delivers at default priority, phosh-toolkit#100; no API change in `location`, `feedback`, `http`, `style`). Every `GLib.idle_add` in `cirro/` passes `priority=GLib.PRIORITY_DEFAULT`, so worker results arrive while the map keeps redrawing on a slow phone. The reusable workflows stay at v0.10.0.
 * **Update**: [Map layers](map-layers.md), [data sources](data-sources.md) section 11: checked every layer against the live GeoServer. The two "windy" icing variants (`…_FPW`) are gone from GetCapabilities and were removed; a flash layer's "Could not find a match for 'time'" drops the step like "No data available"; a reset connection is retried once after 1 s; hourly and daily station overlays stay on the radar until their next value is due (`timeaxis.overlay_time()`, before hidden when the radar's "now" was more than 30 min after the last hourly value). Time bar: weekdays come from the clock, not the layer's own "now" step; steps six or more days away add the day of the month; when every step is in the future the first one says "Forecast +4 h" instead of "+0 min" and the bar stays unfilled; "+1 h" instead of "+60 min"; "Forecast, tomorrow" like "Forecast, in 2 days". Tests in `tests/test_layers_timeaxis.py`, `tests/test_layers_wms.py`, `tests/test_timebar.py`; labels of every layer re-checked with a live probe.
 
 ## 2026-12-06

@@ -155,7 +155,7 @@ class WarningSource(GObject.Object):
             except Exception as error:  # network, server
                 log.warning("warnings: %s", error)
                 result = ("failed", None)
-            GLib.idle_add(self._done, *result)
+            GLib.idle_add(self._done, *result, priority=GLib.PRIORITY_DEFAULT)
 
         threading.Thread(target=work, name="warnings", daemon=True).start()
 

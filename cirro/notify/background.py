@@ -23,7 +23,7 @@ def request(window, autostart, callback):
         portal = Xdp.Portal.initable_new()
     except GLib.Error as error:
         log.warning("background portal: %s", error.message)
-        GLib.idle_add(callback, False)
+        GLib.idle_add(callback, False, priority=GLib.PRIORITY_DEFAULT)
         return
     parent = XdpGtk4.parent_new_gtk(window) if window else None
     flags = Xdp.BackgroundFlags.AUTOSTART if autostart else Xdp.BackgroundFlags.NONE

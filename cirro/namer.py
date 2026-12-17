@@ -46,9 +46,9 @@ class Namer:
                 name = geocode.reverse(*position)
             except (OSError, ValueError) as error:
                 log.info("no place name for %s: %s", position, error)
-                GLib.idle_add(self._failed, place)
+                GLib.idle_add(self._failed, place, priority=GLib.PRIORITY_DEFAULT)
                 continue
-            GLib.idle_add(self._named, place, position, name)
+            GLib.idle_add(self._named, place, position, name, priority=GLib.PRIORITY_DEFAULT)
 
     def _named(self, place, position, name):
         self._pending.discard(place)

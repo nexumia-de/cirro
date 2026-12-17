@@ -272,7 +272,7 @@ class LayerManager(GObject.Object):
                 self.emit("legend", legend)
             return GLib.SOURCE_REMOVE
 
-        future.add_done_callback(lambda f: GLib.idle_add(done, f))
+        future.add_done_callback(lambda f: GLib.idle_add(done, f, priority=GLib.PRIORITY_DEFAULT))
 
     def value_at(self, latitude, longitude, callback, limit=2):
         """callback(text) for each of up to `limit` shown layers that can
@@ -293,7 +293,8 @@ class LayerManager(GObject.Object):
                         lambda t=f"{view.layer.title}: {text}{when}": (
                             callback(t),
                             GLib.SOURCE_REMOVE,
-                        )[1]
+                        )[1],
+                        priority=GLib.PRIORITY_DEFAULT,
                     )
                 continue
             time_ = None if view.timeless else view.time
@@ -312,7 +313,7 @@ class LayerManager(GObject.Object):
             future = self._executor.submit(wms.fetch_feature_info, url)
             future.add_done_callback(
                 lambda f, layer=view.layer, t=time_: GLib.idle_add(
-                    self._value_done, f, layer, t, callback
+                    self._value_done, f, layer, t, callback, priority=GLib.PRIORITY_DEFAULT
                 )
             )
             asked += 1

@@ -97,7 +97,9 @@ class LayerView(GObject.Object):
 
     def _load_capabilities(self):
         future = self._executor.submit(wms.fetch_capabilities, self.name)
-        future.add_done_callback(lambda f: GLib.idle_add(self._on_capabilities, f))
+        future.add_done_callback(
+            lambda f: GLib.idle_add(self._on_capabilities, f, priority=GLib.PRIORITY_DEFAULT)
+        )
 
     def _on_capabilities(self, future):
         if self._closed:
@@ -229,7 +231,9 @@ class LayerView(GObject.Object):
             return
         self._pending.add(url)
         future = self._executor.submit(self._job(url))
-        future.add_done_callback(lambda f: GLib.idle_add(self._on_image, url, view, f))
+        future.add_done_callback(
+            lambda f: GLib.idle_add(self._on_image, url, view, f, priority=GLib.PRIORITY_DEFAULT)
+        )
 
     def _on_image(self, url, view, future):
         self._pending.discard(url)

@@ -157,6 +157,19 @@ colouring 40 ms per frame, member download 0.1–0.6 MB.
 `Shumate.set_user_agent()` makes libshumate send the app's User-Agent
 for tiles; libshumate's tile downloader keeps its own 100 MB file cache.
 
+## Worker results
+
+Every result a worker thread hands to the main loop (decoded frames in
+`renderer.py`, radar and DMI sources, layer images and capabilities,
+nowcast, places, warnings, names, search) goes through
+`GLib.idle_add(…, priority=GLib.PRIORITY_DEFAULT)`, like
+`phosh_toolkit.tasks.run` since v0.11.0 (issue #125,
+phosh-toolkit#100). GTK redraws at priority 120, idle sources run at
+200: while the map redraws every frame (crossfade, a moving map) and a
+slow phone needs longer per frame than the refresh interval, an idle
+source never runs. A decoded first frame that never reaches the map is
+the suspected cause of an empty map at start.
+
 ## Layout
 
 Below 400 sp of window height (phone in landscape, 720×360) the bottom

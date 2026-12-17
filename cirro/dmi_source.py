@@ -117,7 +117,7 @@ class DmiSource(GObject.Object):
             except Exception:
                 log.exception("cannot load the DMI cache")
             if self.store.analysis_time:
-                GLib.idle_add(self.emit, "changed")
+                GLib.idle_add(self.emit, "changed", priority=GLib.PRIORITY_DEFAULT)
         error = None
         try:
             have = {e.name for e in self.store.timeline()}
@@ -128,11 +128,11 @@ class DmiSource(GObject.Object):
                     added = True
             self.store.prune()
             if added:
-                GLib.idle_add(self.emit, "changed")
+                GLib.idle_add(self.emit, "changed", priority=GLib.PRIORITY_DEFAULT)
         except Exception as error_:  # network, HTTP or format errors
             log.warning("DMI refresh failed: %s", error_)
             error = str(error_)
-        GLib.idle_add(self._finished, error, manual)
+        GLib.idle_add(self._finished, error, manual, priority=GLib.PRIORITY_DEFAULT)
 
     def _finished(self, error, manual):
         self.loading = False
