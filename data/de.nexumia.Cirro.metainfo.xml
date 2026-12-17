@@ -50,30 +50,41 @@
   <screenshots>
     <screenshot type="default">
       <caption>Rain radar for Germany with the past hour</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.1/radar-phone-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.2/radar-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Rain radar for Germany with the past hour</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.1/radar-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.2/radar-desktop-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Rain forecast one hour ahead</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.1/forecast-phone-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.2/forecast-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Rain forecast one hour ahead</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.1/forecast-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.2/forecast-desktop-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Temperature forecast and other weather maps</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.1/temperature-phone-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.2/temperature-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Temperature forecast and other weather maps</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.1/temperature-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.2/temperature-desktop-light.png</image>
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.8.2" date="2026-12-17">
+      <description>
+        <ul>
+          <li>Preferences show the full name of a long default place instead of cutting it off.</li>
+          <li>Screen readers name the main menu, Back to Map and Place Actions buttons.</li>
+          <li>Without a place, the rain line below the map no longer repeats the map's Search Places and Show My Location buttons.</li>
+          <li>Radar frames, map layers and place data no longer get stuck on a busy phone, which could leave the map empty at start.</li>
+          <li>Map layers no longer hide station values over the radar, label forecast times with the right weekday and distance, skip missing flash images, retry dropped connections and drop two icing layers DWD no longer offers.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.8.1" date="2026-12-07">
       <description>
         <ul>

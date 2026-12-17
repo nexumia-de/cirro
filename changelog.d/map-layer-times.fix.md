@@ -1,1 +1,0 @@
-Map layers no longer hide station values over the radar, label forecast times with the right weekday and distance, skip missing flash images, retry dropped connections and drop two icing layers DWD no longer offers.
