@@ -50,30 +50,40 @@
   <screenshots>
     <screenshot type="default">
       <caption>Rain radar for Germany with the past hour</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.0/radar-phone-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.1/radar-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Rain radar for Germany with the past hour</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.0/radar-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.1/radar-desktop-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Rain forecast one hour ahead</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.0/forecast-phone-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.1/forecast-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Rain forecast one hour ahead</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.0/forecast-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.1/forecast-desktop-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Temperature forecast and other weather maps</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.0/temperature-phone-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.1/temperature-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Temperature forecast and other weather maps</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.0/temperature-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.1/temperature-desktop-light.png</image>
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.8.1" date="2026-12-07">
+      <description>
+        <ul>
+          <li>Every map overlay you switch on is named below the legend with the model behind it.</li>
+          <li>On a phone in landscape the map and the nowcast sit side by side and the list of places is its own page.</li>
+          <li>The header's "Updated" time of a map layer shows the weekday when the data is not from today.</li>
+          <li>The time bar no longer says "Loading radar…" when a map layer other than the radar cannot be loaded; it says "No data for this layer".</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.8.0" date="2026-11-30">
       <description>
         <ul>

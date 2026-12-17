@@ -98,7 +98,7 @@ there, and the chart's "Now" line is above it.
 Layout: 72 px high; fits 360 px (37 slots of about 6 px between the
 play button and the layers button). An
 `AdwBreakpoint` hides the chart below 560 sp of window height (phone in
-landscape), where the map would get too small; the sentence stays.
+landscape), where the map would get too small; the sentence stays. Below 400 sp the whole row moves next to the map ([layout](radar-architecture.md)).
 Checked at 360×720 (light and dark) and 1000×700 with the recorded demo
 data and `app.step-time(12)` / `app.step-time(-8)`.
 

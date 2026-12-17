@@ -72,7 +72,7 @@ class FrameRenderer:
             with self._cond:
                 self._cache[entry.name] = rendered
                 self._evict()
-            GLib.idle_add(self._on_ready, entry.name)
+            GLib.idle_add(self._on_ready, entry.name, priority=GLib.PRIORITY_DEFAULT)
 
     def _evict(self):
         while len(self._cache) > self._capacity:

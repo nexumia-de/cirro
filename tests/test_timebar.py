@@ -7,7 +7,7 @@ import pytest
 pytest.importorskip("h5py")
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
-
+from gi.repository import Gtk  # noqa: E402
 from test_frames import T0  # noqa: E402
 
 from cirro.frames import Entry  # noqa: E402
@@ -34,6 +34,9 @@ def entry(minutes, forecast):
         (-35, False, "35 min ago"),
         (0, False, "Now"),
         (40, True, "Forecast +40 min"),
+        (60, True, "Forecast +1 h"),
+        (-120, False, "2 h ago"),
+        (90, True, "Forecast +90 min"),
     ],
 )
 def test_describe(minutes, forecast, text):
@@ -118,8 +121,10 @@ def test_describe_long_ranges(minutes, forecast, text):
     "days, forecast, text",
     [
         (0, False, "Today"),
-        (1, True, "Tomorrow"),
+        (1, True, "Forecast, tomorrow"),
         (2, True, "Forecast, in 2 days"),
+        (-1, False, "Yesterday"),
+        (-3, False, "3 days ago"),
     ],
 )
 def test_describe_daily(days, forecast, text):
@@ -133,6 +138,48 @@ def test_when_shows_the_weekday_on_other_days():
     later = T0 + timedelta(days=2)
     assert when(later, T0) != clock(later) and when(later, T0).endswith(clock(later))
     assert when(later, T0, daily=True) == day(later)
+
+
+def test_when_adds_the_day_of_the_month_a_week_away():
+    from cirro.timebar import _local, clock, when
+
+    week = T0 + timedelta(days=7)
+    assert when(week, T0) == f"{_local(week).format('%a %-d')} {clock(week)}"
+    near = T0 + timedelta(days=5)
+    assert when(near, T0) == f"{_local(near).format('%a')} {clock(near)}"
+
+
+def _labels(bar):
+    return bar._time.get_label(), bar._kind.get_label()
+
+
+def test_layer_steps_are_labelled_from_the_clock():
+    """A layer's analysis step is not "today": a step on another day
+    gets its weekday, measured from the clock (2026-12-17)."""
+    from cirro.timebar import TimeBar, _local, clock
+
+    if not Gtk.init_check():
+        pytest.skip("no display")
+    bar = TimeBar()
+    now = T0 + timedelta(days=1)
+    steps = [Entry("x", T0, T0 + timedelta(hours=h), h > 0, b"") for h in (0, 1)]
+    bar.set_frames(steps, T0, now=now)
+    assert _labels(bar) == (f"{_local(T0).format('%a')} {clock(T0)}", "Now")
+
+
+def test_only_future_steps_start_at_their_distance_from_now():
+    """No "Forecast +0 min" when every step is in the future."""
+    from cirro.timebar import TimeBar
+
+    if not Gtk.init_check():
+        pytest.skip("no display")
+    bar = TimeBar()
+    first = T0 + timedelta(hours=5)
+    steps = [Entry("x", T0, first + timedelta(hours=6 * h), True, b"") for h in (0, 1)]
+    bar.set_frames(steps, None, now=T0 - timedelta(minutes=5))
+    assert bar.index == 0
+    assert bar._scale.get_fill_level() == 0
+    assert _labels(bar)[1] == "Forecast +5 h"
 
 
 def test_updated_has_the_weekday_when_not_today():

@@ -120,7 +120,7 @@ class RadarSource(GObject.Object):
         except Exception:
             log.exception("cannot load the frame cache")
         if self.store.analysis_time:
-            GLib.idle_add(self.emit, "changed")
+            GLib.idle_add(self.emit, "changed", priority=GLib.PRIORITY_DEFAULT)
         self._poll_worker(manual)
 
     def _poll_worker(self, manual):
@@ -131,14 +131,14 @@ class RadarSource(GObject.Object):
                 for name, data in source.fetch_tar(latest.analysis_time, self._base_url):
                     self.store.add(name, data)
                 self.store.prune()
-                GLib.idle_add(self.emit, "changed")
+                GLib.idle_add(self.emit, "changed", priority=GLib.PRIORITY_DEFAULT)
             if latest:
                 self._etag = latest.etag
             self._fetch_past()
         except Exception as error_:  # network, HTTP or format errors
             log.warning("radar refresh failed: %s", error_)
             error = str(error_)
-        GLib.idle_add(self._finished, error, manual)
+        GLib.idle_add(self._finished, error, manual, priority=GLib.PRIORITY_DEFAULT)
 
     def _fetch_past(self):
         missing = self.store.missing_past()
@@ -156,7 +156,7 @@ class RadarSource(GObject.Object):
                 self._unavailable.add(time_)
                 continue
             self.store.add(name, data)
-            GLib.idle_add(self.emit, "changed")
+            GLib.idle_add(self.emit, "changed", priority=GLib.PRIORITY_DEFAULT)
         self.store.prune()
 
     def _finished(self, error, manual):

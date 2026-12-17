@@ -15,7 +15,7 @@ gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, GLib, GObject  # noqa: E402
 
 from cirro.layers import demo, wms  # noqa: E402
-from cirro.layers.timeaxis import latest_at, usable  # noqa: E402
+from cirro.layers.timeaxis import latest_at, overlay_time, usable  # noqa: E402
 from cirro.radar_layer import RadarLayer  # noqa: E402
 
 log = logging.getLogger(__name__)
@@ -97,7 +97,9 @@ class LayerView(GObject.Object):
 
     def _load_capabilities(self):
         future = self._executor.submit(wms.fetch_capabilities, self.name)
-        future.add_done_callback(lambda f: GLib.idle_add(self._on_capabilities, f))
+        future.add_done_callback(
+            lambda f: GLib.idle_add(self._on_capabilities, f, priority=GLib.PRIORITY_DEFAULT)
+        )
 
     def _on_capabilities(self, future):
         if self._closed:
@@ -147,16 +149,13 @@ class LayerView(GObject.Object):
         return latest_at(self.steps, now or demo.now())
 
     def nearest(self, time_):
-        """The step to show for a time of the base layer: the nearest one,
-        if it is close enough (half a step of either layer, at least
-        10 min); None hides the layer."""
+        """The step to show for a time of the base layer
+        (timeaxis.overlay_time); None hides the layer."""
         if self.caps is None or self.caps.axis is None or not self.steps or time_ is None:
             return None
         # Only the layer's own window: the server does not keep every
         # time it advertises (docs/data-sources.md, section 11).
-        tolerance = max(self.caps.axis.step / 2, timedelta(minutes=10))
-        best = min(self.steps, key=lambda t: abs(t - time_))
-        return best if abs(best - time_) <= tolerance else None
+        return overlay_time(self.steps, self.caps.axis.step, time_)
 
     # Images
 
@@ -232,7 +231,9 @@ class LayerView(GObject.Object):
             return
         self._pending.add(url)
         future = self._executor.submit(self._job(url))
-        future.add_done_callback(lambda f: GLib.idle_add(self._on_image, url, view, f))
+        future.add_done_callback(
+            lambda f: GLib.idle_add(self._on_image, url, view, f, priority=GLib.PRIORITY_DEFAULT)
+        )
 
     def _on_image(self, url, view, future):
         self._pending.discard(url)
@@ -243,7 +244,7 @@ class LayerView(GObject.Object):
         except Exception as error:
             log.warning("%s: image: %s", self.name, error)
             time_ = self._time_of.pop(url, None)
-            if "No data available" in str(error) and time_ is not None:
+            if wms.missing_step(error) and time_ is not None:
                 # The axis promised a step the server can't draw: drop it.
                 self._missing.add(time_)
                 self._update_steps()

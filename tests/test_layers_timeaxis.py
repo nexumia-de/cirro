@@ -9,6 +9,7 @@ from cirro.layers.timeaxis import (
     TimeAxis,
     format_time,
     latest_at,
+    overlay_time,
     parse_duration,
     parse_time,
 )
@@ -96,3 +97,25 @@ def test_updated_is_the_model_run_or_the_latest_past_step():
     assert updated(steps, "", parse_time("2026-11-07T05:00:00Z")) is None
     assert updated([], "", now) is None
     assert updated([], "2026-11-07T03:00:00.000Z", now) is None  # no time axis
+
+
+def test_overlay_time_nearest():
+    hourly = [t("2026-12-17T12:00"), t("2026-12-17T13:00"), t("2026-12-17T14:00")]
+    assert overlay_time(hourly, timedelta(hours=1), t("2026-12-17T13:20")) == t("2026-12-17T13:00")
+    assert overlay_time(hourly, timedelta(hours=1), t("2026-12-17T13:40")) == t("2026-12-17T14:00")
+
+
+def test_hourly_observation_stays_on_the_radar():
+    # Radar "now" 13:55, the newest hourly observation 13:00 (2026-12-17).
+    hourly = [t("2026-12-17T12:00"), t("2026-12-17T13:00")]
+    assert overlay_time(hourly, timedelta(hours=1), t("2026-12-17T13:55")) == t("2026-12-17T13:00")
+    assert overlay_time(hourly, timedelta(hours=1), t("2026-12-17T14:05")) is None
+    # Not before the first observation.
+    assert overlay_time(hourly, timedelta(hours=1), t("2026-12-17T11:00")) is None
+
+
+def test_daily_observation_stays_all_day():
+    daily = [t("2026-12-16T00:00"), t("2026-12-17T00:00")]
+    assert overlay_time(daily, timedelta(days=1), t("2026-12-17T13:55")) == t("2026-12-17T00:00")
+    assert overlay_time(daily, timedelta(days=1), t("2026-12-19T00:05")) is None
+    assert overlay_time([], timedelta(days=1), t("2026-12-17T13:55")) is None

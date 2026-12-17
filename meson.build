@@ -1,5 +1,5 @@
 project('cirro',
-  version: '0.8.0',
+  version: '0.8.1',
   meson_version: '>= 1.0',
   license: 'AGPL-3.0-or-later',
 )
@@ -47,6 +47,7 @@ python.install_sources(
   'cirro/renderer.py',
   'cirro/search.py',
   'cirro/settings_file.py',
+  'cirro/side_panel.py',
   'cirro/source.py',
   'cirro/source_switch.py',
   'cirro/sun.py',
@@ -68,6 +69,7 @@ python.install_sources(
   'cirro/layers/legend.py',
   'cirro/layers/legend_data.py',
   'cirro/layers/manager.py',
+  'cirro/layers/overlay_notes.py',
   'cirro/layers/picker.py',
   'cirro/layers/settings.py',
   'cirro/layers/station_layer.py',

@@ -38,8 +38,8 @@ showed; "Updated …" in the header was always the radar's time.
 
 # Consequences
 
-- The details of an overlay are not shown anywhere (overlays have no
-  legend); they stay in the catalogue.
+- Overlays have no legend; their details are shown in a line each below
+  the legend ([map layers](../map-layers.md), issue #104).
 - libadwaita sets the subtitle to the variant alone: before
   `notify::selected` in 1.5, after it in later versions (read in
   `adw-combo-row.c` on 2026-11-30). The picker therefore sets its own

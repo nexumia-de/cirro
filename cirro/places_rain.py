@@ -44,7 +44,7 @@ class PlacesRain:
             if series is None:
                 return
             texts = {i: nowcast.short(values) for i, values in zip(ids, series, strict=False)}
-            GLib.idle_add(self._done, generation, texts)
+            GLib.idle_add(self._done, generation, texts, priority=GLib.PRIORITY_DEFAULT)
 
         threading.Thread(target=work, name="places-rain", daemon=True).start()
 

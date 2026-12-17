@@ -117,7 +117,7 @@ class Watcher(GObject.Object):
                 except Exception as error:  # network, server
                     log.warning("rain check: %s", error)
                     series = None
-                GLib.idle_add(self._rain_checked, name, series)
+                GLib.idle_add(self._rain_checked, name, series, priority=GLib.PRIORITY_DEFAULT)
 
             threading.Thread(target=work, name="rain-check", daemon=True).start()
         every = RAIN_EVERY_METERED if self._saver.saving else RAIN_EVERY

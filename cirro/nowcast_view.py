@@ -279,7 +279,7 @@ class NowcastView(Gtk.Box):
                 cancelled=lambda: generation != self._generation,
             )
             if values is not None:
-                GLib.idle_add(self._show, generation, values)
+                GLib.idle_add(self._show, generation, values, priority=GLib.PRIORITY_DEFAULT)
 
         threading.Thread(target=work, name="nowcast", daemon=True).start()
 

@@ -102,7 +102,7 @@ class SearchDialog(Adw.Dialog):
                 error = None
             except (OSError, ValueError) as failure:
                 found, error = [], failure
-            GLib.idle_add(self._show, generation, found, error)
+            GLib.idle_add(self._show, generation, found, error, priority=GLib.PRIORITY_DEFAULT)
 
         threading.Thread(target=work, name="search", daemon=True).start()
 

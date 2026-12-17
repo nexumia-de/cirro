@@ -77,7 +77,7 @@ class PlaceDetails(Gtk.Label):
             except Exception as error:  # network, server
                 log.warning("wind: %s", error)
                 result = None
-            GLib.idle_add(self._loaded, result)
+            GLib.idle_add(self._loaded, result, priority=GLib.PRIORITY_DEFAULT)
 
         threading.Thread(target=work, name="wind", daemon=True).start()
 

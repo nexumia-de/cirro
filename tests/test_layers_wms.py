@@ -1,6 +1,7 @@
 """WMS requests and answers, with GeoServer answers recorded on
 2026-11-07 (tests/data/wms/)."""
 
+import urllib.error
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import parse_qs, urlparse
@@ -112,3 +113,68 @@ def test_service_exception_is_raised():
     )
     with pytest.raises(wms.ServiceError, match="No data"):
         wms._check(body, "text/xml")
+
+
+def test_missing_step_errors():
+    assert wms.missing_step(wms.ServiceError("No data available"))
+    # The flash layers' answer for a time between their listed instants
+    # (recorded 2026-12-17).
+    assert wms.missing_step(
+        wms.ServiceError("Could not find a match for 'time' value: '2026-12-17T13:57:30.000Z'")
+    )
+    assert not wms.missing_step(wms.ServiceError("Unknown layer"))
+
+
+class _Response:
+    headers = {"Content-Type": "image/png"}
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def read(self):
+        return b"png"
+
+
+def _urlopen(errors):
+    calls = []
+
+    def urlopen(request, timeout):
+        calls.append(request.full_url)
+        if errors:
+            raise errors.pop(0)
+        return _Response()
+
+    return urlopen, calls
+
+
+@pytest.mark.parametrize(
+    "error",
+    [ConnectionResetError(104, "reset"), urllib.error.URLError(ConnectionResetError(104, "reset"))],
+)
+def test_dropped_connection_is_retried_once(monkeypatch, error):
+    urlopen, calls = _urlopen([error])
+    monkeypatch.setattr(wms.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(wms, "RETRY_DELAY", 0)
+    assert wms.get("https://example.invalid/a") == (b"png", "image/png")
+    assert len(calls) == 2
+
+
+def test_second_failure_is_raised(monkeypatch):
+    urlopen, calls = _urlopen([ConnectionResetError(), ConnectionResetError()])
+    monkeypatch.setattr(wms.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(wms, "RETRY_DELAY", 0)
+    with pytest.raises(ConnectionResetError):
+        wms.get("https://example.invalid/a")
+    assert len(calls) == 2
+
+
+def test_http_errors_are_not_retried(monkeypatch):
+    error = urllib.error.HTTPError("https://example.invalid/a", 500, "boom", {}, None)
+    urlopen, calls = _urlopen([error])
+    monkeypatch.setattr(wms.urllib.request, "urlopen", urlopen)
+    with pytest.raises(urllib.error.HTTPError):
+        wms.get("https://example.invalid/a")
+    assert len(calls) == 1

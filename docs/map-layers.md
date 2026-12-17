@@ -34,21 +34,28 @@ issues below decide which ones and how they are presented.
 | File | Job |
 |---|---|
 | `catalogue.py` | One `Layer` per picker row: WMS names, role (base or overlay), group, note (plain words: area and reach), details (the model behind it), how far back the time bar reaches (`past`), variants (other WMS layer, CQL filter or style; forecast sums with their first `lead` and cadence `every`), tap value kind, extra credits, English legend labels, opacity (base layers 75 %). |
-| `timeaxis.py` | Parses the `time` dimension (instants, `start/end/period`), windows it, picks the nearest step. |
-| `wms.py` | GTK-free requests: per-layer `GetCapabilities` (time axis and `REFERENCE_TIME`), `GetMap` in EPSG:3857, `GetLegendGraphic` as JSON, `GetFeatureInfo` as JSON with `propertyName`. |
+| `timeaxis.py` | Parses the `time` dimension (instants, `start/end/period`), windows it, picks the nearest step; `overlay_time()` picks an overlay's step for the base layer's time. |
+| `wms.py` | GTK-free requests: per-layer `GetCapabilities` (time axis and `REFERENCE_TIME`), `GetMap` in EPSG:3857, `GetLegendGraphic` as JSON, `GetFeatureInfo` as JSON with `propertyName`. A dropped connection (`ConnectionResetError`, `URLError`) is retried once after 1 s, HTTP errors are not (GeoServer reset several requests in a row on 2026-12-17). |
 | `cache.py` | PNGs on disk in `~/.cache/cirro/layers/`, 80 MB, oldest out; not for timeless layers. |
 | `geometry.py` | The visible map area in Web Mercator, at most 1280 px per side. |
-| `view.py` | One shown layer: its steps (refreshed every 5 min for nowcasts, 30 min otherwise), textures for the view and time (48 in memory), prefetching, dropping steps the server has no data for. |
-| `manager.py` | Base layer plus overlays, overlays following the base layer's time (nearest own step within half a step, at least 10 min), the map's source note with extra credits, the base layer's legend, tap values. |
+| `view.py` | One shown layer: its steps (refreshed every 5 min for nowcasts, 30 min otherwise), textures for the view and time (48 in memory), prefetching, dropping steps the server has no data for ("No data available", or "Could not find a match for 'time'" for the flash layers, whose `PT1M` axis has gaps). |
+| `manager.py` | Base layer plus overlays, overlays following the base layer's time (nearest own step within half a step, at least 10 min; else the newest step not after it, if at most one own step older, so hourly and daily station values stay on the radar until the next one is due), the map's source note with extra credits, the base layer's legend, tap values. |
 | `control.py` | The window side: layers button at the end of the time bar, the time bar's entries for a DWD base layer ("Loading layer…" until its capabilities are in, "No data for this layer" after a failed request or without steps, never "Loading radar…"; Retry after failed capabilities puts it back to loading), legend, failure toast ("Layer not available" with Retry, default timeout, so it does not block other toasts), tap → toast. |
 | `wfs.py`, `station_view.py`, `station_layer.py` | Station layers (`source="wfs"`): time steps from the layer's WMS capabilities, one GeoJSON per step for all 72 stations, drawn by Cirro: wind as an arrow pointing where it blows with the Beaufort force, other values as numbers, in OSD pills; labels that would come closer than 10 px are left out. A tap names the nearest station within 30 km. |
 | `demo.py` | Demo mode for store screenshots: with `CIRRO_DEMO_DATA` and its `layers/` directory every WMS request is answered from recorded files, "now" is the recording time and images cover the recorded area. |
-| `picker.py`, `legend.py`, `settings.py` | The picker dialog, the legend widget, the saved choice (`settings.ini`, `[layers]`). |
+| `picker.py`, `legend.py`, `overlay_notes.py`, `settings.py` | The picker dialog, the legend widget (with `heading()`), the overlay lines below it, the saved choice (`settings.ini`, `[layers]`). |
 
 - The radar stays its own base layer with its own timeline and
   crossfade. With a DWD base layer, the time bar shows that layer's
   steps (`Fri 14:00`, "Forecast +5 h", dates for daily layers) and the
-  radar is hidden; the nowcast sentence below the map stays.
+  radar is hidden; the nowcast sentence below the map stays. The
+  weekday is decided by the clock (`demo.now()`), not by the layer's
+  "now" step; six or more days away the day of the month is added
+  (`Thu 24 13:00`). When every step is in the future (forecast sums
+  that start after the model run) none is "Now": the bar is unfilled
+  and the first step says how far it is from the clock ("Forecast
+  +4 h"). Whole hours below 3 h read "+1 h"; daily forecasts read
+  "Forecast, tomorrow", "Forecast, in 2 days".
 - Picker rows ([decision](decisions/layer-picker-rows.md), issue #92):
   a layer with variants is an `AdwComboRow` with `use-subtitle`; its
   subtitle is "variant · note" and wraps, so no value is cut at 360 px.
@@ -66,6 +73,14 @@ issues below decide which ones and how they are presented.
   is not today, a date for daily layers (`timebar.updated()`);
   nothing for layers without time steps. The legend's accessible label
   names the layer also while its legend loads.
+- Overlays have no legend, so each one shown is a line of its own below
+  the legend (`overlay_notes.py`, issue #104): the layer and variant,
+  then its `details` in the same style as the legend heading ("Automatic
+  Nowcast Warnings · Analysis  NowCastMIX, moved forward 60 min"). Not a
+  tooltip and not a tap toast: both are hidden until found, and the toast
+  only exists for layers with a tap value. The manager's `overlays`
+  signal updates the lines; they show also while the radar is the base
+  layer.
 - Layers are drawn by the same texture layer as the radar
   (`cirro/radar_layer.py`), base layers behind the radar, overlays
   behind the pins.
@@ -95,7 +110,7 @@ issues below decide which ones and how they are presented.
 | Temperature | `Icon_reg025_fd_sl_T2M`, `Aicon_reg025_fd_sl_T`, `Icon-eu_reg00625_fd_gl_T`, `GefuehlteTemp*`, `RBSN_T2m` | [#65](https://github.com/nexumia-de/cirro/issues/65) | M6 |
 | Precipitation forecast and totals | `Icon-eu_…_TOTPREC01H/03H/12H/24H`, `Icon_…_TOTPREC06H/12H/24H`, `Icon-eps_…_TOTPREC24H`, the accumulated `…_TOTPREC` of ICON, ICON-EU and AICON (`Aicon_…_TOTPREC`, `…06H`); `RADOLAN-RW/SQ/D3/W1–W4/SM/SJ/SY`, `RADOLAN-prozJ/M/Y/Z`, `SF-Produkt`, `SF-Produkt_(0-24)`, `RBSN_RR` | [#66](https://github.com/nexumia-de/cirro/issues/66) | M6 |
 | Wind arrows, wind at a place | WFS `RBSN_FF` (own drawing) | [#58](https://github.com/nexumia-de/cirro/issues/58), [#59](https://github.com/nexumia-de/cirro/issues/59) | M6 |
-| Gusts, severe weather probabilities | `Icon-eps_…_VMAX10M12H`, `icon-d2-eps_ecwarn_…_pVMAX10MgtX`, `icon-eu-eps_ecwarn_…`, `…_FP`, `…_FPW`, `Icon_…_UV10M`, `Aicon_…_UV10M` | [#67](https://github.com/nexumia-de/cirro/issues/67) | M6 |
+| Gusts, severe weather probabilities | `Icon-eps_…_VMAX10M12H`, `icon-d2-eps_ecwarn_…_pVMAX10MgtX`, `icon-eu-eps_ecwarn_…`, `…_FP`, `Icon_…_UV10M`, `Aicon_…_UV10M` | [#67](https://github.com/nexumia-de/cirro/issues/67) | M6 |
 | Air pressure | `Icon-eu_…_QFF` (isobars), `Icon_…_PMSL`, `Aicon_…_PMSL`, `Icon-eps_…_PMSL` | [#68](https://github.com/nexumia-de/cirro/issues/68) | M6 |
 | Pollen, UV, health weather | `Pollenflug`, `Biowettervorhersage`, `UVIndex`, `UVZeit`, `UVZeit_Global_CL`, `UVI_*`, `UV_Dosis_*` | [#69](https://github.com/nexumia-de/cirro/issues/69) | M6 |
 | Sea state | `Cwam_…_*`, `Ewam_…_*` (wave height, period, direction) | [#70](https://github.com/nexumia-de/cirro/issues/70) | M6 |
