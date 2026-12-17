@@ -8,6 +8,7 @@ import gzip
 import json
 import logging
 import time
+import urllib.error
 import urllib.parse
 import urllib.request
 import xml.etree.ElementTree as ET
@@ -23,11 +24,26 @@ _WMS = "{http://www.opengis.net/wms}"
 log = logging.getLogger(__name__)
 
 
+RETRY_DELAY = 1.0
+
+
 def get(url, timeout=30):
     """GET `url` → (bytes, content type). Raises on HTTP errors. In demo
-    mode the answer is a recorded file (cirro/layers/demo.py)."""
+    mode the answer is a recorded file (cirro/layers/demo.py). A dropped
+    connection is retried once: GeoServer resets some (2026-12-17)."""
     if demo.active():
         return demo.get(url)
+    try:
+        return _get(url, timeout)
+    except urllib.error.HTTPError:
+        raise
+    except (ConnectionResetError, urllib.error.URLError) as error:
+        log.info("%s: %s, retrying", url[:160], error)
+        time.sleep(RETRY_DELAY)
+        return _get(url, timeout)
+
+
+def _get(url, timeout):
     request = urllib.request.Request(
         url, headers={"User-Agent": USER_AGENT, "Accept-Encoding": "gzip"}
     )
@@ -43,6 +59,15 @@ def get(url, timeout=30):
 
 class ServiceError(Exception):
     """GeoServer answered with a ServiceExceptionReport."""
+
+
+def missing_step(error):
+    """Whether `error` says the server has no image for the requested
+    time although the axis listed it: "No data available", or
+    InvalidDimensionValue ("Could not find a match for 'time' value")
+    for the flash layers, whose axis has gaps."""
+    text = str(error)
+    return "No data available" in text or "Could not find a match for 'time'" in text
 
 
 def _check(body, kind):

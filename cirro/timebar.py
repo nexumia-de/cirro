@@ -9,6 +9,7 @@ import contextlib
 import logging
 import math
 import os
+from datetime import date
 from pathlib import Path
 
 import gi
@@ -120,6 +121,11 @@ def _local(time_):
     return GLib.DateTime.new_from_unix_utc(int(time_.timestamp())).to_local()
 
 
+def _date(time_):
+    local = _local(time_)
+    return date(local.get_year(), local.get_month(), local.get_day_of_month())
+
+
 def clock(time_):
     return _local(time_).format("%H:%M")
 
@@ -131,13 +137,15 @@ def day(time_):
 
 def when(time_, now, daily=False):
     """First line of the label: the clock time, with the weekday when it
-    is not today; the date alone for daily layers."""
+    is not on the date of `now` (and the day of the month six or more
+    days away); the date alone for daily layers."""
     if daily:
         return day(time_)
-    local, today = _local(time_), _local(now)
-    if (local.get_year(), local.get_day_of_year()) == (today.get_year(), today.get_day_of_year()):
+    days = abs((_date(time_) - _date(now)).days)
+    if days == 0:
         return clock(time_)
-    return local.format("%a %H:%M")
+    # A week away the weekday alone reads as this week's.
+    return _local(time_).format("%a %-d %H:%M" if days >= 6 else "%a %H:%M")
 
 
 def updated(time_, now, daily=False):
@@ -149,7 +157,7 @@ def updated(time_, now, daily=False):
 def _span(minutes):
     minutes = abs(minutes)
     if minutes < 180:
-        return f"{minutes} min"
+        return f"{minutes // 60} h" if minutes and minutes % 60 == 0 else f"{minutes} min"
     hours = round(minutes / 60)
     if hours < 48:
         return f"{hours} h"
@@ -163,7 +171,7 @@ def describe(entry, analysis_time, daily=False):
         days = round(minutes / 1440)
         names = {0: "Today", 1: "Tomorrow", -1: "Yesterday"}
         text = names.get(days, f"In {days} days" if days > 0 else f"{-days} days ago")
-        return f"Forecast, {text.lower()}" if entry.forecast and days > 1 else text
+        return f"Forecast, {text.lower()}" if entry.forecast and days > 0 else text
     if entry.forecast:
         return f"Forecast +{_span(minutes)}"
     if minutes == 0:
@@ -208,6 +216,7 @@ class TimeBar(Gtk.Box):
         self._ready = ready
         self._entries = []
         self._analysis_time = None
+        self._now = None
         self._tick = 0
         self._last_tick = 0
         self._position = 0.0  # playhead in frames, past the end while holding
@@ -305,11 +314,15 @@ class TimeBar(Gtk.Box):
         """Playback speed factor, 1 = one 5-min step per STEP_SECONDS."""
         self._speed = speed
 
-    def set_frames(self, entries, analysis_time, daily=False):
+    def set_frames(self, entries, analysis_time, daily=False, now=None):
         """New timeline; keeps the selected time if it is still there,
         otherwise, or if "Now" was selected, selects the current analysis.
-        `daily` labels the entries with dates (daily map layers)."""
+        `daily` labels the entries with dates (daily map layers).
+        `analysis_time` None: every entry is a forecast, measured from
+        `now`, the clock (default: the analysis time), which also decides
+        which labels need a weekday."""
         self._daily = daily
+        self._now = now or analysis_time or (entries[0].valid_time if entries else None)
         selected = self._entries[self.index].valid_time if self._entries else None
         if selected == self._analysis_time:
             selected = analysis_time
@@ -431,8 +444,8 @@ class TimeBar(Gtk.Box):
         if not self._entries:
             return
         entry = self._entries[self.index]
-        text = describe(entry, self._analysis_time, self._daily)
-        label = when(entry.valid_time, self._analysis_time, self._daily)
+        text = describe(entry, self._analysis_time or self._now, self._daily)
+        label = when(entry.valid_time, self._now, self._daily)
         self._time.set_label(label)
         self._kind.set_label(text)
         self._scale.update_property([Gtk.AccessibleProperty.VALUE_TEXT], [f"{label}, {text}"])

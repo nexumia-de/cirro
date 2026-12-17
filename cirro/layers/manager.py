@@ -147,11 +147,14 @@ class LayerManager(GObject.Object):
     # Time
 
     def steps(self):
-        """(time bar entries, the "now" time) of the DWD base layer."""
+        """(time bar entries, the "now" step) of the DWD base layer; the
+        "now" step is None when every step is in the future."""
         if self.base is None or not self.base.steps:
             return [], None
         now = demo.now()
         steps = [Step(t, t > now) for t in self.base.steps]
+        if self.base.steps[0] > now:
+            return steps, None
         return steps, self.base.steps[self.base.now_index(now)]
 
     @property

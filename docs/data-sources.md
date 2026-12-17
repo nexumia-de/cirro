@@ -620,7 +620,15 @@ The plan built on these facts is [map layers](map-layers.md).
   back; forecast sums exist only from their period after the model run
   and sometimes only every 3 or 6 h (ICON-EU 12 h sum: +12, +18, +24 h;
   ICON global 6 h sum: +6, +12, +18 h; AICON 6 h sum from +9 h). Other
-  times return "No data available".
+  times return "No data available". The flash layers
+  (`Accumulated_Flash_Area`, `…_Geometry`) list single instants with
+  gaps; a time between them returns `InvalidDimensionValue` "Could not
+  find a match for 'time' value" (*live*, 2026-12-17).
+- The icing layers `icon-d2-eps_ecwarn_reg002_fd_sl_FPW` and
+  `icon-eu-eps_ecwarn_reg0125_fd_sl_FPW` ("windy") are no longer in
+  GetCapabilities (*live*, 2026-12-17); Cirro dropped them. The server
+  reset several connections in a row the same day (`Errno 104`); a
+  second try a second later went through.
 - `GetFeatureInfo` on vector layers sends every polygon along unless
   `propertyName` names the fields: 2.4 MB (pollen) and 3.9 MB (health
   weather) without, 1.4 KB with. Pollen: `EC_II` 1–8 is hazel, alder,

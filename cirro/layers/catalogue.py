@@ -461,15 +461,9 @@ LAYERS = (
         value=Value("number", "%"),
         variants=(
             Variant("Germany, 2 days"),
-            Variant("Germany, windy", ("icon-d2-eps_ecwarn_reg002_fd_sl_FPW",)),
             Variant(
                 "Europe, 6 days",
                 ("icon-eu-eps_ecwarn_reg0125_fd_sl_FP",),
-                details="ICON-EU ensemble",
-            ),
-            Variant(
-                "Europe, windy",
-                ("icon-eu-eps_ecwarn_reg0125_fd_sl_FPW",),
                 details="ICON-EU ensemble",
             ),
         ),

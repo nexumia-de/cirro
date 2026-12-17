@@ -107,9 +107,9 @@ class LayerControl:
             if entries:
                 self._timebar.set_frames(entries, t0)
             return
-        steps, now = manager.steps()
+        steps, current = manager.steps()
         if steps:
-            self._timebar.set_frames(steps, now, daily=manager.daily)
+            self._timebar.set_frames(steps, current, daily=manager.daily, now=demo.now())
         elif manager.base is not None and manager.base.timeless:
             self._timebar.set_timeless(manager.base.layer.note or "No time steps")
             manager.follow(None)

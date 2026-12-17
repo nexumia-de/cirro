@@ -132,6 +132,24 @@ def latest_at(times, now):
     return max(0, bisect.bisect_right(times, now) - 1)
 
 
+def overlay_time(steps, step, time_):
+    """The step of an overlay to show at `time_` of the base layer: the
+    nearest one within half a step (at least 10 min), else the newest one
+    not after `time_` if it is at most one of the overlay's steps older,
+    so hourly and daily observations stay on the radar until the next
+    one is due. None: no step fits."""
+    if not steps:
+        return None
+    tolerance = max(step / 2, timedelta(minutes=10))
+    best = min(steps, key=lambda t: abs(t - time_))
+    if abs(best - time_) <= tolerance:
+        return best
+    index = bisect.bisect_right(steps, time_) - 1
+    if index >= 0 and time_ - steps[index] <= step:
+        return steps[index]
+    return None
+
+
 def updated(steps, reference_time, now):
     """When the data of a layer is from: the model run of a forecast,
     else the latest step that is not in the future. None: unknown, or
