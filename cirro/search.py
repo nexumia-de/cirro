@@ -10,6 +10,7 @@ import gi
 gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, GLib, GObject, Gtk  # noqa: E402
+from phosh_toolkit import widgets  # noqa: E402
 
 from cirro import geocode  # noqa: E402
 
@@ -61,13 +62,11 @@ class SearchDialog(Adw.Dialog):
             description="Enter a city or town and press Enter",
             css_classes=["compact"],
         )
-        self._spinner = Gtk.Spinner(
-            spinning=True,
-            width_request=32,
-            height_request=32,
-            halign=Gtk.Align.CENTER,
-            valign=Gtk.Align.CENTER,
-        )
+        # The toolkit's spinner: AdwSpinner, Gtk.Spinner on older
+        # libadwaita (issue #132).
+        self._spinner = widgets.spinner()
+        self._spinner.set_halign(Gtk.Align.CENTER)
+        self._spinner.set_valign(Gtk.Align.CENTER)
         self._stack = Gtk.Stack(vexpand=True)
         self._stack.add_named(self._status, "status")
         self._stack.add_named(self._spinner, "loading")

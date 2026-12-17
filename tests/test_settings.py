@@ -58,3 +58,23 @@ def test_style_row_applies_and_keeps_the_choice(tmp_path):
         assert PreferencesDialog(store, speed, settings=path).style_row.get_selected() == 2
     finally:
         manager.set_color_scheme(before)
+
+
+def test_default_place_shows_its_name_as_subtitle(tmp_path):
+    """The place name gets the full row width at 360 px (issue #130)."""
+    try:
+        gi.require_version("Adw", "1")
+    except ValueError:
+        pytest.skip("libadwaita typelib missing")
+    from gi.repository import Adw, Gio, GLib
+
+    from cirro.places import PlaceStore
+    from cirro.preferences import PreferencesDialog
+
+    Adw.init()
+    speed = Gio.SimpleAction.new_stateful("speed", GLib.VariantType("d"), GLib.Variant("d", 1.0))
+    dialog = PreferencesDialog(
+        PlaceStore(tmp_path / "places.json"), speed, settings=tmp_path / "settings.ini"
+    )
+    assert dialog.place_row.get_use_subtitle()
+    assert dialog.place_row.get_subtitle() == "My Location"

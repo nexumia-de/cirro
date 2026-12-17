@@ -148,7 +148,8 @@ An `AdwDialog`: a bottom sheet on the phone and a floating dialog on the
 desktop. It searches only when the user presses Enter, because the
 Nominatim policy forbids search as you type. It shows up to 10 results
 (name and region). Results are cached for the session. While searching
-a spinner is shown; with no results, or offline, an `AdwStatusPage`
+the toolkit's spinner is shown (`phosh_toolkit.widgets.spinner()`,
+`AdwSpinner` on libadwaita 1.6+); with no results, or offline, an `AdwStatusPage`
 says so. The same dialog is used two ways:
 
 - from the map's search button: show the result as a point (not saved);
@@ -188,7 +189,11 @@ Preferences (main menu, Ctrl+,) is an `AdwPreferencesDialog` with:
 - "Default Place": the own location or one saved place. At startup this
   place is selected and the map centres on it at zoom 8.5. If it was
   deleted, or has no position, the own location is used; with no own
-  position either, nothing is selected.
+  position either, nothing is selected. The selected place is the
+  row's subtitle (`use_subtitle`), so a long name such as
+  "Garmisch-Partenkirchen" has the full row width at 360 px instead of
+  being cut to "…"; the hint "Weather Radar starts at the default
+  place" is the group's description (issue #130).
 - "Playback Speed": moved here from the main menu. The setting stays in
   `settings.ini` (`cirro/timebar.py`) through the action
   `app.playback-speed`.

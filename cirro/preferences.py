@@ -25,10 +25,10 @@ class PreferencesDialog(Adw.PreferencesDialog):
         self._places = [store.own] + store.places()
         names = [p.title for p in self._places]
         names[0] = "My Location" if names[0] == "My Location" else f"My Location ({names[0]})"
-        place = Adw.ComboRow(
-            title="Default Place",
-            subtitle="Shown when Weather Radar starts",
-            model=Gtk.StringList.new(names),
+        # The selected place shows as the subtitle, with the full row
+        # width, so long names are not cut at 360 px (issue #130).
+        self.place_row = place = Adw.ComboRow(
+            title="Default Place", use_subtitle=True, model=Gtk.StringList.new(names)
         )
         default = store.default
         place.set_selected(self._places.index(default) if default in self._places else 0)
@@ -75,7 +75,9 @@ class PreferencesDialog(Adw.PreferencesDialog):
                 ),
             )
 
-        places = Adw.PreferencesGroup(title="Places")
+        places = Adw.PreferencesGroup(
+            title="Places", description="Weather Radar starts at the default place"
+        )
         places.add(place)
         radar = Adw.PreferencesGroup(title="Radar")
         radar.add(speed)

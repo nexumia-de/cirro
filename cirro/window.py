@@ -91,14 +91,14 @@ class Window(Adw.ApplicationWindow):
         menu.append("_About Weather Radar", "app.about")
         self._title = Adw.WindowTitle(title="Weather Radar")
         header = Adw.HeaderBar(title_widget=self._title)
-        header.pack_end(
-            Gtk.MenuButton(
-                icon_name="open-menu-symbolic",
-                menu_model=menu,
-                primary=True,
-                tooltip_text="Main Menu",
-            )
+        main_menu = Gtk.MenuButton(
+            icon_name="open-menu-symbolic",
+            menu_model=menu,
+            primary=True,
+            tooltip_text="Main Menu",
         )
+        main_menu.update_property([Gtk.AccessibleProperty.LABEL], ["Main Menu"])
+        header.pack_end(main_menu)
         self._header = header
 
         # Header while a new place is chosen on the map: the map pans
@@ -217,6 +217,7 @@ class Window(Adw.ApplicationWindow):
         # On the phone the list is a page below the map: back to the map
         # with this button, a right-to-left swipe or Alt+→ (issue #50).
         to_map = Gtk.Button(icon_name="go-next-symbolic", tooltip_text="Back to Map", visible=False)
+        to_map.update_property([Gtk.AccessibleProperty.LABEL], ["Back to Map"])
         to_map.connect("clicked", lambda *_: self.split.set_show_content(True))
         sidebar_header.pack_end(to_map)
         # The list has its own toast overlay: on the phone it covers the
@@ -278,6 +279,7 @@ class Window(Adw.ApplicationWindow):
             css_classes=["flat", "cirro-touch"],
             tooltip_text="Place Actions",
         )
+        self._place_actions.update_property([Gtk.AccessibleProperty.LABEL], ["Place Actions"])
         self.nowcast = NowcastView(self._place_actions)
         bottom.prepend(self.nowcast)
         # The chart shares the time bar's axis while that shows the radar.
