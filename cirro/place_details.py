@@ -50,7 +50,7 @@ def latest_wind():
 class PlaceDetails(Gtk.Label):
     def __init__(self, live=True):
         """`live`: fetch the wind (not with recorded demo data)."""
-        super().__init__(xalign=0, wrap=True, css_classes=["caption", "dim-label"], visible=False)
+        super().__init__(xalign=0, wrap=True, css_classes=["caption", "dimmed"], visible=False)
         self._live = live
         self._position = None
         self._wind = None  # (stations, measured, fetched at)

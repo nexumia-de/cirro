@@ -106,7 +106,7 @@ class WarningsDialog(Adw.Dialog):
             margin_end=12,
         )
         box.append(rows)
-        box.append(_label(SOURCE_NOTE, ["caption", "dim-label"]))
+        box.append(_label(SOURCE_NOTE, ["caption", "dimmed"]))
         return self._page(
             "Warnings",
             Gtk.ScrolledWindow(
@@ -146,7 +146,7 @@ class WarningsDialog(Adw.Dialog):
         note = SOURCE_NOTE
         if warning.sender and warning.sender != "Deutscher Wetterdienst":
             note = f"{warning.sender}\n{note}"
-        box.append(_label(note, ["caption", "dim-label"]))
+        box.append(_label(note, ["caption", "dimmed"]))
         return self._page(
             warning.event.capitalize() or "Warning",
             Gtk.ScrolledWindow(

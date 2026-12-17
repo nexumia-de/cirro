@@ -52,7 +52,7 @@ class SearchDialog(Adw.Dialog):
         )
         results.append(self._results)
         results.append(
-            Gtk.Label(label=geocode.ATTRIBUTION, wrap=True, css_classes=["caption", "dim-label"])
+            Gtk.Label(label=geocode.ATTRIBUTION, wrap=True, css_classes=["caption", "dimmed"])
         )
 
         self._status = Adw.StatusPage(

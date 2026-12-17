@@ -31,7 +31,7 @@ class Legend(Gtk.Box):
             scale.append(cell)
         self.append(scale)
         self.append(
-            Gtk.Label(label="mm/h", valign=Gtk.Align.END, css_classes=["caption", "dim-label"])
+            Gtk.Label(label="mm/h", valign=Gtk.Align.END, css_classes=["caption", "dimmed"])
         )
         self.update_property(
             [Gtk.AccessibleProperty.LABEL], ["Rain rate legend in millimetres per hour"]

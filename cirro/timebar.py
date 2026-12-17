@@ -238,7 +238,7 @@ class TimeBar(Gtk.Box):
         labels = Gtk.Box(spacing=6, margin_start=10, margin_end=10)
         self._time = Gtk.Label(xalign=0, css_classes=["heading", "numeric"])
         self._kind = Gtk.Label(
-            xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END, css_classes=["dim-label"]
+            xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END, css_classes=["dimmed"]
         )
         labels.append(self._time)
         labels.append(self._kind)

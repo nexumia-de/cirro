@@ -196,7 +196,7 @@ class NowcastView(Gtk.Box):
         row = Gtk.Box(spacing=6)
         self._sentence = Gtk.Label(xalign=0, hexpand=True, wrap=True, css_classes=["heading"])
         self._place = Gtk.Label(
-            xalign=1, valign=Gtk.Align.BASELINE, css_classes=["caption", "dim-label"]
+            xalign=1, valign=Gtk.Align.BASELINE, css_classes=["caption", "dimmed"]
         )
         row.append(self._sentence)
         row.append(self._place)

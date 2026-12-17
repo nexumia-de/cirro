@@ -38,7 +38,7 @@ class PlacesView(Gtk.ScrolledWindow):
             margin_end=18,
             margin_top=6,
             margin_bottom=12,
-            css_classes=["dim-label"],
+            css_classes=["dimmed"],
         )
         box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         box.append(self._list)

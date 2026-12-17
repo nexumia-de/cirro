@@ -52,7 +52,7 @@ def heading(title, details=""):
                 xalign=0,
                 hexpand=True,
                 ellipsize=Pango.EllipsizeMode.END,
-                css_classes=["caption", "dim-label"],
+                css_classes=["caption", "dimmed"],
             )
         )
     return row
@@ -121,7 +121,7 @@ class LayerLegend(Gtk.Box):
                     valign=Gtk.Align.END,
                     wrap=True,
                     max_width_chars=10,
-                    css_classes=["caption", "dim-label"],
+                    css_classes=["caption", "dimmed"],
                 )
             )
         self.append(row)

@@ -165,5 +165,5 @@ def test_detail_page_shows_the_instruction_as_body_text(warnings):
     heading = next(label for label in labels if label.get_label() == INSTRUCTION_HEADING)
     advice = next(label for label in labels if label.get_label() == warning.instruction)
     assert heading.has_css_class("heading")
-    assert not advice.has_css_class("dim-label")
+    assert not advice.has_css_class("dimmed")
     assert labels.index(heading) + 1 == labels.index(advice)
