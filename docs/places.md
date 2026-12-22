@@ -119,18 +119,23 @@ There is no GTK in the model, so it is tested without a display
   portal reports moves of 200 m or
   more, so this keeps Nominatim requests rare.
 
-# Names (issue #37, `cirro/geocode.py`, `cirro/namer.py`)
+# Names (issue #37, `cirro/nominatim.py`, `cirro/namer.py`)
+
+The geocoder, the switch and the search dialog are shared modules of
+phosh-toolkit ([place search](../../phosh-toolkit/docs/place-search.md),
+issue #139); `cirro/nominatim.py` holds Cirro's settings for them.
 
 - A new place without a name gets one from Nominatim `/reverse` at
   zoom 14: the first of city → town → village → suburb → municipality →
   county, then the object's own name. This is tested on recorded
-  answers ([data sources](data-sources.md), section 9).
+  answers in phosh-toolkit ([data sources](data-sources.md), section 9).
 - Lookups happen only when a place is created, or when the
   own location moved more than 1 km. They never happen per frame or per
   pan. The result is stored as `default_name`, so the name survives
   restarts.
-- One worker thread runs all lookups, and `geocode._get` allows at most
-  one request per second across all threads, as the usage policy asks.
+- One worker thread runs all lookups, and the shared `Geocoder` allows
+  at most one request per second across all threads, as the usage policy
+  asks.
 - When offline or on an error, the title shows the coordinates, and the
   lookup is retried after 5 minutes and at the next start. Where
   Nominatim knows no name (at sea), the coordinates become the default
@@ -139,20 +144,23 @@ There is no GTK in the model, so it is tested without a display
   default name, so no lookup is needed; "Current Location" takes the
   own location's name.
 - The ODbL attribution "Place names © OpenStreetMap contributors
-  (ODbL)" is shown below the search results. The About dialog's "Map
+  (ODbL)" is shown below the search results, with a link to
+  OpenStreetMap's copyright page. The About dialog's "Map
   Data" section names Nominatim.
 
-# Search (issue #13, `cirro/search.py`)
+# Search (issue #13, `phosh_toolkit.place_search`)
 
-An `AdwDialog`: a bottom sheet on the phone and a floating dialog on the
+The toolkit's `SearchDialog` with Cirro's texts ("City or town"): a bottom sheet on the phone and a floating dialog on the
 desktop. It searches only when the user presses Enter, because the
 Nominatim policy forbids search as you type. It shows up to 10 results
-(name and region). Results are cached for the session. While searching
+(name and region; a house is named by its street and number). Results are cached for the session. While searching
 the toolkit's spinner is shown (`phosh_toolkit.widgets.spinner()`,
 `AdwSpinner` on libadwaita 1.6+); with no results, or offline, an `AdwStatusPage`
 says so. When the project pauses Nominatim through the
 [service switch](decisions/service-switch.md), it says "Place search is
-paused for now, try again later" instead of pointing at the connection. The same dialog is used two ways:
+paused for now, try again later" instead of pointing at the connection;
+when the server refuses or its answer is unusable, "The search service
+has a problem, try again later". The same dialog is used two ways:
 
 - from the map's search button: show the result as a point (not saved);
 - from the list's "Add Place" menu ("Search…"): add the result as a place.

@@ -97,7 +97,8 @@ installs it so the test runs there. A new
 symbolic icon goes into `hicolor/symbolic/apps` and gets an
 `install_data` line in `meson.build`.
 
-`CIRRO_DEBUG=1` logs downloads, render timings, memory and CPU time
+`CIRRO_DEBUG=1` logs downloads, place searches (never the query), render
+timings, memory and CPU time
 (see [radar architecture](radar-architecture.md), measurements). Frames
 are cached in `~/.cache/cirro/frames` (in the Flatpak:
 `~/.var/app/de.nexumia.Cirro/cache/cirro/frames`); delete it to test a

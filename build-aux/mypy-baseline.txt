@@ -1,6 +1,5 @@
 cirro/frames.py: Item "None" of "Path | None" has no attribute "mkdir"  [union-attr]
 cirro/frames.py: Unsupported operand types for - ("None" and "timedelta")  [operator]
-cirro/geocode.py: Need type annotation for "_search_cache" (hint: "_search_cache: dict[<type>, <type>] = ...")  [var-annotated]
 cirro/layers/legend.py: Need type annotation for "_known" (hint: "_known: set[<type>] = ...")  [var-annotated]
 cirro/layers/legend_data.py: Need type annotation for "classes" (hint: "classes: list[<type>] = ...")  [var-annotated]
 cirro/layers/legend_data.py: Need type annotation for "scale" (hint: "scale: list[<type>] = ...")  [var-annotated]

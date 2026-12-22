@@ -7,6 +7,7 @@ import gi
 gi.require_version("Shumate", "1.0")
 from gi.repository import Adw, Gio, GLib, GObject, Gtk, Shumate  # noqa: E402
 from phosh_toolkit.location import Location  # noqa: E402
+from phosh_toolkit.place_search import SearchDialog  # noqa: E402
 
 from cirro import provider, radar_source, radar_status  # noqa: E402
 from cirro.add_place_bar import add_place_bar  # noqa: E402
@@ -19,6 +20,7 @@ from cirro.legend import Legend  # noqa: E402
 from cirro.map_buttons import MapButtons  # noqa: E402
 from cirro.map_press import MapPress  # noqa: E402
 from cirro.namer import Namer  # noqa: E402
+from cirro.nominatim import GEOCODER  # noqa: E402
 from cirro.nowcast_view import NowcastView  # noqa: E402
 from cirro.pins import PIN_SIZE, PLACE_ICON, PinLayer, status  # noqa: E402
 from cirro.place_details import PlaceDetails  # noqa: E402
@@ -28,7 +30,6 @@ from cirro.places_view import PlacesView  # noqa: E402
 from cirro.radar_layer import RadarLayer  # noqa: E402
 from cirro.radar_source import RadarSource  # noqa: E402
 from cirro.renderer import CAPACITY, FrameRenderer  # noqa: E402
-from cirro.search import SearchDialog  # noqa: E402
 from cirro.side_panel import LANDSCAPE_MAX_HEIGHT, SidePanel  # noqa: E402
 from cirro.source_switch import ATTRIBUTION, SourceSwitch  # noqa: E402
 from cirro.timebar import TimeBar, clock  # noqa: E402
@@ -618,7 +619,12 @@ class Window(Adw.ApplicationWindow):
         self._select(place.id)
 
     def _search(self, _=None, title="Search Places", chosen=None):
-        dialog = SearchDialog(title)
+        dialog = SearchDialog(
+            GEOCODER,
+            title=title,
+            placeholder="City or town",
+            hint="Enter a city or town and press Enter",
+        )
         dialog.connect(
             "chosen",
             chosen or (lambda _, name, lat, lon: self._show_point(name, lat, lon, centre=True)),

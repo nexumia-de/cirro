@@ -9,7 +9,7 @@ import threading
 
 from gi.repository import GLib
 
-from cirro import geocode
+from cirro.nominatim import GEOCODER
 from cirro.places import coordinates
 
 log = logging.getLogger(__name__)
@@ -43,7 +43,7 @@ class Namer:
         while True:
             place, position = self._queue.get()
             try:
-                name = geocode.reverse(*position)
+                name = GEOCODER.reverse(*position)
             except (OSError, ValueError) as error:
                 log.info("no place name for %s: %s", position, error)
                 GLib.idle_add(self._failed, place, priority=GLib.PRIORITY_DEFAULT)

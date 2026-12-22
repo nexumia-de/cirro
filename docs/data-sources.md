@@ -477,7 +477,8 @@ instance on OpenStreetMap data. Used for the default names of places
 
 ## Answers *(live, 2026-10-26)*
 
-Recorded in `tests/data/nominatim/` with `format=jsonv2`,
+Recorded in phosh-toolkit's `tests/lib/data/nominatim/` (moved there with
+the geocoder, issue #139) with `format=jsonv2`,
 `addressdetails=1`, `accept-language=en`:
 
 - `/reverse?lat=…&lon=…&zoom=14` returns one object; `address` holds the
@@ -504,9 +505,9 @@ maximum of 1 request per second per application, a `User-Agent` or
 `Referer` that identifies the application, caching of results, no
 autocomplete (search as you type), no bulk or systematic queries, and
 the ODbL attribution. Cirro follows all of these: one request per
-second across all threads (`geocode.MIN_INTERVAL` with a lock),
+second across all threads (`phosh_toolkit.geocode.MIN_INTERVAL` with a lock),
 `Cirro/<version> (+repo URL)` (`USER_AGENT`), names cached in the place
-store and search results per session (`_search_cache`), search only on
+store and search results per session (`Geocoder`), search only on
 Enter, `geocode.ATTRIBUTION` in the search dialog and the ODbL credit
 with the copyright link in the About dialog.
 

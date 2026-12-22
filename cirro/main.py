@@ -314,5 +314,6 @@ def main(argv):
     # (docs/radar-architecture.md, measuring on the phone).
     logging.basicConfig(format="cirro: %(name)s: %(message)s")
     if os.environ.get("CIRRO_DEBUG"):
-        logging.getLogger("cirro").setLevel(logging.DEBUG)
+        for name in ("cirro", "phosh_toolkit.geocode", "phosh_toolkit.services"):
+            logging.getLogger(name).setLevel(logging.DEBUG)
     return Application().run(argv)

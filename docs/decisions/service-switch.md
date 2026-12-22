@@ -36,7 +36,8 @@ installed copy, (c) no change, against the policy text.
 - `data/services.json` on `main` holds the Nominatim base URL and an
   `off` flag:
   `{"nominatim": {"url": "https://nominatim.openstreetmap.org/", "off": false}}`.
-- `cirro/services.py` fetches it from
+- `phosh_toolkit.services.Switch`, set up in `cirro/nominatim.py`
+  (`cirro/services.py` until issue #139), fetches it from
   `https://raw.githubusercontent.com/nexumia-de/cirro/main/data/services.json`
   with Cirro's `User-Agent`, only right before a Nominatim request
   (place search or name lookup), at most once a day (by the age of the
