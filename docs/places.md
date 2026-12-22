@@ -150,7 +150,9 @@ Nominatim policy forbids search as you type. It shows up to 10 results
 (name and region). Results are cached for the session. While searching
 the toolkit's spinner is shown (`phosh_toolkit.widgets.spinner()`,
 `AdwSpinner` on libadwaita 1.6+); with no results, or offline, an `AdwStatusPage`
-says so. The same dialog is used two ways:
+says so. When the project pauses Nominatim through the
+[service switch](decisions/service-switch.md), it says "Place search is
+paused for now, try again later" instead of pointing at the connection. The same dialog is used two ways:
 
 - from the map's search button: show the result as a point (not saved);
 - from the list's "Add Place" menu ("Search…"): add the result as a place.

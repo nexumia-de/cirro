@@ -12,7 +12,7 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, GLib, GObject, Gtk  # noqa: E402
 from phosh_toolkit import widgets  # noqa: E402
 
-from cirro import geocode  # noqa: E402
+from cirro import geocode, services  # noqa: E402
 
 
 class SearchDialog(Adw.Dialog):
@@ -109,7 +109,12 @@ class SearchDialog(Adw.Dialog):
         if generation != self._generation:
             return GLib.SOURCE_REMOVE
         self._results.remove_all()
-        if error:
+        if isinstance(error, services.ServiceOff):
+            self._status.set_icon_name("system-search-symbolic")
+            self._status.set_title("Search Unavailable")
+            self._status.set_description("Place search is paused for now, try again later")
+            self._stack.set_visible_child_name("status")
+        elif error:
             self._status.set_icon_name("network-offline-symbolic")
             self._status.set_title("Search Unavailable")
             self._status.set_description("Check the internet connection and try again")

@@ -3,7 +3,7 @@
 import json
 from pathlib import Path
 
-from cirro import geocode
+from cirro import geocode, services
 
 DATA = Path(__file__).parent / "data" / "nominatim"
 
@@ -66,12 +66,14 @@ def test_search_is_cached(monkeypatch):
 
 
 def test_requests_are_spaced_one_second(monkeypatch):
+    monkeypatch.setenv(services.NOMINATIM_ENV, "https://geocoder.example.org")
     slept = []
     monkeypatch.setattr(geocode.time, "sleep", slept.append)
     monkeypatch.setattr(geocode.time, "monotonic", lambda: 100.0)
 
     class Response:
         def __init__(self, request, timeout):
+            assert request.full_url.startswith("https://geocoder.example.org/search?")
             assert request.get_header("User-agent").startswith("Cirro/")
 
         def __enter__(self):

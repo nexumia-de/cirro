@@ -1,7 +1,9 @@
 """Place names and place search from Nominatim (OpenStreetMap), within
 its usage policy: at most one request per second, a descriptive
 User-Agent, results cached, no search-as-you-type (docs/data-sources.md,
-section 9). No GTK, so it runs in worker threads and in tests."""
+section 9). The instance comes from the service switch (services.py), so
+the project can move it without a software update. No GTK, so it runs in
+worker threads and in tests."""
 
 import json
 import locale
@@ -12,9 +14,8 @@ import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 
-from cirro import USER_AGENT
+from cirro import USER_AGENT, services
 
-BASE_URL = "https://nominatim.openstreetmap.org/"
 # Reverse lookups at zoom 14 (suburb) still list the town or city in the
 # address, and reach villages that zoom 10 (city) skips.
 REVERSE_ZOOM = 14
@@ -41,10 +42,11 @@ def language():
 
 def _get(path, params, timeout=20):
     """GET a Nominatim endpoint as JSON, at most once per second across
-    all threads."""
+    all threads. Raises services.ServiceOff when Nominatim is switched
+    off."""
     global _last
     url = (
-        BASE_URL
+        services.nominatim()
         + path
         + "?"
         + urllib.parse.urlencode(
