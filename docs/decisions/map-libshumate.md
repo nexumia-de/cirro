@@ -28,7 +28,8 @@ subclass (see [radar architecture](../radar-architecture.md)).
 
 - Native touch handling and theming.
 - `org.gnome.Platform//51` does not ship libshumate (checked in M0).
-  The manifest builds libshumate 1.7.0 (meson, `--libdir=lib` so the
+  The manifest builds libshumate (from phosh-toolkit, version in
+  [dependencies](../dependencies.md); meson, `--libdir=lib` so the
   typelib lands on the default path) and its dependency protobuf-c
   1.5.2 (`--disable-protoc`); json-glib, sqlite and libsoup 3 come from
   the runtime.

@@ -11,7 +11,7 @@ jobs:
       contents: write
       pull-requests: write
       issues: write
-    uses: nexumia-de/phosh-toolkit/.github/workflows/update-check.yml@a74da6925d529501d48faa96d03c0a419f0b905f # v0.14.0
+    uses: nexumia-de/phosh-toolkit/.github/workflows/update-check.yml@d68d9b69c4c399f6a21e7f5db24e1441782af231 # v0.17.0
     with:
       manifest: de.nexumia.Cirro.yml
     secrets:

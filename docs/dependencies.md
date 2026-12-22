@@ -9,8 +9,8 @@ sources:
     resource: https://github.com/protobuf-c/protobuf-c/releases/download/v1.5.2/protobuf-c-1.5.2.tar.gz
     title: protobuf-c 1.5.2 tarball (LICENSE)
   - id: libshumate
-    resource: https://download.gnome.org/sources/libshumate/1.7/libshumate-1.7.0.tar.xz
-    title: libshumate 1.7.0 tarball (COPYING, meson.build)
+    resource: https://download.gnome.org/sources/libshumate/1.7/libshumate-1.7.1.tar.xz
+    title: libshumate 1.7.1 tarball (COPYING, meson.build)
   - id: numpy
     resource: https://pypi.org/project/numpy/2.5.4/
     title: numpy 2.5.4 source archive (pyproject.toml license, LICENSE.txt and the vendored licences it lists)
@@ -49,8 +49,8 @@ Flathub requires for bundled dependencies (phosh-toolkit
 | Module | Version | Licence | Bundled inside | Update check |
 |--------|---------|---------|----------------|--------------|
 | `protobuf-c` | 1.5.2 | BSD-2-Clause[^protobuf-c] | – (from `toolkit/flatpak/libshumate.yml`) | in phosh-toolkit |
-| `libshumate` | 1.7.0 | LGPL-2.1-or-later[^libshumate] | – (from `toolkit/flatpak/libshumate.yml`) | in phosh-toolkit |
-| `phosh-toolkit` | v0.14.0 (a74da69) | GPL-3.0-or-later | – (`lib/phosh_toolkit/*.py`; Cirro uses `location`, `feedback` and `http`) | git tags |
+| `libshumate` | 1.7.1 | LGPL-2.1-or-later[^libshumate] | – (from `toolkit/flatpak/libshumate.yml`) | in phosh-toolkit |
+| `phosh-toolkit` | v0.17.0 (d68d9b6) | GPL-3.0-or-later | – (`lib/phosh_toolkit/*.py`; Cirro uses `location`, `feedback` and `http`) | git tags |
 | `python3-build-tools` | meson-python 0.22.1, pyproject-metadata 0.12.1, pkgconfig 1.6.0 | MIT; MIT; MIT[^build-tools] | – (build only: pure-Python wheels, removed by `cleanup`, only the licence texts ship; Cython and packaging come from the GNOME SDK) | PyPI, one per wheel |
 | `python3-numpy` | 2.5.4 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0[^numpy] | – (built without BLAS/LAPACK) | PyPI sdist |
 | `hdf5` | 2.0.0 | BSD-3-Clause[^hdf5] | – (zlib from the runtime; no szip) | GitHub releases (JSON checker) |
@@ -62,11 +62,11 @@ Since issue #49, `libshumate` with `protobuf-c` comes from the toolkit's
 `flatpak/libshumate.yml` through the git submodule `toolkit/`, and the
 own location from `phosh_toolkit.location.Location` (200 m distance,
 set in `cirro/window.py`); `cirro/location.py` is gone. The submodule
-and the `phosh-toolkit` module pin the same tag, **v0.14.0** (commit
-a74da69, which includes issue #125: `tasks.run` hands results to the main loop at
-default priority, phosh-toolkit#100); move both together in one pull
-request. The reusable workflows in `.github/workflows/` are pinned on
-their own (`@<commit> # v0.14.0`). Their versions are
+and the `phosh-toolkit` module pin the same tag, **v0.17.0** (commit
+d68d9b6, which brings libshumate 1.7.1 with the fix for maps that stay
+without tiles until they are moved, issue #140); move both together in
+one pull request. The reusable workflows in `.github/workflows/` are pinned on
+their own (`@<commit> # v0.17.0`). Their versions are
 updated in phosh-toolkit, not here. Tests and source-tree runs find the
 package at `toolkit/lib` (`pyproject.toml`, `PYTHONPATH`).
 
@@ -93,7 +93,7 @@ per manifest version, so only manifest changes pay for it. The source
 archives do not depend on the runtime's Python version.
 
 [^protobuf-c]: protobuf-c 1.5.2 tarball (LICENSE)
-[^libshumate]: libshumate 1.7.0 tarball (COPYING, meson.build)
+[^libshumate]: libshumate 1.7.1 tarball (COPYING, meson.build)
 [^numpy]: numpy 2.5.4 source archive
 [^h5py]: h5py 3.16.0 source archive
 [^hdf5]: HDF5 2.0.0 source archive (LICENSE)
