@@ -62,6 +62,8 @@ class LayerManager(GObject.Object):
         self._legends = {}
         self._debounce = 0
         self._persist = persist
+        self.base_id: str
+        self.base_variant: int
         self.base_id, self.base_variant, overlays = (
             settings.load() if persist else (catalogue.RADAR, 0, {})
         )

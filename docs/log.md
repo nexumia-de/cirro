@@ -1,5 +1,8 @@
 # Directory Update Log
 
+## 2026-12-22
+* **Update**: [Development environment](dev-environment.md) code quality: review of PR #136 (ruff 0.17.7, mypy 2.5.0): mypy 2.5.0 no longer infers the types of `LayerManager.base_id` and `base_variant` from the untyped `settings.load()` (`var-annotated`); `cirro/layers/manager.py` annotates them as `str` and `int`. The ratchet passes with the unchanged baseline of 25.
+
 ## 2026-12-17
 * **Update**: [Places](places.md) (issues #130, #131, #132, design audit): Preferences → Default Place shows the selected place as its subtitle (`use_subtitle`), the hint moved into the Places group's description; the main menu, "Back to Map" and "Place Actions" buttons have an accessible label besides their tooltip, and `tests/test_accessible_labels.py` checks every icon-only button in `cirro/` for one; place search shows `phosh_toolkit.widgets.spinner()` instead of a `Gtk.Spinner`. Checked at 360×720 and 1000×700 with the demo data and the default place "Garmisch-Partenkirchen".
 * **Update**: the toolkit pin (manifest, submodule `toolkit/`, reusable workflows) is `v0.14.0` (`a74da69`; the workflows were still on `v0.10.0`). No call changed.
