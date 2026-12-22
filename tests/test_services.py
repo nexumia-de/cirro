@@ -3,6 +3,7 @@
 import io
 import json
 import os
+import urllib.error
 from pathlib import Path
 
 import pytest
@@ -91,12 +92,63 @@ def test_offline_keeps_a_stale_cached_copy(tmp_path, remote):
 
 @pytest.mark.parametrize(
     "body",
-    [b"not json", b"[]", b'{"nominatim": {"url": "http://plain.example/"}}', b" " * 20000],
+    [
+        b"not json",
+        b"[]",
+        b'{"nominatim": {"url": "http://plain.example/"}}',
+        b'{"nominatim": {"url": "https://"}}',
+        b'{"nominatim": {"off": "true"}}',
+        b'{"nominatim": []}',
+        b"[" * 8000 + b"]" * 8000,
+        b" " * 20000,
+    ],
 )
 def test_bad_file_keeps_the_built_in_endpoint(tmp_path, remote, body):
     remote(body=body)
     switch = services.Switch(tmp_path / "services.json")
     assert switch.endpoint("nominatim") == services.DEFAULTS["nominatim"]
+
+
+def test_bad_file_keeps_the_last_good_copy(tmp_path, remote):
+    path = tmp_path / "services.json"
+    path.write_bytes(switch_file())
+    os.utime(path, (0, 0))
+    remote(body=b'{"nominatim": {"url": "http://typo.example/"}}')
+    assert services.Switch(path).endpoint("nominatim").url == OTHER
+    assert path.read_bytes() == switch_file()
+
+
+def test_server_error_keeps_the_last_good_copy(tmp_path, remote):
+    path = tmp_path / "services.json"
+    path.write_bytes(switch_file())
+    os.utime(path, (0, 0))
+    remote(error=urllib.error.HTTPError(services.REMOTE_URL, 500, "error", {}, None))
+    assert services.Switch(path).endpoint("nominatim").url == OTHER
+
+
+def test_deleted_file_restores_the_built_in_endpoint(tmp_path, remote):
+    path = tmp_path / "services.json"
+    path.write_bytes(switch_file(off=True))
+    os.utime(path, (0, 0))
+    remote(error=urllib.error.HTTPError(services.REMOTE_URL, 404, "not found", {}, None))
+    assert services.Switch(path).endpoint("nominatim") == services.DEFAULTS["nominatim"]
+    assert json.loads(path.read_text()) == {}
+
+
+def test_off_needs_no_url(tmp_path, remote):
+    remote(body=b'{"nominatim": {"off": true}}')
+    endpoint = services.Switch(tmp_path / "services.json").endpoint("nominatim")
+    assert endpoint == services.Endpoint(services.DEFAULTS["nominatim"].url, True)
+
+
+def test_copy_from_the_future_is_fetched_again(tmp_path, remote):
+    path = tmp_path / "services.json"
+    path.write_bytes(switch_file())
+    future = services.time.time() + 365 * 24 * 3600
+    os.utime(path, (future, future))
+    fake = remote(body=b"{}")
+    assert services.Switch(path).endpoint("nominatim") == services.DEFAULTS["nominatim"]
+    assert fake.calls == 1
 
 
 def test_entry_removed_restores_the_built_in_endpoint(tmp_path, remote):

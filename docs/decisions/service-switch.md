@@ -42,9 +42,12 @@ installed copy, (c) no change, against the policy text.
   (place search or name lookup), at most once a day (by the age of the
   cached copy), after a failure at most once an hour. It keeps the last
   good copy in `$XDG_CACHE_HOME/cirro/services.json`.
-- Offline, or with a malformed file, the cached copy is used, else the
-  built-in URL. Only `https://` URLs and a boolean `off` are accepted; a
-  service missing from the file gets its built-in value back.
+- Offline, on a server error, or with a malformed file (not JSON, or an
+  entry without an `https://` URL or with a non-boolean `off`), the last
+  good copy is used, else the built-in URL, and Cirro tries again after
+  an hour. A service missing from the file, or the file itself deleted
+  (`404`), gets its built-in value back. `url` may be left out, so
+  `{"nominatim": {"off": true}}` pauses the built-in instance.
 - `off: true` stops every Nominatim request: the search says "Place
   search is paused for now, try again later"; name lookups wait and
   retry like offline.

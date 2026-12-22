@@ -9,6 +9,8 @@ import logging
 import os
 import threading
 import time
+import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass
 from pathlib import Path
@@ -45,19 +47,29 @@ def _base_url(url):
 
 
 def parse(data):
-    """The valid entries of a switch file, by service name; anything
-    malformed or unknown is left out, so the built-in value stays."""
-    found: dict[str, Endpoint] = {}
+    """The entries of a switch file, by service name. A service missing
+    from the file gets its built-in value; `url` may be left out (e.g.
+    only `"off": true`). Raises ValueError for anything malformed, so the
+    caller keeps its last good copy instead."""
     if not isinstance(data, dict):
-        return found
-    for name in DEFAULTS:
-        entry = data.get(name)
-        if not isinstance(entry, dict):
+        raise ValueError("switch file is not an object")
+    found: dict[str, Endpoint] = {}
+    for name, default in DEFAULTS.items():
+        if name not in data:
             continue
-        url, off = entry.get("url"), entry.get("off", False)
-        if isinstance(url, str) and url.startswith("https://") and isinstance(off, bool):
-            found[name] = Endpoint(_base_url(url), off)
+        entry = data[name]
+        if not isinstance(entry, dict):
+            raise ValueError(f"{name}: entry is not an object")
+        url, off = entry.get("url", default.url), entry.get("off", False)
+        if not isinstance(url, str) or not _is_https(url) or not isinstance(off, bool):
+            raise ValueError(f"{name}: needs an https url and a boolean off")
+        found[name] = Endpoint(_base_url(url), off)
     return found
+
+
+def _is_https(url):
+    parts = urllib.parse.urlsplit(url)
+    return parts.scheme == "https" and bool(parts.netloc)
 
 
 def cache_path():
@@ -88,7 +100,7 @@ class Switch:
     def _read(self, path):
         try:
             return parse(json.loads(path.read_text()))
-        except (OSError, ValueError):
+        except (OSError, ValueError, RecursionError):
             return {}
 
     def _is_due(self, path):
@@ -96,26 +108,32 @@ class Switch:
         if now < self._retry_at:
             return False
         try:
-            return now - path.stat().st_mtime >= MAX_AGE
+            age = now - path.stat().st_mtime
         except OSError:
             return True
+        # A copy from the future (the clock was wrong) is due as well.
+        return not 0 <= age < MAX_AGE
 
     def _fetch(self, path):
         request = urllib.request.Request(self._url, headers={"User-Agent": USER_AGENT})
         try:
-            with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
-                body = response.read(MAX_BYTES + 1)
+            try:
+                with urllib.request.urlopen(request, timeout=TIMEOUT) as response:
+                    body = response.read(MAX_BYTES + 1)
+            except urllib.error.HTTPError as error:
+                # The file was deleted: every service gets its built-in value.
+                if error.code != 404:
+                    raise
+                body = b"{}"
             if len(body) > MAX_BYTES:
                 raise ValueError("switch file too large")
-            data = json.loads(body)
-            if not isinstance(data, dict):
-                raise ValueError("switch file is not an object")
-        except (OSError, ValueError) as error:
+            endpoints = parse(json.loads(body))
+        except (OSError, ValueError, RecursionError) as error:
             # Keep the cached or built-in endpoints until the next try.
             log.info("service switch not loaded: %s", error)
             self._retry_at = time.time() + RETRY_AFTER
             return
-        self._endpoints = parse(data)
+        self._endpoints = endpoints
         try:
             path.parent.mkdir(parents=True, exist_ok=True)
             partial = path.with_suffix(".part")
