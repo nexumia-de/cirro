@@ -50,7 +50,7 @@ Flathub requires for bundled dependencies (phosh-toolkit
 |--------|---------|---------|----------------|--------------|
 | `protobuf-c` | 1.5.2 | BSD-2-Clause[^protobuf-c] | – (from `toolkit/flatpak/libshumate.yml`) | in phosh-toolkit |
 | `libshumate` | 1.7.1 | LGPL-2.1-or-later[^libshumate] | – (from `toolkit/flatpak/libshumate.yml`) | in phosh-toolkit |
-| `phosh-toolkit` | v0.17.0 (d68d9b6) | GPL-3.0-or-later | – (`lib/phosh_toolkit/*.py`; Cirro uses `location`, `feedback` and `http`) | git tags |
+| `phosh-toolkit` | v0.17.0 (d68d9b6) | GPL-3.0-or-later | – (`lib/phosh_toolkit/*.py`; Cirro uses `location`, `feedback`, `http`, `style` and `widgets`) | git tags |
 | `python3-build-tools` | meson-python 0.22.1, pyproject-metadata 0.12.1, pkgconfig 1.6.0 | MIT; MIT; MIT[^build-tools] | – (build only: pure-Python wheels, removed by `cleanup`, only the licence texts ship; Cython and packaging come from the GNOME SDK) | PyPI, one per wheel |
 | `python3-numpy` | 2.5.4 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0[^numpy] | – (built without BLAS/LAPACK) | PyPI sdist |
 | `hdf5` | 2.0.0 | BSD-3-Clause[^hdf5] | – (zlib from the runtime; no szip) | GitHub releases (JSON checker) |
@@ -89,7 +89,8 @@ source archive the build used.
 # Build time and the runtime's Python
 
 numpy, HDF5 and h5py compile in the Flatpak build; CI caches the result
-per manifest version, so only manifest changes pay for it. The source
+per resolved manifest (with the included module files, such as
+`toolkit/flatpak/libshumate.yml`), so only changes there pay for it. The source
 archives do not depend on the runtime's Python version.
 
 [^protobuf-c]: protobuf-c 1.5.2 tarball (LICENSE)
