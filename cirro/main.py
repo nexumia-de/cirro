@@ -8,7 +8,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 gi.require_version("Shumate", "1.0")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Shumate  # noqa: E402
-from phosh_toolkit import feedback, http, style  # noqa: E402
+from phosh_toolkit import feedback, http, release_notes, style, whats_new  # noqa: E402
 
 from cirro import (  # noqa: E402
     APP_ID,
@@ -20,7 +20,6 @@ from cirro import (  # noqa: E402
     USER_AGENT,
     VERSION_LABEL,
     decoding,
-    metainfo,
 )
 from cirro.data_saver import DataSaver, load_enabled, save_enabled  # noqa: E402
 from cirro.notify import background  # noqa: E402
@@ -30,6 +29,10 @@ from cirro.settings_file import load_bool, load_string, save_bool  # noqa: E402
 from cirro.timebar import load_speed, save_speed  # noqa: E402
 from cirro.warnings.source import WarningSource  # noqa: E402
 from cirro.window import Window  # noqa: E402
+
+# The release notes of a run from the source tree; the installed app
+# reads its installed metainfo.
+SOURCE_METAINFO = Path(__file__).resolve().parent.parent / "data" / "de.nexumia.Cirro.metainfo.xml"
 
 
 class Application(Adw.Application):
@@ -112,6 +115,9 @@ class Application(Adw.Application):
             version=VERSION_LABEL,
             client=http.Client(USER_AGENT),
         )
+        # app.whats-new: what the last updates brought; do_activate shows
+        # a toast after an update (docs/release-channels.md).
+        self.whats_new = whats_new.install(self, source=SOURCE_METAINFO)
         self.set_accels_for_action("app.quit", ["<Control>q"])
         self.set_accels_for_action("app.preferences", ["<Control>comma"])
         self.set_accels_for_action("app.step-time(1)", ["<Control>Right"])
@@ -196,6 +202,8 @@ class Application(Adw.Application):
                 # libadwaita's striped header bar for development builds.
                 window.add_css_class("devel")
         window.present()
+        # Not on a login start, which returns above: nobody would see it.
+        self.whats_new.announce(window.add_toast)
 
     def _window_call(self, function):
         if self.props.active_window:
@@ -245,10 +253,7 @@ class Application(Adw.Application):
             "with the Deutscher Wetterdienst.",
         )
         # "What's New" from the metainfo, the same text GNOME Software shows.
-        notes = metainfo.release_notes(metainfo.find(APP_ID))
-        if notes:
-            dialog.set_release_notes_version(notes[0])
-            dialog.set_release_notes(notes[1])
+        release_notes.add_to(dialog, APP_ID, SOURCE_METAINFO)
         dialog.add_link("Support Development", SUPPORT_URL)
         dialog.add_legal_section(
             "Weather Data",

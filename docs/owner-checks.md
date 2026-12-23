@@ -76,3 +76,10 @@ Checked in the dev container with a stand-in for the portal
 
 - [ ] On the phone with location off in the system settings, tap Show My Location: a toast says "Location unavailable", "Turn on location in the system settings" and offers "Search".
 - [ ] With location on, after a restart of the phone, tap it again: the button shows a spinner until the map moves to your position.
+
+# #169 What's New after an update (on device)
+
+Checked from the source tree with an older version in `whats-new.json`
+([release channels](release-channels.md)).
+
+- [ ] On the phone, after the next update with a new feature that follows the one adding What's New: the first start shows "Updated to …" once, its button opens the notes, and the start after that shows none.
