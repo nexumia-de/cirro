@@ -9,6 +9,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 from gi.repository import GObject, Gtk  # noqa: E402
+from phosh_toolkit.widgets import weakly  # noqa: E402
 
 from cirro.layers.legend import heading  # noqa: E402
 
@@ -81,5 +82,8 @@ class OverlayNotes(Gtk.ScrolledWindow):
             valign=Gtk.Align.CENTER,
         )
         button.update_property([Gtk.AccessibleProperty.LABEL], [f"Remove {title} from Map"])
-        button.connect("clicked", lambda *_: self.emit("remove", layer_id))
+        button.connect("clicked", weakly(self._on_remove), layer_id)
         return button
+
+    def _on_remove(self, _button, layer_id):
+        self.emit("remove", layer_id)

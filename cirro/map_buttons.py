@@ -43,7 +43,10 @@ class MapButtons(Gtk.Box):
         self.search.set_action_name("win.search")
         self.locate = self._button(LOCATE_ICON, LOCATE_LABEL)
         self._searching = False
-        self.locate.connect("clicked", lambda *_: self.emit("locate"))
+        self.locate.connect("clicked", widgets.weakly(self._on_locate))
+
+    def _on_locate(self, _button):
+        self.emit("locate")
 
     def _button(self, icon, label):
         button = Gtk.Button(icon_name=icon, css_classes=["osd", "cirro-touch"])

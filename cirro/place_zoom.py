@@ -2,6 +2,8 @@
 
 import math
 
+from phosh_toolkit.widgets import weakly
+
 # The region from which rain can arrive within the 2-hour forecast:
 # about 200 km across on a 360 px wide phone screen.
 LOCATION_ZOOM = 7.5
@@ -19,7 +21,7 @@ class PlaceZoom:
         # Where the map was left by this class; any other zoom is the user's.
         self._left_at = overview
         self._moving = False
-        self._map.connect("animation-completed", self._on_completed)
+        self._map.connect("animation-completed", weakly(self._on_completed))
 
     def go_to(self, latitude, longitude):
         current = self._viewport.get_zoom_level()

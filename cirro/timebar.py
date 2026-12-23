@@ -17,6 +17,7 @@ import gi
 gi.require_version("Graphene", "1.0")
 gi.require_version("Gsk", "4.0")
 from gi.repository import Gdk, GLib, GObject, Graphene, Gsk, Gtk, Pango  # noqa: E402
+from phosh_toolkit.widgets import weakly  # noqa: E402
 
 from cirro.back_to_now import now_index, snap  # noqa: E402
 from cirro.time_axis import Axis, between, track  # noqa: E402
@@ -230,7 +231,7 @@ class TimeBar(Gtk.Box):
             valign=Gtk.Align.CENTER,
             css_classes=["circular", "flat", "cirro-touch"],
         )
-        self._play.connect("clicked", lambda *_: self.set_playing(not self.playing))
+        self._play.connect("clicked", weakly(self._on_play))
         self._set_play_button(False)
         self.append(self._play)
 
@@ -256,7 +257,7 @@ class TimeBar(Gtk.Box):
             visible=False,
         )
         self._to_now.update_property([Gtk.AccessibleProperty.LABEL], ["Back to Now"])
-        self._to_now.connect("clicked", lambda *_: self.show_now())
+        self._to_now.connect("clicked", weakly(self._on_to_now))
         labels.append(self._to_now)
         column.append(labels)
 
@@ -272,13 +273,19 @@ class TimeBar(Gtk.Box):
             restrict_to_fill_level=False,
         )
         self._scale.update_property([Gtk.AccessibleProperty.LABEL], ["Time"])
-        self._changed = self._adjustment.connect("value-changed", self._on_value_changed)
+        self._changed = self._adjustment.connect("value-changed", weakly(self._on_value_changed))
         release = Gtk.EventControllerLegacy(propagation_phase=Gtk.PropagationPhase.CAPTURE)
-        release.connect("event", self._on_scale_event)
+        release.connect("event", weakly(self._on_scale_event))
         self._scale.add_controller(release)
         column.append(self._scale)
         self.append(column)
         self.set_empty()
+
+    def _on_play(self, _button):
+        self.set_playing(not self.playing)
+
+    def _on_to_now(self, _button):
+        self.show_now()
 
     @property
     def index(self):

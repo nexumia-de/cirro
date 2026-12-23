@@ -1,3 +1,4 @@
+import gc
 import logging
 import os
 from pathlib import Path
@@ -326,4 +327,8 @@ def main(argv):
     # Also covers a quit while h5py is still being imported, before
     # cirro/radar.py has registered its exit handler.
     decoding.stop()
+    # The window that was closed last is empty, but its Python objects still
+    # refer to each other. Freed while Python shuts down, they make PyGObject
+    # print "Error in sys.excepthook" (docs/radar-architecture.md).
+    gc.collect()
     return status

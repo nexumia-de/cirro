@@ -39,6 +39,7 @@ class FrameRenderer:
         self._wanted = set()
         self._reprojections = {}  # Grid → Reprojection
         self._cond = threading.Condition()
+        self._stopped = False
         threading.Thread(target=self._worker, daemon=True).start()
 
     def get(self, entry):
@@ -58,11 +59,27 @@ class FrameRenderer:
             self._queue = [e for e in entries if e.name not in self._cache]
             self._cond.notify()
 
+    def stop(self):
+        """Render nothing more and end the worker thread, which would keep
+        the textures and the owner of `on_ready` for good."""
+        with self._cond:
+            self._stopped = True
+            self._on_ready = None
+            self._queue = []
+            self._cond.notify()
+
+    def _ready(self, name):
+        if not self._stopped:
+            self._on_ready(name)
+        return GLib.SOURCE_REMOVE
+
     def _worker(self):
         while True:
             with self._cond:
-                while not self._queue:
+                while not self._queue and not self._stopped:
                     self._cond.wait()
+                if self._stopped:
+                    return
                 entry = self._queue.pop(0)
             try:
                 rendered = self._render(entry)
@@ -72,7 +89,7 @@ class FrameRenderer:
             with self._cond:
                 self._cache[entry.name] = rendered
                 self._evict()
-            GLib.idle_add(self._on_ready, entry.name, priority=GLib.PRIORITY_DEFAULT)
+            GLib.idle_add(self._ready, entry.name, priority=GLib.PRIORITY_DEFAULT)
 
     def _evict(self):
         while len(self._cache) > self._capacity:

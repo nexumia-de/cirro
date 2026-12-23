@@ -9,6 +9,7 @@ import gi
 
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gdk, GObject, Gtk, Pango  # noqa: E402
+from phosh_toolkit.widgets import weakly  # noqa: E402
 
 from cirro.layers.legend_data import thin  # noqa: E402
 
@@ -103,8 +104,11 @@ class LayerLegend(Gtk.Box):
             css_classes=["cirro-compact"],
             valign=Gtk.Align.CENTER,
         )
-        button.connect("clicked", lambda *_: self.emit("rain-radar"))
+        button.connect("clicked", weakly(self._on_to_radar))
         return button
+
+    def _on_to_radar(self, _button):
+        self.emit("rain-radar")
 
     def _scale(self, legend):
         """Swatches in equal columns; each label spans the columns up to
