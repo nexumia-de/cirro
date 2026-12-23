@@ -12,6 +12,7 @@ import threading
 import time
 import urllib.error
 import urllib.request
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -25,7 +26,7 @@ gi.require_version("Xdp", "1.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 from phosh_toolkit import closing  # noqa: E402
 
-from cirro import collecting  # noqa: E402
+from cirro import collecting, nowcast  # noqa: E402
 from cirro import window as window_module  # noqa: E402
 from cirro.nominatim import GEOCODER  # noqa: E402
 from cirro.places import PlaceStore  # noqa: E402
@@ -261,6 +262,42 @@ def test_closing_leaves_no_threads(open_window):
     del window
     collect(lambda: threading.active_count() <= before)
     assert threading.active_count() <= before
+
+
+def test_closing_stops_the_workers_that_sample_the_radar(open_window, monkeypatch):
+    """The nowcast's and the places list's used to hold the window while they
+    sampled every frame, on a busy computer for longer than 5 s (issue
+    #177). Here each waits in its first frame until the window is freed."""
+    monkeypatch.setenv("CIRRO_DEMO_DATA", str(RECORDED))
+    freed = threading.Event()
+    sampled = Counter()
+
+    def slowly(function, rates):
+        def sample(_data, *_points):
+            sampled[threading.current_thread()] += 1
+            freed.wait(10)
+            return rates
+
+        return lambda *args, **kwargs: function(*args, **kwargs, sample=sample)
+
+    monkeypatch.setattr(nowcast, "series", slowly(nowcast.series, 0.0))
+    monkeypatch.setattr(nowcast, "series_many", slowly(nowcast.series_many, [0.0]))
+    alive = {}
+
+    def close_while_sampling(window):
+        run_until(lambda: {thread.name for thread in sampled} == {"nowcast", "places-rain"})
+        assert len(window._entries) > 1
+        watch(window, alive)
+        window.close()
+        run_until(lambda: not hasattr(window, "layers"))
+
+    close_while_sampling(open_window())
+    collect(lambda: not alive)
+    held = bool(alive)
+    freed.set()
+    run_until(lambda: not any(thread.is_alive() for thread in sampled))
+    assert set(sampled.values()) == {1}
+    assert not held
 
 
 def test_late_answers_find_no_widgets(open_window, app, capfd):

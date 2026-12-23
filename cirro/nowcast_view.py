@@ -1,16 +1,16 @@
 """Point nowcast below the map: a sentence and, with any rain, a 2-hour
 bar chart of the rain rate at the selected place (docs/nowcast.md)."""
 
-import threading
 from datetime import timedelta
 
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gdk, GLib, Graphene, Gtk  # noqa: E402
+from gi.repository import Gdk, Graphene, Gtk  # noqa: E402
 
 from cirro import colors, nowcast  # noqa: E402
 from cirro.radar_status import NO_DATA  # noqa: E402
+from cirro.sampling import Sampling  # noqa: E402
 from cirro.time_axis import Axis  # noqa: E402
 from cirro.timebar import clock  # noqa: E402
 
@@ -229,7 +229,7 @@ class NowcastView(Gtk.Box):
         self._analysis_time = None
         self._point = None
         self._cache = {}
-        self._generation = 0
+        self._sampling = Sampling("nowcast", self._show)
         self._failed = False
         self.set_place(None)
 
@@ -270,38 +270,32 @@ class NowcastView(Gtk.Box):
             return
         self._point = point
         if not point:
-            self._generation += 1
+            self._sampling.stop()
             self._chart_box.set_visible(False)
             return
         self._say_no_data()
         self._start()
 
+    def stop(self):
+        """The window is closed for good: sample nothing more."""
+        self._sampling.stop()
+
     def _start(self):
-        self._generation += 1
+        self._sampling.stop()
         if not self._entries or self._point is None:
             return
-        generation = self._generation
         entries, analysis_time = self._entries, self._analysis_time
         latitude, longitude = self._point
         cache = self._cache
 
-        def work():
-            values = nowcast.series(
-                entries,
-                analysis_time,
-                latitude,
-                longitude,
-                cache,
-                cancelled=lambda: generation != self._generation,
+        def work(cancelled):
+            return nowcast.series(
+                entries, analysis_time, latitude, longitude, cache, cancelled=cancelled
             )
-            if values is not None:
-                GLib.idle_add(self._show, generation, values, priority=GLib.PRIORITY_DEFAULT)
 
-        threading.Thread(target=work, name="nowcast", daemon=True).start()
+        self._sampling.start(work)
 
-    def _show(self, generation, values):
-        if generation != self._generation:
-            return GLib.SOURCE_REMOVE
+    def _show(self, values):
         text = nowcast.summary(values) or "No radar data for this place"
         self._sentence.set_label(text)
         self.chart.set_values(values)
@@ -309,4 +303,3 @@ class NowcastView(Gtk.Box):
         # Only here and without a place, so the map keeps its size while
         # the time bar plays or is dragged.
         self._chart_box.set_visible(nowcast.any_rain(values))
-        return GLib.SOURCE_REMOVE

@@ -10,7 +10,7 @@ import gc
 
 from gi.repository import GLib
 
-# A worker (radar, nowcast) may hold the window until its request ends:
+# A worker may hold the window until its request ends:
 # look again after so many seconds, so many times.
 AGAIN_SECONDS = 5
 TRIES = 12
