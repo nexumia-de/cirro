@@ -10,6 +10,7 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Gdk, GLib, Graphene, Gtk  # noqa: E402
 
 from cirro import colors, nowcast  # noqa: E402
+from cirro.radar_status import NO_DATA  # noqa: E402
 from cirro.time_axis import Axis  # noqa: E402
 from cirro.timebar import clock  # noqa: E402
 
@@ -229,6 +230,7 @@ class NowcastView(Gtk.Box):
         self._point = None
         self._cache = {}
         self._generation = 0
+        self._failed = False
         self.set_place(None)
 
     def set_frames(self, entries, analysis_time):
@@ -236,7 +238,22 @@ class NowcastView(Gtk.Box):
         self._analysis_time = analysis_time
         names = {e.name for e in self._entries}
         self._cache = {k: v for k, v in list(self._cache.items()) if k[0] in names}
+        self._say_no_data()
         self._start()
+
+    def set_failed(self, failed):
+        """Whether loading failed and there is nothing to show, as the
+        banner and the time bar say it (issue #151)."""
+        self._failed = failed
+        self._say_no_data()
+
+    def _say_no_data(self):
+        """Without frames there is nothing to sample: say so instead of
+        leaving a hint or another radar's sentence standing."""
+        if self._entries or self._point is None:
+            return
+        self._sentence.set_label(NO_DATA if self._failed else NO_DATA_YET)
+        self._chart_box.set_visible(False)
 
     def set_place(self, position, label="", unsaved=False, hint=None):
         """Sample at (latitude, longitude), or show a hint without one:
@@ -256,9 +273,7 @@ class NowcastView(Gtk.Box):
             self._generation += 1
             self._chart_box.set_visible(False)
             return
-        if not self._entries:
-            # Nothing to sample yet: don't leave the hint standing.
-            self._sentence.set_label(NO_DATA_YET)
+        self._say_no_data()
         self._start()
 
     def _start(self):

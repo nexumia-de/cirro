@@ -1,0 +1,68 @@
+"""The real window for tests, without network, portal and radar frames.
+The imports are in the fixtures: test files without GTK run without it."""
+
+import json
+
+import pytest
+
+
+@pytest.fixture(scope="session")
+def application():
+    """(application, its style sheets); D-Bus takes only one per process."""
+    from gi.repository import Gio, Gtk
+
+    from cirro import main
+
+    sheets = []
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(
+            Gtk.StyleContext, "add_provider_for_display", lambda *sheet: sheets.append(sheet)
+        )
+        app = main.Application()
+        app.set_flags(Gio.ApplicationFlags.NON_UNIQUE)
+        app.register()
+    assert sheets
+    return app, sheets
+
+
+@pytest.fixture(scope="module")
+def app(application):
+    """The application with its style sheet, which is taken off the
+    display again: it changes the sizes that other test files measure."""
+    from gi.repository import Gtk
+
+    app, sheets = application
+    for sheet in sheets:
+        Gtk.StyleContext.add_provider_for_display(*sheet)
+    yield app
+    for display, provider, _ in sheets:
+        Gtk.StyleContext.remove_provider_for_display(display, provider)
+
+
+@pytest.fixture
+def make(app, monkeypatch, tmp_path):
+    """make(own=…, places=[…]) → (window, toasts)."""
+    # Recorded mode without a recording: no network and no radar frames.
+    monkeypatch.setenv("CIRRO_DEMO_DATA", str(tmp_path / "no-radar"))
+    from cirro import window
+    from tests.fake_location import FakeLocation
+
+    monkeypatch.setattr(window, "Location", FakeLocation)
+    windows = []
+
+    def build(own=None, places=(), default="own"):
+        path = tmp_path / "places.json"
+        path.write_text(
+            json.dumps({"version": 1, "default": default, "own": own or {}, "places": list(places)})
+        )
+        monkeypatch.setenv("CIRRO_DEMO_PLACES", str(path))
+        app._shared()
+        built = window.Window(app)
+        windows.append(built)
+        toasts = []
+        monkeypatch.setattr(built._page_toasts, "add_toast", toasts.append)
+        return built, toasts
+
+    yield build
+    for built in windows:
+        built.destroy()

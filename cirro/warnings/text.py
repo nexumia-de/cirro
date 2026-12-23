@@ -22,6 +22,11 @@ def period(warning, now):
     return f"From {_clock(start, now)} until {_clock(warning.expires, now)}"
 
 
+def title(warning):
+    """The event, "Frost", not the headline "Official WARNING of FROST"."""
+    return warning.event.capitalize() or "Warning"
+
+
 def level(warning):
     """Severity in words, never only as a colour: "Level 1 of 4 · Minor"."""
     if not warning.level:

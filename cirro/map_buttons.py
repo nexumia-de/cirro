@@ -17,6 +17,8 @@ from cirro.locating import FINDING  # noqa: E402
 # Clear of the attribution at the lower edge of the map, which wraps to
 # three lines at 360 px.
 ATTRIBUTION_HEIGHT = 52
+# Height and width of a button (`.cirro-touch` in style.css).
+TOUCH_SIZE = 44
 LOCATE_ICON = "find-location-symbolic"
 LOCATE_LABEL = "Show My Location"
 # The spinner takes the place of the button's icon.
@@ -25,7 +27,8 @@ ICON_SIZE = 16
 
 class MapButtons(Gtk.Box):
     """A column of buttons for the map's overlay, at its lower end above
-    the attribution. Search activates `win.search`.
+    the attribution; a row on a low map (cirro/map_area.py). Search
+    activates `win.search`.
 
     Rounded squares like the map's zoom buttons, not `circular`: the
     pins are round, and the own location's pin has the same icon as

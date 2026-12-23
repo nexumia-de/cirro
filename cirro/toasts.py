@@ -8,7 +8,39 @@ hidden page, such as the Undo after deleting a place, is never seen.
 import gi
 
 gi.require_version("Adw", "1")
-from gi.repository import Adw  # noqa: E402
+gi.require_version("Gtk", "4.0")
+from gi.repository import Adw, GLib, Gtk, Pango  # noqa: E402
+
+# Width of a toast's text at 360 px: next to its close button, and next
+# to an action button as well.
+CHARS, CHARS_WITH_BUTTON = 26, 15
+# More lines than any of the texts needs, up to Large Text.
+LINES = 6
+
+
+def set_text(toast: Adw.Toast, text: str, detail: str = "", chars: int = CHARS):
+    """`text` and below it, smaller, `detail`, both wrapped. A toast's own
+    title is one line, cut off at 360 px (issues #147, #151)."""
+    markup = GLib.markup_escape_text(text)
+    if detail:
+        markup += f"\n<small>{GLib.markup_escape_text(detail)}</small>"
+    # A label asks for the width of its whole text unless that is limited.
+    # Without `ellipsize` a wrapping label also insists on the width its
+    # line count needs, and with a wide font or Large Text the button is
+    # cut off instead; the text itself still wraps.
+    toast.set_custom_title(
+        Gtk.Label(
+            label=markup,
+            use_markup=True,
+            xalign=0,
+            max_width_chars=chars,
+            wrap=True,
+            wrap_mode=Pango.WrapMode.WORD_CHAR,
+            ellipsize=Pango.EllipsizeMode.END,
+            lines=LINES,
+            css_classes=["heading"],
+        )
+    )
 
 
 class PageToasts:

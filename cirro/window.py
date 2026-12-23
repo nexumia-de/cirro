@@ -18,6 +18,7 @@ from cirro.forward_swipe import ForwardSwipe  # noqa: E402
 from cirro.frames import FrameStore  # noqa: E402
 from cirro.layers.control import LayerControl  # noqa: E402
 from cirro.legend import Legend  # noqa: E402
+from cirro.map_area import MapArea  # noqa: E402
 from cirro.map_buttons import MapButtons  # noqa: E402
 from cirro.map_press import MapPress  # noqa: E402
 from cirro.namer import Namer  # noqa: E402
@@ -34,7 +35,7 @@ from cirro.renderer import CAPACITY, FrameRenderer  # noqa: E402
 from cirro.side_panel import LANDSCAPE_MAX_HEIGHT, SidePanel  # noqa: E402
 from cirro.source_switch import ATTRIBUTION, SourceSwitch  # noqa: E402
 from cirro.timebar import TimeBar, clock  # noqa: E402
-from cirro.toasts import PageToasts  # noqa: E402
+from cirro.toasts import CHARS_WITH_BUTTON, PageToasts, set_text  # noqa: E402
 from cirro.warnings import cap  # noqa: E402
 from cirro.warnings.text import now as local_now  # noqa: E402
 from cirro.warnings.view import WarningsButton  # noqa: E402
@@ -56,6 +57,9 @@ SCALE_MIN_WIDTH = 860
 # Below this height the nowcast chart leaves too little map; the
 # sentence stays.
 CHART_MIN_HEIGHT = 560
+# Below this height a bar under the map has no room for the legend and
+# the sun and wind: the map would be too low for its buttons.
+LEGEND_MIN_HEIGHT = 480
 PICK_HINT = "Pan the map to the new place"
 
 
@@ -166,22 +170,24 @@ class Window(Adw.ApplicationWindow):
             visible=False,
         )
         self._crosshair.update_property([Gtk.AccessibleProperty.LABEL], ["New place"])
-        overlay = Gtk.Overlay(child=self.map)
-        overlay.add_overlay(self._crosshair)
         # Locate and Search within thumb reach (issue #89).
         self._map_buttons = MapButtons()
         self._map_buttons.connect("locate", self._on_locate)
-        overlay.add_overlay(self._map_buttons)
+        # The zoom buttons need room above them on the map.
+        map_area = MapArea(self.map, self._crosshair, self._map_buttons)
 
         self.timebar = TimeBar(ready=self._is_rendered)
         self.timebar.connect("selected", self._on_selected)
         self.timebar.connect("blend", self._on_blend)
         bottom = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         bottom.append(self.timebar)
+        # The legends, apart from the bar: a short window hides them all.
+        legends = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
         radar_legend = Legend()
-        bottom.append(radar_legend)
+        legends.append(radar_legend)
+        bottom.append(legends)
 
-        self._toasts = Adw.ToastOverlay(child=overlay)
+        self._toasts = Adw.ToastOverlay(child=map_area)
         # DWD map layers besides the radar (docs/map-layers.md).
         self.layers = LayerControl(
             self,
@@ -190,7 +196,7 @@ class Window(Adw.ApplicationWindow):
             self.pins,
             self.timebar,
             radar_legend,
-            bottom,
+            legends,
             self._toasts,
             lambda: (
                 self._entries,
@@ -333,17 +339,22 @@ class Window(Adw.ApplicationWindow):
             f"max-width: {SIDEBAR_MIN_WIDTH}sp and max-height: {CHART_MIN_HEIGHT}sp", *phone_short
         )
         # Phone in landscape (issue #107): the list is a page of its own
-        # and the nowcast sits next to the map. Narrow and short, e.g.
-        # 360×360, keeps the bar under the map.
+        # and the nowcast sits next to the map.
         breakpoint(
             f"max-height: {LANDSCAPE_MAX_HEIGHT}sp",
             *phone_short,
             on_apply=self._side.to_side,
             on_unapply=self._side.to_bar,
         )
+        # Narrow and short, e.g. 360×400: the bar stays under the map (the
+        # last matching breakpoint wins), without the legend and the sun
+        # and wind, or the time bar would lie below the window's edge
+        # (issue #151).
         breakpoint(
-            f"max-width: {SIDEBAR_MIN_WIDTH}sp and max-height: {LANDSCAPE_MAX_HEIGHT}sp",
+            f"max-width: {SIDEBAR_MIN_WIDTH}sp and max-height: {LEGEND_MIN_HEIGHT}sp",
             *phone_short,
+            (legends, "visible", False),
+            (self.details, "fits", False),
         )
 
         # Start with the default place (issue #40); recorded screenshots
@@ -403,13 +414,14 @@ class Window(Adw.ApplicationWindow):
         self._entries = source.store.timeline()
         t0 = source.store.analysis_time
         self._update_subtitle()
-        self._failed = self._failed and t0 is None
         if self.layers.radar:
             self.timebar.set_frames(self._entries, t0)
         self.nowcast.set_frames(self._entries, t0)
         self.places_rain.set_frames(self._entries, t0)
         self.details.refresh()
-        self._update_banner()
+        # Without data here the radar was switched to a source that has
+        # none yet: that failed before, or its first request runs.
+        self._set_failed(t0 is None and not self.source.loading)
 
     def _update_subtitle(self, *_):
         """ "Updated …" is about the layer the map shows (issue #92)."""
@@ -482,6 +494,7 @@ class Window(Adw.ApplicationWindow):
         self._failed = failed and self.source.store.analysis_time is None
         if self.layers.radar and self.source.store.analysis_time is None:
             self.timebar.set_empty(radar_status.NO_DATA if self._failed else None)
+        self.nowcast.set_failed(self._failed)
         self._update_banner()
 
     def show_toast(self, title):
@@ -739,7 +752,8 @@ class Window(Adw.ApplicationWindow):
             return
         title = place.title
         position = self.places.remove(place)
-        toast = Adw.Toast(title=f"“{title}” deleted", button_label="_Undo", use_markup=False)
+        toast = Adw.Toast(button_label="_Undo")
+        set_text(toast, f"“{title}” deleted", chars=CHARS_WITH_BUTTON)
         toast.connect("button-clicked", lambda *_: self.places.restore(place, position))
         self._page_toasts.add_toast(toast)
 

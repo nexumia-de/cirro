@@ -10,7 +10,7 @@ from datetime import UTC, datetime, timedelta
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import GLib, Gtk, Pango  # noqa: E402
+from gi.repository import GLib, GObject, Gtk, Pango  # noqa: E402
 
 from cirro import sun, wind  # noqa: E402
 from cirro.layers import wfs, wms  # noqa: E402
@@ -70,6 +70,9 @@ def latest_wind():
 
 
 class PlaceDetails(Gtk.MenuButton):
+    # False hides the line on a short window, whatever the place.
+    fits = GObject.Property(type=bool, default=True)
+
     def __init__(self, live=True):
         """`live`: fetch the wind (not with recorded demo data)."""
         self._line = Gtk.Label(
@@ -100,6 +103,7 @@ class PlaceDetails(Gtk.MenuButton):
         self._wind = None  # (stations, measured, fetched at)
         self._loading = False
         self._tried = None  # start of the last fetch
+        self.connect("notify::fits", lambda *_: self._update())
 
     def set_place(self, position):
         self._position = position
@@ -145,7 +149,7 @@ class PlaceDetails(Gtk.MenuButton):
         return GLib.SOURCE_REMOVE
 
     def _update(self):
-        if not self._position:
+        if not self._position or not self.fits:
             self.set_visible(False)
             return
         latitude, longitude = self._position
