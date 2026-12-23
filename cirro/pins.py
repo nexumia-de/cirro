@@ -31,6 +31,16 @@ def status(place):
     return "My location" if place.own else None
 
 
+class PinMarker(Shumate.Marker):
+    """Takes taps only where its pin is, not in the empty half below it
+    (`raise_pin`): that half can lie over the pin of a neighbour."""
+
+    __gtype_name__ = "CirroPinMarker"
+
+    def do_contains(self, x, y):
+        return False
+
+
 class PinLayer(Shumate.MarkerLayer):
     """`activated(place id)` when a pin is tapped or activated with the
     keyboard."""
@@ -80,11 +90,12 @@ class PinLayer(Shumate.MarkerLayer):
 
     def _rebuild(self):
         self.remove_all()
-        self.add_marker(self._point)
-        for i in range(self._store.model.get_n_items()):
-            place = self._store.model.get_item(i)
+        # The last one is on top: the selected pin is not covered by the
+        # pins of neighbouring places.
+        for place in sorted(self._store.model, key=lambda place: place.id == self._selected):
             if place.has_position:
                 self.add_marker(self._marker(place))
+        self.add_marker(self._point)
 
     def _marker(self, place):
         selected = place.id == self._selected
@@ -105,6 +116,6 @@ class PinLayer(Shumate.MarkerLayer):
         button.update_property([Gtk.AccessibleProperty.LABEL], [label])
         place_id = place.id
         button.connect("clicked", lambda *_: self.emit("activated", place_id))
-        marker = Shumate.Marker(child=raise_pin(button))
+        marker = PinMarker(child=raise_pin(button))
         marker.set_location(place.latitude, place.longitude)
         return marker
