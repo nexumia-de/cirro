@@ -255,6 +255,7 @@ class Window(Adw.ApplicationWindow):
         self.layers.manager.connect("changed", lambda *_: self._set_failed(self._failed))
         self.layers.manager.connect("changed", self._update_subtitle)
         self.source.connect("notify::stale", self._update_banner)
+        self.source.connect("notify::stale", lambda *_: self.places_rain.expire())
         # Reload is in the main menu: the header has no room for it on
         # the phone next to the places' buttons.
         self.source.bind_property(
@@ -395,7 +396,9 @@ class Window(Adw.ApplicationWindow):
         if self.layers.radar:
             self.timebar.set_frames(self._entries, t0)
         self.nowcast.set_frames(self._entries, t0)
-        self.places_rain.set_frames(self._entries, t0)
+        # The places are sampled by the radar that covers them (issue #146).
+        provider_name = source.provider if isinstance(source, SourceSwitch) else "dwd"
+        self.places_rain.set_frames(self._entries, t0, provider_name)
         self._update_banner()
 
     def _update_subtitle(self, *_):
