@@ -383,6 +383,7 @@ class Window(Adw.ApplicationWindow):
         self.warnings.hold("window", active)
         # A forecast chosen a while ago would be read as the current rain.
         if self._away.update(active):
+            self.layers.catch_up()
             self.timebar.show_now()
         if not active:
             self.timebar.set_playing(False)

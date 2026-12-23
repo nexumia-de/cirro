@@ -227,7 +227,10 @@ rules in `cirro/back_to_now.py`:
   Ctrl+Right reach every step. During playback nothing snaps.
 - A window seen again after more than 5 min out of sight selects "Now"
   (`Away`, on the boot-time clock, which runs on while the phone
-  sleeps).
+  sleeps). `RadarSource` times its polls by the same clock, so a poll
+  that came due during the sleep runs at once and "Now" is not an hour
+  old. For a map layer "Now" is worked out again from the clock, and
+  its steps are read again 5 s later (`LayerControl.catch_up()`).
 
 Choosing another place keeps the time, so that places can be compared
 at the same forecast. Layers without a "Now" step (daily and climate

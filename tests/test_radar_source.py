@@ -97,3 +97,21 @@ def test_stale_and_failure(fake_dwd, tmp_path, monkeypatch):
     run_until_idle(rs)
     # A failed manual refresh is shown; the old frames stay.
     assert failures == [True] and len(rs.store.timeline()) == 36
+
+
+def test_sleep_counts_towards_the_next_poll(tmp_path, monkeypatch):
+    """The monotonic clock stands still while the phone sleeps: a poll
+    that came due in the meantime runs at once on resume (issue #149)."""
+    clock = [1000.0]
+    delays = []
+    monkeypatch.setattr(radar_source, "boot_seconds", lambda: clock[0])
+    monkeypatch.setattr(
+        radar_source.GLib, "timeout_add_seconds", lambda delay, callback: delays.append(delay) or 0
+    )
+    rs = radar_source.RadarSource(frames.FrameStore(tmp_path))
+    rs.set_active(True)
+    rs._schedule_at(clock[0] + 300)
+    rs.set_active(False)
+    clock[0] += 3600
+    rs.set_active(True)
+    assert delays == [300, 1]

@@ -13,6 +13,7 @@ from pathlib import Path
 from gi.repository import GLib, GObject
 
 from cirro import source
+from cirro.back_to_now import boot_seconds
 from cirro.frames import FrameStore
 
 log = logging.getLogger(__name__)
@@ -52,7 +53,7 @@ class RadarSource(GObject.Object):
         self._etag = None
         self._active = False
         self._timer = 0
-        self._due = None  # monotonic time of the next poll
+        self._due = None  # boot_seconds() of the next poll
         self._unavailable = set()  # past analyses the server does not have
         self._metered = False  # poll less often (issue #34)
 
@@ -78,7 +79,7 @@ class RadarSource(GObject.Object):
         self._metered = metered
         if not self.loading and self._due is not None:
             delay = source.next_poll(self.store.analysis_time, self._now(), metered)
-            self._schedule_at(GLib.get_monotonic_time() / 1e6 + delay.total_seconds())
+            self._schedule_at(boot_seconds() + delay.total_seconds())
 
     def refresh(self):
         """Poll now (the reload button)."""
@@ -96,7 +97,7 @@ class RadarSource(GObject.Object):
         self._due = due
         if not self._active:
             return
-        delay = max(0, due - GLib.get_monotonic_time() / 1e6)
+        delay = max(0, due - boot_seconds())
         self._timer = GLib.timeout_add_seconds(max(1, round(delay)), self._on_timer)
 
     def _on_timer(self):
@@ -172,7 +173,7 @@ class RadarSource(GObject.Object):
         now = self._now()
         self.stale = source.is_stale(self.store.analysis_time, now)
         delay = source.next_poll(self.store.analysis_time, now, self._metered)
-        self._schedule_at(GLib.get_monotonic_time() / 1e6 + delay.total_seconds())
+        self._schedule_at(boot_seconds() + delay.total_seconds())
         if error:
             # Background failures only show up through the stale guard.
             self.emit("failed", error, manual or self.store.analysis_time is None)

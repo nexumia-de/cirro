@@ -235,6 +235,10 @@ class LayerManager(GObject.Object):
         """The window changed size (GTK widgets don't notify their own)."""
         self._on_moved()
 
+    def refresh_soon(self):
+        for view in self.views():
+            view.refresh_soon()
+
     def retry(self):
         for view in self.views():
             view.retry()

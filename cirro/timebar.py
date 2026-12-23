@@ -496,6 +496,7 @@ class TimeBar(Gtk.Box):
         self._update(emit=True)
 
     def _update(self, emit):
+        self._update_to_now()
         if not self._entries:
             return
         entry = self._entries[self.index]
@@ -503,7 +504,6 @@ class TimeBar(Gtk.Box):
         label = when(entry.valid_time, self._now, self._daily)
         self._time.set_label(label)
         self._kind.set_label(text)
-        self._update_to_now()
         self._scale.update_property([Gtk.AccessibleProperty.VALUE_TEXT], [f"{label}, {text}"])
         if emit:
             self.emit("selected", self.index)

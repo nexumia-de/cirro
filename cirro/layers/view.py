@@ -23,6 +23,8 @@ log = logging.getLogger(__name__)
 MEMORY = 48
 # Timeless layers (warnings) are fetched again after this long.
 TIMELESS_TTL = timedelta(minutes=5)
+# From the window's return to the request for new steps.
+RESUME_DELAY = timedelta(seconds=5)
 
 
 def refresh_after(axis):
@@ -120,6 +122,11 @@ class LayerView(GObject.Object):
         if self._timer:
             GLib.source_remove(self._timer)
         self._timer = GLib.timeout_add_seconds(int(delay.total_seconds()), self._on_timer)
+
+    def refresh_soon(self):
+        """After an absence: the timer stood still while the phone slept.
+        Not at once, the network needs a moment to come back."""
+        self._schedule(RESUME_DELAY)
 
     def _on_timer(self):
         self._timer = 0

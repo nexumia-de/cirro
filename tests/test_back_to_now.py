@@ -175,6 +175,47 @@ def test_new_frames_update_the_button(bar):
     assert not bar._to_now.get_visible()
 
 
+def test_no_button_when_the_frames_go_away(bar):
+    """A place whose radar has no frames yet: `set_frames` without any."""
+    bar.set_frames(frames(), T0)
+    bar.step(5)
+    bar.set_frames([], None)
+    assert not bar._to_now.get_visible()
+
+
+def test_a_layer_returns_to_the_step_of_the_clock(bar):
+    """`LayerControl.catch_up` with a real time bar: hourly steps read at
+    T0, seen again three hours later."""
+    from types import SimpleNamespace
+
+    from gi.repository import Gtk
+
+    from cirro.layers.control import LayerControl
+    from cirro.layers.manager import Step
+
+    clock = [0]
+    asked = []
+
+    def steps():
+        hours = [Step(minutes(60 * h), h > clock[0]) for h in range(-3, 13)]
+        return hours, minutes(60 * clock[0])
+
+    control = LayerControl.__new__(LayerControl)
+    control.manager = SimpleNamespace(
+        radar=False, daily=False, steps=steps, refresh_soon=lambda: asked.append(True)
+    )
+    control._timebar = bar
+    control._radar_legend = Gtk.Box()
+    control._on_changed(control.manager)
+    bar.step(5)
+    clock[0] = 3
+    control.catch_up()
+    assert bar.selected_time == minutes(5 * 60)  # only `show_now` moves it
+    bar.show_now()
+    assert bar.selected_time == minutes(3 * 60)
+    assert asked == [True]
+
+
 def test_window_returns_to_now_after_a_long_absence(bar):
     """`Window._update_active` with a real time bar and a set clock."""
     from types import SimpleNamespace
@@ -186,6 +227,7 @@ def test_window_returns_to_now_after_a_long_absence(bar):
     seen = [True]
     window = SimpleNamespace(
         timebar=bar,
+        layers=SimpleNamespace(catch_up=lambda: None),
         _away=Away(lambda: time[0]),
         get_mapped=lambda: True,
         get_property=lambda name: not seen[0],
