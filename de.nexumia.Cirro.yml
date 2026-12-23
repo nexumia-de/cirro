@@ -104,10 +104,12 @@ modules:
       - -DHDF5_BUILD_EXAMPLES=OFF
       - -DHDF5_ENABLE_ZLIB_SUPPORT=ON
       - -DHDF5_ENABLE_SZIP_SUPPORT=OFF
+      # Since 2.2.0 HDF5 follows GNUInstallDirs: lib64 in the SDK, where neither
+      # h5py's build nor the app looks.
+      - -DCMAKE_INSTALL_LIBDIR=lib
     post-install:
       - install -Dm644 ../LICENSE -t ${FLATPAK_DEST}/share/licenses/${FLATPAK_ID}/hdf5
     cleanup:
-      - /cmake
       - /lib/cmake
       - /share/doc
       - /bin
