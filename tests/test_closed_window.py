@@ -23,9 +23,8 @@ gi.require_version("Shumate", "1.0")
 gi.require_version("Xdp", "1.0")
 
 from gi.repository import GLib, Gtk  # noqa: E402
-from phosh_toolkit import closing  # noqa: E402
+from phosh_toolkit import closing, collector  # noqa: E402
 
-from cirro import collecting  # noqa: E402
 from cirro import window as window_module  # noqa: E402
 from cirro.nominatim import GEOCODER  # noqa: E402
 from cirro.places import PlaceStore  # noqa: E402
@@ -233,7 +232,7 @@ def test_a_closed_window_with_live_sources_is_freed(open_window, monkeypatch, tm
 def test_a_closed_window_is_freed_at_once_on_the_main_thread(open_window, monkeypatch):
     """Not when Python's collector happens to run, which may be in a
     worker thread, where GTK must not be used."""
-    monkeypatch.setattr(collecting, "AGAIN_SECONDS", 1)
+    monkeypatch.setattr(collector, "AGAIN", 1)
     monkeypatch.setenv("CIRRO_DEMO_DATA", str(RECORDED))
     threads = []
 

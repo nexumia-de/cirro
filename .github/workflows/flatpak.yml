@@ -10,7 +10,7 @@ jobs:
   flatpak:
     permissions:
       contents: write
-    uses: nexumia-de/phosh-toolkit/.github/workflows/flatpak.yml@344ba83d7db6b9cd05443d5c57ecd9b1d138ca7b # v0.25.0
+    uses: nexumia-de/phosh-toolkit/.github/workflows/flatpak.yml@89ae452b336d254c292730f043e929dd4abc2211 # v0.26.1
     with:
       manifest: de.nexumia.Cirro.yml
       # Tags publish Cirro, every push to main publishes Cirro (Nightly);
