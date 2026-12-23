@@ -26,8 +26,9 @@ class VariantRow(Adw.ActionRow):
 
     __gsignals__ = {"chosen": (GObject.SignalFlags.RUN_FIRST, None, (int,))}
 
-    def __init__(self, layer, selected, toggle):
-        """`toggle`: the radio button or switch a tap on the row uses."""
+    def __init__(self, layer, selected, toggle=None):
+        """`toggle`: the radio button or switch a tap on the row uses, if
+        it has one."""
         super().__init__(title=layer.title, activatable_widget=toggle)
         self._layer = layer
         self._ticks = []
@@ -54,8 +55,7 @@ class VariantRow(Adw.ActionRow):
         )
         button.update_property([Gtk.AccessibleProperty.LABEL], [f"Choose Variant of {layer.title}"])
         self.add_suffix(button)
-        # A saved index can be past the end after a variant was removed.
-        self._select(min(max(selected, 0), len(layer.variants) - 1))
+        self.select(selected)
         self._popover.connect("map", self._on_opened)
 
     def _variant(self, label):
@@ -68,7 +68,10 @@ class VariantRow(Adw.ActionRow):
         box.append(tick)
         return Gtk.ListBoxRow(child=box, css_classes=["cirro-variant"])
 
-    def _select(self, index):
+    def select(self, index):
+        """Tick a variant without telling it was chosen."""
+        # A saved index can be past the end after a variant was removed.
+        index = min(max(index, 0), len(self._ticks) - 1)
         self.selected = index
         self.set_subtitle(subtitle(self._layer, index))
         for i, tick in enumerate(self._ticks):
@@ -82,6 +85,6 @@ class VariantRow(Adw.ActionRow):
         self.variants.get_row_at_index(self.selected).grab_focus()
 
     def _on_activated(self, _list, row):
-        self._select(row.get_index())
+        self.select(row.get_index())
         self._popover.popdown()
         self.emit("chosen", self.selected)

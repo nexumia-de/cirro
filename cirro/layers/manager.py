@@ -1,7 +1,9 @@
 """The map layers shown at a time: one base layer (the radar, or a DWD
 layer with its own time steps) and any number of overlays, which follow
 the base layer's time. Keeps the map's source note in step with them
-and remembers the choice (docs/map-layers.md)."""
+and remembers the choice (docs/map-layers.md). A new start opens with
+the radar, whatever base layer was shown last; the overlays come back
+(issue #150)."""
 
 import logging
 from concurrent.futures import ThreadPoolExecutor
@@ -64,9 +66,8 @@ class LayerManager(GObject.Object):
         self._persist = persist
         self.base_id: str
         self.base_variant: int
-        self.base_id, self.base_variant, overlays = (
-            settings.load() if persist else (catalogue.RADAR, 0, {})
-        )
+        self.base_id, self.base_variant = catalogue.RADAR, 0
+        overlays = settings.load()[2] if persist else {}
         self.base = None  # LayerView of a DWD base layer
         self.overlays = {}  # id → LayerView
         self._time = None

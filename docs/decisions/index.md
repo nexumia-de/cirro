@@ -16,5 +16,6 @@
 * [MOSMIX directly as forecast source](forecast-source.md) - Rejected: the forecast view is dropped; it proposed MOSMIX_L single-station KMZ files.
 * [DMI as second radar source for Denmark](dmi-radar.md) - DMI composite behind a radar provider interface after M3, past frames only; not verified live.
 * [Layer picker rows name the variant in the subtitle and show the layer when tapped](layer-picker-rows.md) - A tap shows the layer, a button at the end chooses the variant; variant and plain-word note in a wrapping subtitle, model names next to the legend, the legend names the layer shown.
+* [A new start shows the rain radar, with the remembered overlays](start-with-the-radar.md) - The base layer is not restored at start; one tap next to the legend leads back to the radar, a × removes an overlay.
 * [Switch the Nominatim endpoint from a file in the repository](service-switch.md) - `data/services.json` on main, fetched at most once a day before a Nominatim request, moves or pauses the geocoder without a release.
 * [Radar focus, no forecast view](scope-radar-focus.md) - Cirro covers radar, nowcast, warnings and what GNOME Weather lacks; no current conditions, hourly or 10-day forecast.
