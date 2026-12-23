@@ -10,6 +10,7 @@ import gi
 gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, Gtk  # noqa: E402
+from phosh_toolkit.widgets import weakly  # noqa: E402
 
 from cirro.layers import catalogue  # noqa: E402
 from cirro.layers.overlay_row import OverlayRow  # noqa: E402
@@ -103,15 +104,15 @@ class LayerPicker(Adw.Dialog):
             )
         row.add_prefix(radio)
         self._base_rows[layer_id] = row
-
-        def toggled(button):
-            if button.get_active() and self._manager.base_id != layer_id:
-                variant = row.selected if isinstance(row, VariantRow) else 0
-                self._manager.set_base(layer_id, variant)
-                self._changed_in_list()
-
-        radio.connect("toggled", toggled)
+        radio.connect("toggled", weakly(self._on_toggled), layer_id)
         return row
+
+    def _on_toggled(self, radio, layer_id):
+        if radio.get_active() and self._manager.base_id != layer_id:
+            row = self._base_rows[layer_id]
+            variant = row.selected if isinstance(row, VariantRow) else 0
+            self._manager.set_base(layer_id, variant)
+            self._changed_in_list()
 
     def _choose_base(self, layer_id, variant, changed=None):
         if self._manager.base_id == layer_id and self._manager.base_variant == variant:

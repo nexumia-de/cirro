@@ -1,0 +1,1 @@
+* **Fix**: [Closed dialogs](../radar-architecture.md#closed-dialogs) (issue #172): the warnings, the preferences and the layer picker are freed once they are closed (toolkit `closing`; the picker's rows also needed `weakly()`). Tests in `tests/test_closed_dialogs.py`. Needs the first toolkit tag after v0.22.0 (nexumia-de/phosh-toolkit#231).

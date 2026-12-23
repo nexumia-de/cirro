@@ -7,13 +7,15 @@ import gi
 gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, Gtk  # noqa: E402
+from phosh_toolkit.widgets import weakly  # noqa: E402
 
 from cirro.layers.variant_row import VariantRow, subtitle  # noqa: E402
 
 
 class OverlayRow:
     """`widget` is the row. `changed()` is called after the user switched
-    the overlay on or off or chose another variant."""
+    the overlay on or off or chose another variant. Whoever makes one
+    keeps it: its switch does not."""
 
     def __init__(self, manager, layer, changed):
         self._manager = manager
@@ -30,7 +32,7 @@ class OverlayRow:
                 title=layer.title, subtitle=subtitle(layer), activatable_widget=self._switch
             )
         self.widget.add_suffix(self._switch)
-        self._switch.connect("notify::active", self._on_switched)
+        self._switch.connect("notify::active", weakly(self._on_switched))
 
     def sync(self):
         """Show what the map shows. An overlay that is off keeps its
