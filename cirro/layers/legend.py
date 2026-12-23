@@ -1,5 +1,6 @@
-"""Legend of a DWD base layer below the map: the layer's name, then a
-colour scale with its lower bounds, or coloured classes with names
+"""Legend of a DWD base layer below the map: the layer's name with the
+way back to the rain radar next to it (issue #150), then a colour scale
+with its lower bounds, or coloured classes with names
 (cirro/layers/legend_data.py).
 Data colours are fixed (docs/design.md allows them for data); the labels
 use the theme."""
@@ -7,7 +8,7 @@ use the theme."""
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gdk, Gtk, Pango  # noqa: E402
+from gi.repository import Gdk, GObject, Gtk, Pango  # noqa: E402
 
 from cirro.layers.legend_data import thin  # noqa: E402
 
@@ -39,32 +40,38 @@ def swatch_class(color):
     return name
 
 
-def heading(title, details=""):
-    """The layer and variant, then the model behind it in dim text. The
-    title wraps and the details ellipsize, so the variant is never cut
-    at 360 px."""
+def heading(title, details, button):
+    """The layer and variant, the model behind it below in dim text, and
+    `button` at the end. The title wraps and the details ellipsize, so
+    the variant is never cut at 360 px. The two lines fit the button's
+    44 px."""
     row = Gtk.Box(spacing=6)
-    row.append(Gtk.Label(label=title, xalign=0, wrap=True, css_classes=["caption-heading"]))
+    texts = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, valign=Gtk.Align.CENTER, hexpand=True)
+    texts.append(Gtk.Label(label=title, xalign=0, wrap=True, css_classes=["caption-heading"]))
     if details:
-        row.append(
+        texts.append(
             Gtk.Label(
                 label=details,
                 xalign=0,
-                hexpand=True,
                 ellipsize=Pango.EllipsizeMode.END,
                 css_classes=["caption", "dimmed"],
             )
         )
+    row.append(texts)
+    row.append(button)
     return row
 
 
 class LayerLegend(Gtk.Box):
+    """`rain-radar` when the user wants the radar back."""
+
+    __gsignals__ = {"rain-radar": (GObject.SignalFlags.RUN_FIRST, None, ())}
+
     def __init__(self):
         super().__init__(
             orientation=Gtk.Orientation.VERTICAL,
             margin_start=12,
             margin_end=12,
-            margin_top=6,
             margin_bottom=6,
             spacing=2,
         )
@@ -72,8 +79,7 @@ class LayerLegend(Gtk.Box):
 
     def set_legend(self, legend, title="", details=""):
         """`title` names the layer above the legend (also while there is
-        no legend), `details` the model behind it. The title wraps and
-        the details ellipsize, so the variant is never cut at 360 px."""
+        no legend), `details` the model behind it."""
         while child := self.get_first_child():
             self.remove(child)
         self.set_visible(bool(legend or title))
@@ -82,13 +88,23 @@ class LayerLegend(Gtk.Box):
             [Gtk.AccessibleProperty.LABEL], [f"Legend of {title}" if title else "Legend"]
         )
         if title:
-            self.append(heading(title, details))
+            self.append(heading(title, details, self._to_radar()))
         if legend is None:
             return
         if legend.kind == "scale":
             self._scale(legend)
         else:
             self._classes(legend)
+
+    def _to_radar(self):
+        button = Gtk.Button(
+            label="Rain Radar",
+            tooltip_text="Back to the Rain Radar",
+            css_classes=["cirro-compact"],
+            valign=Gtk.Align.CENTER,
+        )
+        button.connect("clicked", lambda *_: self.emit("rain-radar"))
+        return button
 
     def _scale(self, legend):
         """Swatches in equal columns; each label spans the columns up to

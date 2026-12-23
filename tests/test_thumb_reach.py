@@ -9,8 +9,11 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
 from gi.repository import Adw, Gdk, Gtk  # noqa: E402
+from widgets import descendants  # noqa: E402
 
 from cirro.add_place_bar import add_place_bar  # noqa: E402
+from cirro.layers.legend import LayerLegend  # noqa: E402
+from cirro.layers.overlay_notes import OverlayNotes  # noqa: E402
 from cirro.map_buttons import MapButtons  # noqa: E402
 from cirro.timebar import TimeBar  # noqa: E402
 
@@ -98,6 +101,17 @@ def test_back_to_now_is_a_touch_target_that_moves_nothing(styled):
     width, height = minimum(bar._to_now)
     assert width >= 44 and height == 44
     assert minimum(bar)[1] == hidden
+
+
+def test_buttons_next_to_the_shown_layers_are_touch_targets(styled):
+    """Back to the radar, and off the map (issue #150)."""
+    legend, notes = LayerLegend(), OverlayNotes()
+    legend.set_legend(None, "Pollen · Birch", "DWD pollen index")
+    notes.set_overlays([("isobars", "Isobars", "ICON-EU model")])
+    for shown in (legend, notes):
+        (button,) = descendants(shown, Gtk.Button)
+        width, height = minimum(button)
+        assert width >= 44 and height == 44
 
 
 def test_main_header_has_no_locate_or_search():

@@ -29,8 +29,10 @@
 .cirro-time-label {
   min-height: 44px;
 }
-/* Drawn 32 px high; the transparent border belongs to the 44 px target. */
-.cirro-now {
+/* "Now", and "Rain Radar" next to a map layer's name: drawn 32 px high;
+   the transparent border belongs to the 44 px target. */
+.cirro-now,
+.cirro-compact {
   min-width: 32px;
   min-height: 32px;
   padding: 0 6px;

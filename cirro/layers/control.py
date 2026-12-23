@@ -56,8 +56,10 @@ class LayerControl:
         self.manager.connect("overlays", self._on_overlays)
         self.manager.connect("failed", self._on_failed)
         self.legend = LayerLegend()
+        self.legend.connect("rain-radar", lambda *_: self.manager.set_base(catalogue.RADAR))
         legend_box.append(self.legend)
         self.overlay_notes = OverlayNotes()
+        self.overlay_notes.connect("remove", lambda _, name: self.manager.set_overlay(name, False))
         legend_box.append(self.overlay_notes)
         for prop in ("default-width", "default-height", "maximized", "fullscreened"):
             window.connect(f"notify::{prop}", self.manager.resized)
@@ -153,6 +155,7 @@ class LayerControl:
         return updated(time_, demo.now(), self.manager.daily)
 
     def _on_legend(self, manager, legend):
+        manager.resized()  # the legend changes the map's height
         if manager.base is None:
             self.legend.set_legend(legend)
             return
@@ -160,13 +163,16 @@ class LayerControl:
         self.legend.set_legend(legend, title, manager.base.variant.details)
 
     def _on_overlays(self, manager):
-        """Overlays have no legend: name each one below it, with its model."""
+        """Overlays have no legend: name each one below it, with its model
+        and a button that removes it."""
         self.overlay_notes.set_overlays(
             [
-                (shown_title(view.layer, view.variant_index), view.variant.details)
-                for view in manager.overlays.values()
+                (layer_id, shown_title(view.layer, view.variant_index), view.variant.details)
+                for layer_id, view in manager.overlays.items()
             ]
         )
+        # The lines change the map's height.
+        manager.resized()
 
     # Failures and taps
 

@@ -1,7 +1,9 @@
 """The layer picker's rows: the chosen variant is in the subtitle, which
 wraps, not in a value label that is cut (issue #92); a tap on a row shows
-the layer, the button at its end chooses the variant (issue #145)."""
+the layer, the button at its end chooses the variant (issue #145). What
+is on comes first, in *Shown Now*, in step with the list (issue #150)."""
 
+import time
 from types import SimpleNamespace
 
 import pytest
@@ -9,7 +11,7 @@ import pytest
 gi = pytest.importorskip("gi")
 gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
-from gi.repository import Adw, Gtk  # noqa: E402
+from gi.repository import Adw, GLib, Graphene, Gtk  # noqa: E402
 from widgets import descendants  # noqa: E402
 
 from cirro.layers import catalogue, picker  # noqa: E402
@@ -86,6 +88,7 @@ def rows_of():
     def rows(manager):
         dialog = picker.LayerPicker(manager)
         dialog.present(window)
+        # The list's rows: after those of *Shown Now*, which it repeats.
         return {row.get_title(): row for row in descendants(dialog, Adw.ActionRow)}
 
     yield rows
@@ -155,3 +158,115 @@ def test_what_is_shown_already_is_not_loaded_again(rows_of):
     pick(rows[title("precip-eu")], 1)
     pick(rows[title("wind-barbs")], 1)
     assert manager.calls == 0
+
+
+# Shown Now
+
+
+def groups(row):
+    """The page's groups, *Shown Now* first."""
+    page = row.get_ancestor(Adw.PreferencesPage)
+    return descendants(page, Adw.PreferencesGroup)
+
+
+def shown_now(rows):
+    """*Shown Now*: its rows by title, in order."""
+    group = groups(rows["Rain Radar"])[0]
+    assert group.get_title() == "Shown Now"
+    return {row.get_title(): row for row in descendants(group, Adw.ActionRow)}
+
+
+def switch(row):
+    return descendants(row, Gtk.Switch)[0]
+
+
+def test_shown_now_comes_first_with_the_base_layer_and_the_overlays(rows_of):
+    manager = Manager("precip-eu", 1)
+    manager.set_overlay("wind-barbs", True, 1)
+    manager.set_overlay("lightning", True)
+    shown = shown_now(rows_of(manager))
+    # The overlays in the list's order, not in the order of switching on.
+    assert list(shown) == [title("precip-eu"), title("lightning"), title("wind-barbs")]
+    assert shown[title("precip-eu")].get_subtitle() == "3 hours · Europe"
+    assert switch(shown[title("wind-barbs")]).get_active()
+    # The base layer can only be replaced, not turned off.
+    assert not descendants(shown[title("precip-eu")], Gtk.CheckButton)
+
+
+def test_an_overlay_is_turned_off_in_shown_now(rows_of):
+    manager = Manager()
+    manager.set_overlay("wind-barbs", True, 1)
+    rows = rows_of(manager)
+    shown_now(rows)[title("wind-barbs")].activate()
+    assert manager.shown == {}
+    assert list(shown_now(rows)) == ["Rain Radar"]
+    row = rows[title("wind-barbs")]
+    assert not switch(row).get_active()
+    # On again in the list: with the variant it had.
+    row.activate()
+    assert manager.shown == {"wind-barbs": 1}
+
+
+def test_shown_now_follows_the_list(rows_of):
+    manager = Manager()
+    rows = rows_of(manager)
+    assert list(shown_now(rows)) == ["Rain Radar"]
+    rows[title("wind-barbs")].activate()
+    rows[title("lightning")].activate()
+    assert list(shown_now(rows)) == ["Rain Radar", title("lightning"), title("wind-barbs")]
+    pick(rows[title("precip-eu")], 2)
+    pick(rows[title("wind-barbs")], 1)
+    shown = shown_now(rows)
+    assert list(shown) == [title("precip-eu"), title("lightning"), title("wind-barbs")]
+    assert shown[title("precip-eu")].selected == 2
+    assert shown[title("wind-barbs")].selected == 1
+    rows[title("lightning")].activate()
+    assert list(shown_now(rows)) == [title("precip-eu"), title("wind-barbs")]
+    rows["Rain Radar"].activate()
+    assert list(shown_now(rows)) == ["Rain Radar", title("wind-barbs")]
+
+
+def test_a_variant_chosen_in_shown_now_is_the_lists_too(rows_of):
+    manager = Manager("precip-eu", 1)
+    manager.set_overlay("wind-barbs", True, 0)
+    rows = rows_of(manager)
+    shown = shown_now(rows)
+    pick(shown[title("precip-eu")], 3)
+    pick(shown[title("wind-barbs")], 1)
+    assert (manager.base_id, manager.base_variant) == ("precip-eu", 3)
+    assert manager.shown == {"wind-barbs": 1}
+    assert rows[title("precip-eu")].selected == 3
+    assert rows[title("wind-barbs")].selected == 1
+    # The rows stay, so the focus does too.
+    assert shown_now(rows) == shown
+
+
+def wait(condition):
+    context = GLib.MainContext.default()
+    end = time.monotonic() + 5
+    while not condition() and time.monotonic() < end:
+        context.iteration(False)
+    assert condition()
+
+
+def test_the_tapped_row_stays_in_place(rows_of):
+    """*Shown Now* grows above it: the next tap would hit another row."""
+    manager = Manager()
+    rows = rows_of(manager)
+    row = rows[title("wind-barbs")]
+    scroller = row.get_ancestor(Gtk.ScrolledWindow)
+    place = scroller.get_vadjustment()
+    wait(lambda: place.get_upper() > place.get_page_size() > 1)
+
+    def top():
+        return row.compute_point(scroller, Graphene.Point()).out_point.y
+
+    group = groups(row)[0]
+    place.set_value(place.get_value() + top() - 300)
+    wait(lambda: abs(top() - 300) <= 1)
+    for shown in (True, False):
+        before, height = top(), group.get_height()
+        row.activate()
+        assert bool(manager.shown) == shown
+        wait(lambda height=height: group.get_height() != height)
+        assert abs(top() - before) <= 1

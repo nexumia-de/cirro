@@ -43,7 +43,8 @@ issues below decide which ones and how they are presented.
 | `control.py` | The window side: layers button at the end of the time bar, the time bar's entries for a DWD base layer ("Loading layer…" until its capabilities are in, "No data for this layer" after a failed request or without steps, never "Loading radar…"; Retry after failed capabilities puts it back to loading), legend, failure toast ("Layer not available" with Retry, default timeout, so it does not block other toasts), tap → toast. |
 | `wfs.py`, `station_view.py`, `station_layer.py` | Station layers (`source="wfs"`): time steps from the layer's WMS capabilities, one GeoJSON per step for all 72 stations, drawn by Cirro: wind as an arrow pointing where it blows with the Beaufort force, other values as numbers, in OSD pills; labels that would come closer than 10 px are left out. A tap names the nearest station within 30 km. |
 | `demo.py` | Demo mode for store screenshots: with `CIRRO_DEMO_DATA` and its `layers/` directory every WMS request is answered from recorded files, "now" is the recording time and images cover the recorded area. |
-| `picker.py`, `variant_row.py`, `legend.py`, `overlay_notes.py`, `settings.py` | The picker dialog, its row for a layer with variants, the legend widget (with `heading()`), the overlay lines below it, the saved choice (`settings.ini`, `[layers]`). |
+| `picker.py`, `shown_now.py`, `overlay_row.py`, `variant_row.py` | The picker dialog, its first group *Shown Now*, a row with an overlay's switch, a row for a layer with variants. |
+| `legend.py`, `overlay_notes.py`, `settings.py` | The legend widget (with `heading()`), the overlay lines below it, the saved choice (`settings.ini`, `[layers]`). |
 
 - The radar stays its own base layer with its own timeline and
   crossfade. With a DWD base layer, the time bar shows that layer's
@@ -63,9 +64,20 @@ issues below decide which ones and how they are presented.
   opens the list of variants. Choosing one, also the ticked one, shows
   the layer.
   Notes are plain words; "overlay" is not written, the switch says it.
+- *Shown Now* is the picker's first group (issue #150): the base layer
+  and every overlay that is on, with their variants and switches, in the
+  list's order. The list below repeats them, and the two follow each
+  other. The base layer has no radio button there: it can only be
+  replaced, in the list. When a tap in the list makes the group grow or
+  shrink, the page scrolls by as much, so the tapped row stays under the
+  finger.
+- A new start opens with the rain radar, whatever base layer was shown
+  last, and with the stored overlays (issue #150,
+  [decision](decisions/start-with-the-radar.md)).
 - The legend has a heading: the layer and its variant
-  ("Temperature · Europe model"), then the `details` of that variant
-  (`Variant.details`, else the layer's) in dim text; it shows
+  ("Temperature · Europe model"), below it the `details` of that variant
+  (`Variant.details`, else the layer's) in dim text, and at its end the
+  button **Rain Radar**, one tap back to the radar (issue #150); it shows
   as soon as the layer is chosen. At 360 px the heading wraps and only
   the details end in "…", so the variant is never cut. The header's "Updated …" is about the
   base layer shown (`timeaxis.updated()`): the model run, else the
@@ -75,8 +87,10 @@ issues below decide which ones and how they are presented.
   names the layer also while its legend loads.
 - Overlays have no legend, so each one shown is a line of its own below
   the legend (`overlay_notes.py`, issue #104): the layer and variant,
-  then its `details` in the same style as the legend heading ("Automatic
-  Nowcast Warnings · Analysis  NowCastMIX, moved forward 60 min"). Not a
+  its `details` in the same style as the legend heading ("Automatic
+  Nowcast Warnings · Analysis", "NowCastMIX, moved forward 60 min"), and
+  a × that takes it off the map (issue #150). The × is a 44 px target,
+  so each overlay takes 44 px from the map. Not a
   tooltip and not a tap toast: both are hidden until found, and the toast
   only exists for layers with a tap value. The manager's `overlays`
   signal updates the lines; they show also while the radar is the base
