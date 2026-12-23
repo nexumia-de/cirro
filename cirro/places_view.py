@@ -8,6 +8,7 @@ gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, Gio, GLib, GObject, Gtk  # noqa: E402
 
+from cirro.locating import FINDING  # noqa: E402
 from cirro.pins import OWN_ICON, PLACE_ICON, status  # noqa: E402
 
 EMPTY_HINT = "No saved places yet. Add one to see its rain here."
@@ -25,6 +26,7 @@ class PlacesView(Gtk.ScrolledWindow):
         self._store = store
         self._selected = None
         self._rain = {}  # place id → short rain status (#56)
+        self._searching = False  # waiting for the own location (#147)
         self._warnings = {}  # place id → short warning line (#21)
         self._list = Gtk.ListBox(css_classes=["navigation-sidebar"])
         self._list.update_property([Gtk.AccessibleProperty.LABEL], ["Places"])
@@ -64,6 +66,14 @@ class PlacesView(Gtk.ScrolledWindow):
         self._rain = dict(texts)
         self._update_subtitles()
 
+    def set_searching(self, searching):
+        """The own location's row says that its position is searched
+        for: on the phone the list covers the map's button."""
+        if searching == self._searching:
+            return
+        self._searching = searching
+        self._update_subtitles()
+
     def _update_subtitles(self):
         for row in self._rows():
             place = self._store.get(row.place_id)
@@ -101,7 +111,9 @@ class PlacesView(Gtk.ScrolledWindow):
         state = status(place)
         if state and place.title != "My Location":
             notes.append(state)
-        if not place.has_position:
+        if place.own and self._searching:
+            notes.append(FINDING)
+        elif not place.has_position:
             notes.append("Unknown position")
         if place is self._store.default:
             notes.append("Default place")
