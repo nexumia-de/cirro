@@ -12,14 +12,14 @@ sources:
     resource: https://download.gnome.org/sources/libshumate/1.7/libshumate-1.7.1.tar.xz
     title: libshumate 1.7.1 tarball (COPYING, meson.build)
   - id: numpy
-    resource: https://pypi.org/project/numpy/2.5.4/
-    title: numpy 2.5.4 source archive (pyproject.toml license, LICENSE.txt and the vendored licences it lists)
+    resource: https://pypi.org/project/numpy/2.5.5/
+    title: numpy 2.5.5 source archive (pyproject.toml license, LICENSE.txt and the vendored licences it lists)
   - id: h5py
     resource: https://pypi.org/project/h5py/3.16.0/
     title: h5py 3.16.0 source archive (LICENSE, licenses/)
   - id: hdf5
-    resource: https://github.com/HDFGroup/hdf5/releases/tag/2.0.0
-    title: HDF5 2.0.0 source archive (LICENSE)
+    resource: https://github.com/HDFGroup/hdf5/releases/tag/2.3.0
+    title: HDF5 2.3.0 source archive (LICENSE)
   - id: build-tools
     resource: https://pypi.org/
     title: PyPI metadata of meson-python 0.22.1, pyproject-metadata 0.12.1, pkgconfig 1.6.0
@@ -41,10 +41,10 @@ terms.
 
 # Modules
 
-Checked against the pinned files on 2026-10-25 (checksums match the
-manifest). Everything compiled is built from its source archive, as
-Flathub requires for bundled dependencies (phosh-toolkit
-[Flathub readiness](../../phosh-toolkit/docs/flathub.md)).
+Checked against the pinned files on 2026-10-25, numpy and HDF5 on
+2026-12-23 (checksums match the manifest). Everything compiled is built
+from its source archive, as Flathub requires for bundled dependencies
+(phosh-toolkit [Flathub readiness](../../phosh-toolkit/docs/flathub.md)).
 
 | Module | Version | Licence | Bundled inside | Update check |
 |--------|---------|---------|----------------|--------------|
@@ -52,8 +52,8 @@ Flathub requires for bundled dependencies (phosh-toolkit
 | `libshumate` | 1.7.1 | LGPL-2.1-or-later[^libshumate] | – (from `toolkit/flatpak/libshumate.yml`) | in phosh-toolkit |
 | `phosh-toolkit` | v0.17.0 (d68d9b6) | GPL-3.0-or-later | – (`lib/phosh_toolkit/*.py`; Cirro uses `location`, `feedback`, `geocode`, `http`, `place_search`, `services`, `style` and `widgets`) | git tags |
 | `python3-build-tools` | meson-python 0.22.1, pyproject-metadata 0.12.1, pkgconfig 1.6.0 | MIT; MIT; MIT[^build-tools] | – (build only: pure-Python wheels, removed by `cleanup`, only the licence texts ship; Cython and packaging come from the GNOME SDK) | PyPI, one per wheel |
-| `python3-numpy` | 2.5.4 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0[^numpy] | – (built without BLAS/LAPACK) | PyPI sdist |
-| `hdf5` | 2.0.0 | BSD-3-Clause[^hdf5] | – (zlib from the runtime; no szip) | GitHub releases (JSON checker) |
+| `python3-numpy` | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0[^numpy] | – (built without BLAS/LAPACK) | PyPI sdist |
+| `hdf5` | 2.3.0 | BSD-3-Clause[^hdf5] | – (zlib from the runtime; no szip) | GitHub releases (JSON checker) |
 | `python3-h5py` | 3.16.0 | BSD-3-Clause[^h5py] | – (links the `hdf5` module) | PyPI sdist |
 
 # Shared modules from phosh-toolkit
@@ -97,7 +97,7 @@ archives do not depend on the runtime's Python version.
 
 [^protobuf-c]: protobuf-c 1.5.2 tarball (LICENSE)
 [^libshumate]: libshumate 1.7.1 tarball (COPYING, meson.build)
-[^numpy]: numpy 2.5.4 source archive
+[^numpy]: numpy 2.5.5 source archive
 [^h5py]: h5py 3.16.0 source archive
-[^hdf5]: HDF5 2.0.0 source archive (LICENSE)
+[^hdf5]: HDF5 2.3.0 source archive (LICENSE)
 [^build-tools]: PyPI metadata of the build tools
