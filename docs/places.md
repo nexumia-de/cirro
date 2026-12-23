@@ -222,7 +222,8 @@ touch, mouse and keyboard.
 Preferences (main menu, Ctrl+,) is an `AdwPreferencesDialog` with:
 
 - "Default Place": the own location or one saved place. At startup this
-  place is selected and the map centres on it at zoom 8.5. If it was
+  place is selected and the map centres on it at zoom 7.5
+  ([zoom](#zoom-issue-153-cirroplace_zoompy)). If it was
   deleted, or has no position, the own location is used; with no own
   position either, nothing is selected. The selected place is the
   row's subtitle (`use_subtitle`), so a long name such as
@@ -257,6 +258,32 @@ and 11):
   Layers and the place's menu button (⋮) at least 44×44 px. The time
   bar's **Now** button has its own class
   ([Back to "Now"](radar-architecture.md#back-to-now)).
+
+# Zoom (issue #153, `cirro/place_zoom.py`)
+
+The start with a default place, a place chosen in the list, a search
+result and Show My Location centre the map. A tap on a pin does not
+move it.
+
+- The first time the zoom is 7.5: about 200 × 170 km at 360×720 in the
+  middle of Germany, roughly the distance rain covers within the 2-hour
+  forecast. At 8.5, used before, it was half of that each way, and rain
+  announced for the second hour was off the map.
+- Once the user has zoomed, their zoom is kept for the next places,
+  between the view of Germany (5.8) and the map's maximum (12). It is
+  not stored: the next start uses 7.5 again. A zoom that was reached
+  only because a move was interrupted is not the user's.
+- Trade-off, seen with OSM's tiles at 7.5: they are the ones of zoom 7,
+  enlarged, whose labels are sometimes above the town, where the pin
+  covers part of them (Leipzig, Stuttgart). The header names the place.
+  At 8.0 the names were free, but only about 140 × 120 km fit.
+- Pins of places less than about 25 km apart overlap; the selected one
+  is on top.
+
+libshumate 1.2 (checked 2026-12-23): `animation-completed` is emitted at
+the end of a move, when a move is stopped, and for the zoom buttons, but
+not when animations are off, where `go_to_full()` jumps at once. Not
+checked with the bundled 1.7.1.
 
 # Pins (issue #38, `cirro/pins.py`)
 

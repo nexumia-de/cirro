@@ -39,6 +39,7 @@ python.install_sources(
   'cirro/pins.py',
   'cirro/places.py',
   'cirro/place_details.py',
+  'cirro/place_zoom.py',
   'cirro/places_rain.py',
   'cirro/places_view.py',
   'cirro/preferences.py',
