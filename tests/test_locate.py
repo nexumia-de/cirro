@@ -53,10 +53,24 @@ class FakeLocation(GObject.Object):
 def app():
     from cirro import main
 
-    app = main.Application()
-    app.set_flags(Gio.ApplicationFlags.NON_UNIQUE)
-    app.register()
-    return app
+    # The style sheet is taken off the display again: it changes the
+    # sizes that later test files measure.
+    providers = []
+    add = Gtk.StyleContext.add_provider_for_display
+
+    def record(display, provider, priority):
+        providers.append((display, provider))
+        add(display, provider, priority)
+
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setattr(Gtk.StyleContext, "add_provider_for_display", record)
+        app = main.Application()
+        app.set_flags(Gio.ApplicationFlags.NON_UNIQUE)
+        app.register()
+    assert providers
+    yield app
+    for display, provider in providers:
+        Gtk.StyleContext.remove_provider_for_display(display, provider)
 
 
 @pytest.fixture
@@ -162,10 +176,26 @@ def test_a_refusal_says_what_helps(make, message):
     assert text(toasts[0]) == "Location unavailable\nTurn on location in the system settings"
 
 
-@pytest.mark.parametrize("message", [SWITCHED_OFF, NO_PORTAL])
-def test_the_toast_fits_the_phone(message):
-    """At 360 px the text wraps; it does not push Search out of view."""
+@pytest.fixture
+def text_scale():
+    """text_scale(factor) sets GNOME's text scaling for one test."""
     Adw.init()
+    settings = Gtk.Settings.get_default()
+    before = settings.props.gtk_xft_dpi
+
+    def scale(factor):
+        settings.props.gtk_xft_dpi = int(96 * 1024 * factor)
+
+    yield scale
+    settings.props.gtk_xft_dpi = before
+
+
+@pytest.mark.parametrize("factor", [1.0, 1.25])
+@pytest.mark.parametrize("message", [SWITCHED_OFF, NO_PORTAL])
+def test_the_toast_fits_the_phone(message, factor, text_scale):
+    """At 360 px, also with Large Text (1.25), Search is not cut off and
+    the refusal is readable in full."""
+    text_scale(factor)
     overlay = Adw.ToastOverlay(child=Adw.Bin())
     window = Adw.Window(content=overlay, default_width=360, default_height=300)
     window.present()
@@ -179,10 +209,13 @@ def test_the_toast_fits_the_phone(message):
         # Less than 360 where the window draws its own border.
         assert ok and overlay.get_width() <= 360
         assert rect.get_x() + rect.get_width() <= overlay.get_width()
-        assert not any(
-            label.get_layout().is_ellipsized() for label in descendants(overlay, Gtk.Label)
-        )
-        assert search.get_width() > 0
+        title, button = descendants(overlay, Gtk.Label)
+        assert button.is_ancestor(search)
+        assert not button.get_layout().is_ellipsized()
+        # Without the advice it is libadwaita's own one-line title, which
+        # may lose its end with a wide font.
+        if locating.refused(message):
+            assert not title.get_layout().is_ellipsized()
     finally:
         window.destroy()
 

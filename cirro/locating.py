@@ -15,6 +15,8 @@ TURN_ON = "Turn on location in the system settings"
 
 # Width of the toast's text next to its two buttons at 360 px.
 TOAST_CHARS = 15
+# More lines than either sentence needs, up to Large Text.
+TOAST_LINES = 5
 
 # How a refusal reads in the message of `Location.failed`. libportal
 # 0.7.1 (libportal/location.c) says "StartLocation canceled" when the
@@ -56,6 +58,9 @@ def failed_toast(message):
     if refused(message):
         # A toast's own title is one line, cut off at 360 px, and a label
         # asks for the width of its whole text unless that is limited.
+        # Without `ellipsize` a wrapping label also insists on the width
+        # its line count needs, and with a wide font or Large Text the
+        # Search button is cut off instead; the text itself still wraps.
         toast.set_custom_title(
             Gtk.Label(
                 label=f"{UNAVAILABLE}\n<small>{TURN_ON}</small>",
@@ -64,6 +69,8 @@ def failed_toast(message):
                 max_width_chars=TOAST_CHARS,
                 wrap=True,
                 wrap_mode=Pango.WrapMode.WORD_CHAR,
+                ellipsize=Pango.EllipsizeMode.END,
+                lines=TOAST_LINES,
                 css_classes=["heading"],
             )
         )
