@@ -50,7 +50,7 @@ from its source archive, as Flathub requires for bundled dependencies
 |--------|---------|---------|----------------|--------------|
 | `protobuf-c` | 1.5.2 | BSD-2-Clause[^protobuf-c] | – (from `toolkit/flatpak/libshumate.yml`) | in phosh-toolkit |
 | `libshumate` | 1.7.1 | LGPL-2.1-or-later[^libshumate] | – (from `toolkit/flatpak/libshumate.yml`) | in phosh-toolkit |
-| `phosh-toolkit` | v0.17.0 (d68d9b6) | GPL-3.0-or-later | – (`lib/phosh_toolkit/*.py`; Cirro uses `location`, `feedback`, `geocode`, `http`, `place_search`, `services`, `style` and `widgets`) | git tags |
+| `phosh-toolkit` | v0.19.0 (309c38e) | GPL-3.0-or-later | – (`lib/phosh_toolkit/*.py`; Cirro uses `location`, `feedback`, `geocode`, `http`, `place_search`, `services`, `style` and `widgets`) | git tags |
 | `python3-build-tools` | meson-python 0.22.1, pyproject-metadata 0.12.1, pkgconfig 1.6.0 | MIT; MIT; MIT[^build-tools] | – (build only: pure-Python wheels, removed by `cleanup`, only the licence texts ship; Cython and packaging come from the GNOME SDK) | PyPI, one per wheel |
 | `python3-numpy` | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0[^numpy] | – (built without BLAS/LAPACK) | PyPI sdist |
 | `hdf5` | 2.3.0 | BSD-3-Clause[^hdf5] | – (zlib from the runtime; no szip) | GitHub releases (JSON checker) |
@@ -64,12 +64,11 @@ own location from `phosh_toolkit.location.Location` (200 m distance,
 set in `cirro/window.py`); `cirro/location.py` is gone. Since issue #139
 the place search, geocoder and service switch come from it as well
 (`cirro/nominatim.py`, [places](places.md)). The submodule
-and the `phosh-toolkit` module pin the same tag, **v0.17.0** (commit
-d68d9b6, which brings libshumate 1.7.1 with the fix for maps that stay
-without tiles until they are moved, issue #140); move both together in
-one pull request. The reusable workflows in `.github/workflows/` are pinned on
-their own (`@<commit> # v0.17.0`). Their versions are
-updated in phosh-toolkit, not here. Tests and source-tree runs find the
+and the `phosh-toolkit` module pin the same tag, **v0.19.0** (commit
+309c38e, the first that logs why a place search failed, issue #159);
+move both together in one pull request. The reusable workflows in
+`.github/workflows/` are pinned on their own (`@<commit> # v0.19.0`).
+Their versions are updated in phosh-toolkit, not here. Tests and source-tree runs find the
 package at `toolkit/lib` (`pyproject.toml`, `PYTHONPATH`).
 
 # Licence texts in the bundle

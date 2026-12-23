@@ -184,7 +184,10 @@ says so. When the project pauses Nominatim through the
 [service switch](decisions/service-switch.md), it says "Place search is
 paused for now, try again later" instead of pointing at the connection;
 when the server refuses or its answer is unusable, "The search service
-has a problem, try again later". The same dialog is used two ways:
+has a problem, try again later". The app's log names the cause of every
+failed search as a warning, without the query
+(`cirro: phosh_toolkit.place_search: search failed: HTTPError 503`,
+issue #159). The same dialog is used two ways:
 
 - from the map's search button: show the result as a point (not saved);
 - from the list's "Add Place" menu ("Search…"): add the result as a place.
