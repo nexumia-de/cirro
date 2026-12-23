@@ -11,6 +11,7 @@ from phosh_toolkit.place_search import SearchDialog  # noqa: E402
 
 from cirro import provider, radar_source, radar_status  # noqa: E402
 from cirro.add_place_bar import add_place_bar  # noqa: E402
+from cirro.back_to_now import Away  # noqa: E402
 from cirro.banner_box import banner_box  # noqa: E402
 from cirro.dmi_source import DmiSource  # noqa: E402
 from cirro.forward_swipe import ForwardSwipe  # noqa: E402
@@ -353,6 +354,7 @@ class Window(Adw.ApplicationWindow):
         self.namer.request_unnamed()
 
         # Poll and animate only while the window can be seen.
+        self._away = Away()
         self.connect("notify::suspended", self._update_active)
         self.connect("map", self._update_active)
         self.connect("unmap", self._update_active)
@@ -379,6 +381,9 @@ class Window(Adw.ApplicationWindow):
         active = self.get_mapped() and not self.get_property("suspended")
         self.source.set_active(active)
         self.warnings.hold("window", active)
+        # A forecast chosen a while ago would be read as the current rain.
+        if self._away.update(active):
+            self.timebar.show_now()
         if not active:
             self.timebar.set_playing(False)
             self.location.stop()

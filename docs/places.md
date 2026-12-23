@@ -229,7 +229,9 @@ and 11):
 - "Add Place" is a bottom bar of the places list
   (`cirro/add_place_bar.py`), also on the desktop.
 - `.cirro-touch` in `style.css` makes these buttons, Play/Pause, Map
-  Layers and the place's menu button (⋮) at least 44×44 px.
+  Layers and the place's menu button (⋮) at least 44×44 px. The time
+  bar's **Now** button has its own class
+  ([Back to "Now"](radar-architecture.md#back-to-now)).
 
 # Pins (issue #38, `cirro/pins.py`)
 

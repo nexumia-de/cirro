@@ -68,8 +68,9 @@ RadarSource ──► FrameStore ──► Colorizer ──► RadarLayer (Shuma
    in Python or numpy.
 7. **TimeBar**: `Gtk.Scale` with a mark per full hour (none for "Now";
    the [nowcast chart](nowcast.md) above shares its time axis and draws
-   the "Now" line), the measured part filled, play/pause button, label "14:05" plus
-   "35 min ago" / "Now" / "Forecast +35 min". Smooth playback
+   the "Now" line), the measured part filled, play/pause button, label "14:05" and below it
+   "35 min ago" / "Now" / "Forecast +35 min", and a
+   [**Now** button](#back-to-now). Smooth playback
    ([decision](decisions/smooth-playback.md)): a fractional playhead
    advanced by a widget tick callback (the display's frame clock),
    0.4 s per 5-min step at "Normal", half/double at "Slow"/"Fast";
@@ -77,7 +78,8 @@ RadarSource ──► FrameStore ──► Colorizer ──► RadarLayer (Shuma
    the map crossfades between the frames on either side of the
    playhead and the slider knob glides with it. Playback waits for
    frames that are not rendered yet, holds the last frame for three
-   steps and loops. Dragging snaps to whole frames.
+   steps and loops. Dragging snaps to whole frames, and near "Now" to
+   "Now".
 
 # Implementation status
 
@@ -100,6 +102,7 @@ M2 animates the whole timeline:
 | `cirro/radar_source.py` | `RadarSource` (GObject): loads the cache, then polls in a worker thread; fetches missing past analyses newest first (a `404` is remembered, other errors abort the round); signals `changed` and `failed`; `stale` property. |
 | `cirro/renderer.py` | `FrameRenderer`: worker thread that decodes, reprojects and colours the requested frames (selected one first) into an LRU of 8 textures. |
 | `cirro/timebar.py` | `TimeBar` widget (step 7); the playback timing is in pure functions (`advance()`, `blend()`, `due()`, `step_frames()`), tested in `tests/test_timebar.py`; `load_speed()` / `save_speed()` for the speed setting. |
+| `cirro/back_to_now.py` | The rules of [Back to "Now"](#back-to-now), without GTK. |
 | `cirro/location.py` | Own location through the location portal (below). |
 | `cirro/radar_status.py` | Banner (no data, out of date) and the short failure toast texts. |
 | `cirro/banner_box.py` | Puts the banner above the map inside the page's content, so the map starts below it at every width. |
@@ -199,6 +202,42 @@ area and our ≥ 3.0 mm/h area (threshold picked to match the area
 fraction) agreed in **100 %** of pixels at zero offset and 98 % at
 ±1 px, so there is no systematic shift. A screenshot at zoom 9.5 over
 the Jade Bight shows the cells following the coast.
+
+# Back to "Now"
+
+Playback and most drags end away from "Now", and a map of a later time
+is easily read as the current rain (issue #149). Three ways back, their
+rules in `cirro/back_to_now.py`:
+
+- **Now** at the end of the time bar's label row pauses and selects the
+  analysis time (`TimeBar.show_now()`). It is shown whenever another
+  time is selected, and during the whole playback, so that it does not
+  blink away while the playhead passes "Now". Drawn 32 px high, its
+  touch target is 44 px (a transparent border). The row keeps that
+  height without the button: otherwise the map would change its size
+  each time. That costs the map 19 px. The label has two lines, so
+  that "Forecast +115 min" fits next to the button in the 300 px panel
+  too.
+- A drag or tap on the slider that ends near "Now" selects "Now": at
+  most two steps and at most 9 px away. For the radar that is one step
+  at 360 px (6 px per step), two next to the map in landscape and none
+  on the desktop, where a step is wide enough to hit. Two steps
+  everywhere would make the forecasts for +5 and +10 min unreachable
+  by touch, and in hourly layers the next two hours. Ctrl+Left and
+  Ctrl+Right reach every step. During playback nothing snaps.
+- A window seen again after more than 5 min out of sight selects "Now"
+  (`Away`, on the boot-time clock, which runs on while the phone
+  sleeps).
+
+Choosing another place keeps the time, so that places can be compared
+at the same forecast. Layers without a "Now" step (daily and climate
+maps, layers whose steps are all ahead) have no button, and nothing
+changes their time.
+
+Checked with GTK 4.14 on Ubuntu 24.04: slider drags and the button with
+a mouse under Xvfb (360 and 700 px wide), taps by touch under Broadway.
+A touch drag does not follow the finger fully under Broadway, before
+this change neither; it is not checked, nor is the phone.
 
 # Own location
 

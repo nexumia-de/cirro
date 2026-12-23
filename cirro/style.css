@@ -25,6 +25,20 @@
   padding: 0;
 }
 
+/* The time bar's first line: always as high as its "Now" button. */
+.cirro-time-label {
+  min-height: 44px;
+}
+/* Drawn 32 px high; the transparent border belongs to the 44 px target. */
+.cirro-now {
+  min-width: 32px;
+  min-height: 32px;
+  padding: 0 6px;
+  border: 6px solid transparent;
+  border-radius: 22px;
+  background-clip: padding-box;
+}
+
 /* Map Layers: the button that opens a layer's variants, and each variant
    in its list: touch targets of at least 44 px. */
 .cirro-variants > button {

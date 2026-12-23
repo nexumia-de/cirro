@@ -12,6 +12,7 @@ from gi.repository import Adw, Gdk, Gtk  # noqa: E402
 
 from cirro.add_place_bar import add_place_bar  # noqa: E402
 from cirro.map_buttons import MapButtons  # noqa: E402
+from cirro.timebar import TimeBar  # noqa: E402
 
 CIRRO = Path(__file__).parent.parent / "cirro"
 
@@ -87,6 +88,16 @@ def test_touch_class_is_at_least_44_px(styled):
 
     assert min(minimum(button("circular", "flat"))) < 44
     assert minimum(button("circular", "flat", "cirro-touch")) == (44, 44)
+
+
+def test_back_to_now_is_a_touch_target_that_moves_nothing(styled):
+    """Its row is as high without it, so the map keeps its size."""
+    bar = TimeBar()
+    hidden = minimum(bar)[1]
+    bar._to_now.set_visible(True)
+    width, height = minimum(bar._to_now)
+    assert width >= 44 and height == 44
+    assert minimum(bar)[1] == hidden
 
 
 def test_main_header_has_no_locate_or_search():
