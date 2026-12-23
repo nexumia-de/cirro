@@ -20,6 +20,7 @@ python.install_sources(
   'cirro/banner_box.py',
   'cirro/colors.py',
   'cirro/data_saver.py',
+  'cirro/decoding.py',
   'cirro/dmi.py',
   'cirro/dmi_source.py',
   'cirro/forward_swipe.py',

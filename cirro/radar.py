@@ -4,11 +4,15 @@ Layout and units: docs/data-sources.md, section 1. Pure functions, no
 GTK, so they are unit-tested with the recorded file in tests/data/.
 """
 
+import atexit
+import functools
 import io
 from dataclasses import dataclass
 from datetime import UTC, datetime
 
 import numpy as np
+
+from cirro.decoding import guarded, stop
 
 # Raw values are narrowed to uint16 (largest value seen: 2333); this
 # marks cells outside the radar coverage.
@@ -70,11 +74,20 @@ def parse_projdef(projdef):
     return params
 
 
-def _open(data):
+@functools.cache
+def _h5py():
+    """h5py, imported when the first member is read. Exit handlers run
+    last in, first out: registered after h5py's own, stop() runs before
+    it, in every process that decodes (cirro/decoding.py)."""
     import h5py
 
+    atexit.register(stop)
+    return h5py
+
+
+def _open(data):
     source = io.BytesIO(data) if isinstance(data, (bytes, bytearray)) else data
-    return h5py.File(source, "r")
+    return _h5py().File(source, "r")
 
 
 def _times(f):
@@ -121,6 +134,7 @@ def cell(grid, latitude, longitude):
     return None
 
 
+@guarded
 def sample(data, latitude, longitude):
     """Rain rate in mm/h at one point of a member, NaN outside the
     coverage. Reads one cell instead of decoding the whole frame, though
@@ -142,6 +156,7 @@ def sample(data, latitude, longitude):
         return (value * float(what["gain"]) + float(what["offset"])) * 12
 
 
+@guarded
 def sample_points(data, points):
     """Rain rates in mm/h at several (latitude, longitude) points of one
     member (NaN outside the coverage). The member is opened and its
@@ -178,6 +193,7 @@ def sample_points(data, points):
         return rates
 
 
+@guarded
 def peek(data):
     """(analysis time, valid time, forecast flag) of a member without
     decompressing its data, for the frame timeline."""
@@ -187,6 +203,7 @@ def peek(data):
         return _times(f)
 
 
+@guarded
 def decode(data):
     """Decode one `composite_rv_<time>_<lead>-hd5` member (bytes or path)."""
     with _open(data) as f:

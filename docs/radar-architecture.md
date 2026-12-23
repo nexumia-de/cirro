@@ -100,6 +100,7 @@ M2 animates the whole timeline:
 | `cirro/source.py` | `poll_latest()` (conditional range request, `304` → nothing new), `fetch_tar()` (whole timestamped tar), `fetch_analysis()` (a past `_000` member by two range requests), and the refresh policy `next_poll()` / `is_stale()`. |
 | `cirro/frames.py` | `FrameStore`: entries keyed by valid time, newer analysis wins; `timeline()` = analyses from −60 min to *t0* plus *t0*'s forecasts; `missing_past()`; disk cache with atomic writes; `radar.peek()` reads the times from the HDF5 attributes in 5 ms without decompressing the data. |
 | `cirro/radar_source.py` | `RadarSource` (GObject): loads the cache, then polls in a worker thread; fetches missing past analyses newest first (a `404` is remembered, other errors abort the round); signals `changed` and `failed`; `stale` property. |
+| `cirro/decoding.py` | `guarded` marks the functions that use h5py, `stop()` ends decoding before the process exits (section "Quitting"). |
 | `cirro/renderer.py` | `FrameRenderer`: worker thread that decodes, reprojects and colours the requested frames (selected one first) into an LRU of 8 textures. |
 | `cirro/timebar.py` | `TimeBar` widget (step 7); the playback timing is in pure functions (`advance()`, `blend()`, `due()`, `step_frames()`), tested in `tests/test_timebar.py`; `load_speed()` / `save_speed()` for the speed setting. |
 | `cirro/back_to_now.py` | The rules of [Back to "Now"](#back-to-now), without GTK. |
@@ -172,6 +173,28 @@ phosh-toolkit#100). GTK redraws at priority 120, idle sources run at
 slow phone needs longer per frame than the refresh interval, an idle
 source never runs. A decoded first frame that never reaches the map is
 the suspected cause of an empty map at start.
+
+## Quitting
+
+The workers are daemon threads, which Python freezes when it exits. One
+frozen while h5py decodes a member keeps h5py's global lock, and h5py's
+exit handler waits for that lock for ever; or HDF5 is closed under it
+and the process crashes (issue #155). Quitting the app 0–250 ms after
+its first frame, 45 times on the x86_64 dev container (h5py 3.10.0), left
+1 process hanging and 8 with a segmentation fault; with the fix below
+all 45 ended normally. Not measured on the phone.
+
+So `cirro/decoding.py` counts the running calls into h5py: every function
+in `cirro/radar.py` that opens a member is `guarded`, and `stop()` refuses
+new calls and waits for the running ones (12–55 ms each, at most 5 s).
+`main()` calls it when the application has quit, and an exit handler
+registered after h5py's own, so run before it, covers every other
+process, such as the tests. A worker that asks for a member after that
+ends with `SystemExit`, not an `Exception`: `FrameStore.load_cache()`
+deletes cached files that raise one. New code that uses h5py outside
+these functions needs `guarded` too and must return no h5py object.
+`tests/test_quit.py` quits in the middle of decoding in processes of
+their own.
 
 ## Layout
 

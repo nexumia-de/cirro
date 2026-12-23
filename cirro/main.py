@@ -19,6 +19,7 @@ from cirro import (  # noqa: E402
     SUPPORT_URL,
     USER_AGENT,
     VERSION_LABEL,
+    decoding,
     metainfo,
 )
 from cirro.data_saver import DataSaver, load_enabled, save_enabled  # noqa: E402
@@ -316,4 +317,8 @@ def main(argv):
     if os.environ.get("CIRRO_DEBUG"):
         for name in ("cirro", "phosh_toolkit.geocode", "phosh_toolkit.services"):
             logging.getLogger(name).setLevel(logging.DEBUG)
-    return Application().run(argv)
+    status = Application().run(argv)
+    # Also covers a quit while h5py is still being imported, before
+    # cirro/radar.py has registered its exit handler.
+    decoding.stop()
+    return status

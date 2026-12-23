@@ -1,0 +1,1 @@
+* **Update**: [Radar architecture](../radar-architecture.md), new section "Quitting" (issue #155): a process that exited while a worker thread decoded a radar frame hung for ever or crashed. `cirro/decoding.py` refuses new calls into h5py at the end and waits for the running ones; `tests/test_quit.py` quits while threads decode.
