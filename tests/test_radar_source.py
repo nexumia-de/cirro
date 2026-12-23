@@ -3,6 +3,7 @@ members (see test_frames.py), driven by a GLib main loop."""
 
 import urllib.error
 from datetime import timedelta
+from pathlib import Path
 
 import pytest
 
@@ -12,6 +13,8 @@ from gi.repository import GLib  # noqa: E402
 from test_frames import STEP, T0, member  # noqa: E402
 
 from cirro import frames, radar_source, source  # noqa: E402
+
+ROOT = Path(__file__).resolve().parent.parent
 
 
 def run_until_idle(rs, timeout=10):
@@ -115,3 +118,21 @@ def test_sleep_counts_towards_the_next_poll(tmp_path, monkeypatch):
     clock[0] += 3600
     rs.set_active(True)
     assert delays == [300, 1]
+
+
+def test_demo_data_is_a_complete_current_timeline():
+    """tests/data/demo, the recorded data the screenshots show
+    (CIRRO_DEMO_DATA), read through the real download code."""
+    source = radar_source.demo(ROOT / "tests" / "data" / "demo")
+    changed = []
+    source.connect("changed", lambda *_: changed.append(True))
+    source.set_active(True)
+    source.start()
+    run_until_idle(source)
+    # Drain the idle callbacks the worker queued.
+    while GLib.MainContext.default().iteration(False):
+        pass
+    timeline = source.store.timeline()
+    # 12 past analyses, the analysis and 24 forecasts.
+    assert len(timeline) == 37
+    assert not source.stale and changed

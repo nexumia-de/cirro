@@ -110,7 +110,7 @@ M2 animates the whole timeline:
 | `cirro/map_area.py` | The map with its buttons; decides by the map's height which of them have room (section "Layout"). |
 | `cirro/side_panel.py` | The page's content: the map and, below 400 sp of window height, the panel with the nowcast, time bar and legend to the right of the map (section "Layout"). |
 | `cirro/window.py` | Map, location button and marker, stale banner, time bar, legend. Polls, plays and tracks the location only while the window is mapped and not `suspended`. The map scale shows kilometres only and is hidden below 600 sp (an `AdwBreakpoint`): at 360 px it overlapped the OSM and DWD attribution, which has to stay readable. |
-| `cirro/main.py` | `app.playback-speed(f)`: stateful action behind the "Playback Speed" radio items of the main menu (0.5, 1, 2), kept in the key file `$XDG_CONFIG_HOME/cirro/settings.ini` (`[playback] speed=`). `app.step-time(n)`: n frames later (earlier if negative), Ctrl+Right / Ctrl+Left; an app action so that screenshots can activate it over D-Bus. About dialog with "What's New" from `cirro/metainfo.py`. |
+| `cirro/main.py` | `app.playback-speed(f)`: stateful action behind the "Playback Speed" radio items of the main menu (0.5, 1, 2), kept in the key file `$XDG_CONFIG_HOME/cirro/settings.ini` (`[playback] speed=`). `app.step-time(n)`: n frames later (earlier if negative), Ctrl+Right / Ctrl+Left; an app action so that screenshots can activate it over D-Bus. `app.whats-new` and the toast after an update ([release channels](release-channels.md)); About dialog with "What's New" from the toolkit's `release_notes`. |
 
 ## Recorded demo data
 
@@ -123,7 +123,7 @@ stale banner stays hidden. `tests/data/demo/` holds the analysis of
 it: the full tar (analysis and 24 forecasts, 8.2 MB), the 12 previous
 analyses as tars cut after their first member (as the range requests
 read them) and `composite_rv_LATEST.tar` as a symlink to the analysis.
-Screenshots and `tests/test_metainfo.py` use it.
+Screenshots and `tests/test_radar_source.py` use it.
 
 ## Refresh policy
 

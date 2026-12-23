@@ -31,7 +31,6 @@ python.install_sources(
   'cirro/map_area.py',
   'cirro/map_buttons.py',
   'cirro/map_press.py',
-  'cirro/metainfo.py',
   'cirro/namer.py',
   'cirro/nominatim.py',
   'cirro/nowcast.py',

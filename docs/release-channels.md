@@ -80,10 +80,25 @@ pushed by hand (`git tag v0.2.0 && git push origin v0.2.0`) on a commit
 whose newest metainfo release is `0.2.0`.
 
 The release notes reach users in GNOME Software ("What's New"), in the
-About dialog ("What's New", read from the installed metainfo by
-`cirro/metainfo.py`) and on the GitHub Release. The nightly app gets a
+app (read from the installed metainfo by the toolkit's `release_notes`)
+and on the GitHub Release. In the app they are in three places:
+
+- **Toast** "Updated to 0.9" with the button *What's New*, once, on the
+  first start with a window after an update that brought a feature
+  ([rules](../../phosh-toolkit/docs/shared-connection.md#after-an-update-whats_new)).
+  A login start without a window (`--background`) leaves it for the
+  start that opens one. It goes to the page in front
+  (`cirro/toasts.py`). The last version is kept in `whats-new.json` in
+  the app's data directory.
+- **What's New** in the main menu (`app.whats-new`): the missed releases,
+  else the last five.
+- The **About dialog**: the newest release.
+
+An entry is one sentence of at most 120 characters, so that it can be
+read there on the phone; the *Changelog* check fails longer ones that a
+pull request adds or changes. The nightly app gets a
 development release `<next>~dev.<date>.<commit>` with the pending
-fragments, so its About dialog shows what is new on `main`.
+fragments, so the app shows what is new on `main`.
 
 # Screenshots
 

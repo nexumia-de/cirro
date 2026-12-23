@@ -93,6 +93,7 @@ class Window(Adw.ApplicationWindow):
         menu.append("_Reload Radar", "win.reload")
         menu.append("_Preferences", "app.preferences")
         menu.append("_Report a Problem…", "app.report-problem")
+        menu.append("_What's New", "app.whats-new")
         menu.append("_About Weather Radar", "app.about")
         self._title = Adw.WindowTitle(title="Weather Radar")
         header = Adw.HeaderBar(title_widget=self._title)
@@ -497,8 +498,12 @@ class Window(Adw.ApplicationWindow):
         self.nowcast.set_failed(self._failed)
         self._update_banner()
 
+    def add_toast(self, toast):
+        """Show `toast` on the page in front (cirro/toasts.py)."""
+        self._page_toasts.add_toast(toast)
+
     def show_toast(self, title):
-        self._page_toasts.add_toast(Adw.Toast(title=title))
+        self.add_toast(Adw.Toast(title=title))
 
     def _on_failed(self, source, message, show):
         # No data at all is a state: banner and time bar, not a toast
