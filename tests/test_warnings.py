@@ -167,3 +167,26 @@ def test_detail_page_shows_the_instruction_as_body_text(warnings):
     assert heading.has_css_class("heading")
     assert not advice.has_css_class("dimmed")
     assert labels.index(heading) + 1 == labels.index(advice)
+
+
+def test_a_warning_is_titled_with_its_event(warnings):
+    gi = pytest.importorskip("gi")
+    gi.require_version("Adw", "1")
+    from gi.repository import Adw, Gtk
+
+    from cirro.warnings.view import WarningsDialog
+    from tests.widgets import descendants
+
+    if not Gtk.init_check():
+        pytest.skip("no display")
+    Adw.init()
+    frost = next(w for w in warnings if w.event == "frost")
+    fog = next(w for w in warnings if w.event == "fog")
+    dialog = WarningsDialog([frost, fog])
+    rows = descendants(dialog._list_page([frost, fog]), Adw.ActionRow)
+    assert [row.get_title() for row in rows] == ["Frost", "Fog"]
+    assert rows[0].get_subtitle().startswith("Level 1 of 4 · Minor\n")
+    # The official headline is on the detail page.
+    page = dialog._detail_page(frost)
+    assert page.get_title() == "Frost"
+    assert frost.headline in [label.get_label() for label in descendants(page, Gtk.Label)]

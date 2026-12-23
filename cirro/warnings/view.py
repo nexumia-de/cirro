@@ -87,7 +87,7 @@ class WarningsDialog(Adw.Dialog):
         rows = Gtk.ListBox(css_classes=["boxed-list"], selection_mode=Gtk.SelectionMode.NONE)
         for warning in warnings:
             row = Adw.ActionRow(
-                title=GLib.markup_escape_text(warning.headline or warning.event),
+                title=GLib.markup_escape_text(text.title(warning)),
                 subtitle=GLib.markup_escape_text(
                     f"{text.level(warning)}\n{text.period(warning, self._now)}"
                 ),
@@ -148,7 +148,7 @@ class WarningsDialog(Adw.Dialog):
             note = f"{warning.sender}\n{note}"
         box.append(_label(note, ["caption", "dimmed"]))
         return self._page(
-            warning.event.capitalize() or "Warning",
+            text.title(warning),
             Gtk.ScrolledWindow(
                 child=Adw.Clamp(child=box), hscrollbar_policy=Gtk.PolicyType.NEVER, vexpand=True
             ),

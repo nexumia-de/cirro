@@ -13,10 +13,12 @@ sources:
 
 - Below the nowcast and the sun/wind line, a full-width button for the
   selected place: "⚠ Frost warning" or "2 warnings: Frost, fog". It is
-  hidden while the place has no warning.
+  hidden while the place has no warning. It is 44 px high, a touch
+  target of its own right above the time bar.
 - In the places list, each row's subtitle starts with the same line.
 - The button opens a dialog (a bottom sheet on the phone) with the
-  warnings, most severe first: DWD's colour as a chip, the headline,
+  warnings, most severe first: DWD's colour as a chip, the event
+  ("Frost", not the headline "Official WARNING of FROST", issue #151),
   "Level 1 of 4 · Minor" in words (colour is never the only carrier)
   and the period ("Now until 08:00", "From Sun 22:00 until Mon 09:00",
   "Now, until further notice"). A row pushes the detail page inside the

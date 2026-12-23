@@ -51,3 +51,16 @@ def test_hint_only_while_no_place_is_saved(store):
     assert not view._hint.get_visible()
     store.remove(place)
     assert view._hint.get_visible()
+
+
+def test_the_own_row_without_a_position_says_what_a_tap_does(store):
+    view = PlacesView(store)
+    (own,) = view._rows()
+    assert own.get_subtitle() == "Tap to find your location"
+    # With a choice of places the default one is marked again.
+    store.add(51.31, 9.48, default_name="Kassel")
+    own, _ = view._rows()
+    assert own.get_subtitle() == "Tap to find your location · Default place"
+    store.update_own(50.1, 8.7)
+    own, _ = view._rows()
+    assert "Tap to find" not in own.get_subtitle()

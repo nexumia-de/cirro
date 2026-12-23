@@ -12,6 +12,7 @@ from cirro.locating import FINDING  # noqa: E402
 from cirro.pins import OWN_ICON, PLACE_ICON, status  # noqa: E402
 
 EMPTY_HINT = "No saved places yet. Add one to see its rain here."
+TAP_TO_FIND = "Tap to find your location"
 
 
 class PlacesView(Gtk.ScrolledWindow):
@@ -114,8 +115,10 @@ class PlacesView(Gtk.ScrolledWindow):
         if place.own and self._searching:
             notes.append(FINDING)
         elif not place.has_position:
-            notes.append("Unknown position")
-        if place is self._store.default:
+            # Only the own location can be without one: say what a tap does.
+            notes.append(TAP_TO_FIND)
+        # Alone and without a position there is nothing to be default of.
+        if place is self._store.default and (place.has_position or self._store.places()):
             notes.append("Default place")
         return " · ".join(notes)
 
@@ -160,7 +163,7 @@ class PlacesView(Gtk.ScrolledWindow):
             icon_name="view-more-symbolic",
             menu_model=menu,
             valign=Gtk.Align.CENTER,
-            css_classes=["flat"],
+            css_classes=["flat", "cirro-touch"],
             tooltip_text="Place Actions",
         )
         button.update_property([Gtk.AccessibleProperty.LABEL], [f"Actions for {place.title}"])

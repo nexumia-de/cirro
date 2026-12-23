@@ -133,7 +133,9 @@ There is no GTK in the model, so it is tested without a display
   libportal 0.7.1 and xdg-desktop-portal 1.18.4; an unknown message only
   loses the advice.
 - **No position**: the nowcast row reads "Your location is not known
-  yet", without a status next to it.
+  yet", without a status next to it. The row in the places list says what
+  a tap does, "Tap to find your location", and names the default place
+  only when there are saved places to choose from (issue #151).
 - The own location comes only from the portal; it can't be moved by
   hand (the [decision](decisions/own-location-pin.md) that allowed it
   is superseded). A `manual` flag in files from before is ignored.
@@ -191,14 +193,15 @@ has a problem, try again later". The same dialog is used two ways:
 
 The selected place's actions are in a menu button next to the nowcast
 sentence ("Place Actions"). Each sidebar row has the same menu, plus
-"Move Up"/"Move Down".
+"Move Up"/"Move Down"; both buttons are 44 px, so that a near miss in the
+list does not open the place.
 
 | Action | Effect |
 |---|---|
 | Add Place | Only for an unsaved point (search result, "Show Rain Here"): the "Add" button next to "Not saved" saves it and selects it. |
 | Rename… | `AdwAlertDialog` with an `AdwEntryRow` (Enter confirms). "Use Default Name" drops the custom name. |
 | Set as Default | The place selected at startup. Not offered for the place that already is the default one, in both menus. |
-| Delete | Removes the place. The toast offers "Undo", with no confirmation dialog. It shows on the page in front: on the list while the list covers the map (phone), on the map otherwise (`cirro/toasts.py`, issue #86). The map layers' toasts stay on the map. The own location can't be deleted. |
+| Delete | Removes the place. The toast offers "Undo", with no confirmation dialog. It shows on the page in front: on the list while the list covers the map (phone), on the map otherwise (`cirro/toasts.py`, issue #86). The map layers' toasts stay on the map. A long name wraps (`toasts.set_text()`), a toast's own title would be cut off at 360 px. The own location can't be deleted. |
 | Move Up / Move Down | Reorder in the sidebar (keyboard friendly; no drag and drop). |
 
 The issue asked for a bottom sheet on the phone and a popover on the

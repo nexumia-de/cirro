@@ -18,7 +18,9 @@ row reads "Add a place to see its rain" and the chart is hidden (the
 map's Search Places and Show My Location buttons are the way to a
 place); while a place is chosen on the map it reads "Pan the map to the new place"
 ([places](places.md)). A place selected before the first radar frames
-are in reads "Waiting for radar data"; My Location before its first fix
+are in reads "Waiting for radar data", and "No radar data" once loading
+failed, together with the banner and the time bar (`set_failed()`, issue
+#151); My Location before its first fix
 reads "Finding your location…" or "Your location is not known yet". No extra download: the
 values come from the [FrameStore](radar-architecture.md) frames the map
 animates.
@@ -58,7 +60,7 @@ Thresholds:
 | rain | dry from +25 min | Rain stops in 25 min |
 | rain | rain throughout | Rain for the next 2 hours |
 | rain / dry | no forecast frames | Raining now / No rain now |
-| no data | | No radar data for this place |
+| no value at the place | | No radar data for this place |
 
 Durations of an hour or more read "1 h 25 min".
 

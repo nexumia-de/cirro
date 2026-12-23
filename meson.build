@@ -28,6 +28,7 @@ python.install_sources(
   'cirro/legend.py',
   'cirro/locating.py',
   'cirro/main.py',
+  'cirro/map_area.py',
   'cirro/map_buttons.py',
   'cirro/map_press.py',
   'cirro/metainfo.py',

@@ -9,6 +9,7 @@ gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, Gtk  # noqa: E402
 
+from cirro import toasts as toast_text  # noqa: E402
 from cirro.layers import catalogue, demo  # noqa: E402
 from cirro.layers.legend import LayerLegend  # noqa: E402
 from cirro.layers.manager import LayerManager  # noqa: E402
@@ -46,6 +47,7 @@ class LayerControl:
         self._window = window
         self._timebar = timebar
         self._radar_legend = radar_legend
+        self._legend_box = legend_box
         self._toasts = toasts
         self._radar_timeline = radar_timeline
         self._map = simple_map
@@ -197,9 +199,13 @@ class LayerControl:
         widget = gesture.get_widget()
         viewport = self._map.get_viewport()
         latitude, longitude = viewport.widget_coords_to_location(widget, x, y)
+        self.manager.value_at(latitude, longitude, self._show_value)
 
-        def show(text):
-            if text:
-                self._toasts.add_toast(Adw.Toast(title=text, timeout=4, use_markup=False))
-
-        self.manager.value_at(latitude, longitude, show)
+    def _show_value(self, title, value):
+        """The value first; the layer is named below the map already, so
+        its name is only needed here with several layers on the map, or
+        on a short window, which hides the legends."""
+        named = len(self.manager.views()) == 1 and self._legend_box.get_visible()
+        toast = Adw.Toast(timeout=4)
+        toast_text.set_text(toast, value, "" if named else title)
+        self._toasts.add_toast(toast)

@@ -106,7 +106,9 @@
   background-clip: padding-box;
 }
 
-/* Warnings line under the nowcast: a full-width button. */
+/* Warnings line under the nowcast: a full-width button, a touch target
+   of 44 px right above the time bar. */
 .cirro-warnings {
-  padding: 4px 6px;
+  min-height: 44px;
+  padding: 0 6px;
 }

@@ -282,9 +282,9 @@ class LayerManager(GObject.Object):
         future.add_done_callback(lambda f: GLib.idle_add(done, f, priority=GLib.PRIORITY_DEFAULT))
 
     def value_at(self, latitude, longitude, callback, limit=2):
-        """callback(text) for each of up to `limit` shown layers that can
-        tell their value under a point, the base layer first. Returns
-        whether any was asked."""
+        """callback(layer title, value and time) for each of up to `limit`
+        shown layers that can tell their value under a point, the base
+        layer first. Returns whether any was asked."""
         asked = 0
         for view in self.views():
             if asked >= limit:
@@ -297,8 +297,8 @@ class LayerManager(GObject.Object):
                     asked += 1
                     when = f" · {clock(view.time)}" if view.time else ""
                     GLib.idle_add(
-                        lambda t=f"{view.layer.title}: {text}{when}": (
-                            callback(t),
+                        lambda title=view.layer.title, t=f"{text}{when}": (
+                            callback(title, t),
                             GLib.SOURCE_REMOVE,
                         )[1],
                         priority=GLib.PRIORITY_DEFAULT,
@@ -334,5 +334,5 @@ class LayerManager(GObject.Object):
             text = None
         if text:
             when = f" · {clock(time_)}" if time_ is not None else ""
-            callback(f"{layer.title}: {text}{when}")
+            callback(layer.title, f"{text}{when}")
         return GLib.SOURCE_REMOVE

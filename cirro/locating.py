@@ -5,18 +5,14 @@ issue #147)."""
 import gi
 
 gi.require_version("Adw", "1")
-gi.require_version("Gtk", "4.0")
-from gi.repository import Adw, Gtk, Pango  # noqa: E402
+from gi.repository import Adw  # noqa: E402
+
+from cirro import toasts  # noqa: E402
 
 FINDING = "Finding your location…"
 UNKNOWN = "Your location is not known yet"
 UNAVAILABLE = "Location unavailable"
 TURN_ON = "Turn on location in the system settings"
-
-# Width of the toast's text next to its two buttons at 360 px.
-TOAST_CHARS = 15
-# More lines than either sentence needs, up to Large Text.
-TOAST_LINES = 5
 
 # How a refusal reads in the message of `Location.failed`. libportal
 # 0.7.1 (libportal/location.c) says "StartLocation canceled" when the
@@ -56,22 +52,5 @@ def failed_toast(message):
     without a location."""
     toast = Adw.Toast(title=UNAVAILABLE, button_label="_Search", action_name="win.search")
     if refused(message):
-        # A toast's own title is one line, cut off at 360 px, and a label
-        # asks for the width of its whole text unless that is limited.
-        # Without `ellipsize` a wrapping label also insists on the width
-        # its line count needs, and with a wide font or Large Text the
-        # Search button is cut off instead; the text itself still wraps.
-        toast.set_custom_title(
-            Gtk.Label(
-                label=f"{UNAVAILABLE}\n<small>{TURN_ON}</small>",
-                use_markup=True,
-                xalign=0,
-                max_width_chars=TOAST_CHARS,
-                wrap=True,
-                wrap_mode=Pango.WrapMode.WORD_CHAR,
-                ellipsize=Pango.EllipsizeMode.END,
-                lines=TOAST_LINES,
-                css_classes=["heading"],
-            )
-        )
+        toasts.set_text(toast, UNAVAILABLE, TURN_ON, toasts.CHARS_WITH_BUTTON)
     return toast

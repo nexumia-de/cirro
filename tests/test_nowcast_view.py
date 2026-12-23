@@ -117,3 +117,24 @@ def test_the_chart_reports_that_it_comes_and_goes(view):
         assert events == ["map", "unmap"]
     finally:
         window.destroy()
+
+
+def test_failed_loading_is_not_waiting(view):
+    """The sentence agrees with the banner and the time bar (issue #151)."""
+    view.set_place(KASSEL)
+    view.set_failed(True)
+    assert view._sentence.get_label() == "No radar data"
+    view.set_failed(False)
+    assert view._sentence.get_label() == NO_DATA_YET
+    # Without a place the hint stays.
+    view.set_place(None)
+    view.set_failed(True)
+    assert view._sentence.get_label() == NO_PLACE
+
+
+def test_a_source_without_frames_ends_the_old_sentence(view):
+    view.set_place(KASSEL)
+    view._show(view._generation, series({60: 2.0}))
+    view.set_frames([], None)
+    assert view._sentence.get_label() == NO_DATA_YET
+    assert not view._chart_box.get_visible()

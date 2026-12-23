@@ -9,13 +9,16 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
 from gi.repository import Adw, Gdk, Gtk  # noqa: E402
-from widgets import descendants  # noqa: E402
 
 from cirro.add_place_bar import add_place_bar  # noqa: E402
 from cirro.layers.legend import LayerLegend  # noqa: E402
 from cirro.layers.overlay_notes import OverlayNotes  # noqa: E402
 from cirro.map_buttons import MapButtons  # noqa: E402
+from cirro.places import PlaceStore  # noqa: E402
+from cirro.places_view import PlacesView  # noqa: E402
 from cirro.timebar import TimeBar  # noqa: E402
+from cirro.warnings.view import WarningsButton  # noqa: E402
+from tests.widgets import descendants  # noqa: E402
 
 CIRRO = Path(__file__).parent.parent / "cirro"
 
@@ -112,6 +115,19 @@ def test_buttons_next_to_the_shown_layers_are_touch_targets(styled):
         (button,) = descendants(shown, Gtk.Button)
         width, height = minimum(button)
         assert width >= 44 and height == 44
+
+
+def test_the_warnings_line_is_a_touch_target(styled):
+    button = WarningsButton()
+    button.set_visible(True)
+    assert minimum(button)[1] == 44
+
+
+def test_a_places_menu_is_a_touch_target(styled, tmp_path):
+    view = PlacesView(PlaceStore(tmp_path / "places.json"))
+    (menu,) = descendants(view, Gtk.MenuButton)
+    assert menu.get_tooltip_text() == "Place Actions"
+    assert minimum(menu) == (44, 44)
 
 
 def test_main_header_has_no_locate_or_search():

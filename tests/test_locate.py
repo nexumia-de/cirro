@@ -1,8 +1,6 @@
 """Show My Location while it waits, when it failed and before the first
 fix (issue #147), in the real window with a stand-in for the portal."""
 
-import json
-
 import pytest
 
 gi = pytest.importorskip("gi")
@@ -10,10 +8,11 @@ gi.require_version("Adw", "1")
 gi.require_version("Shumate", "1.0")
 gi.require_version("Xdp", "1.0")
 
-from gi.repository import Adw, Gio, GLib, GObject, Gtk  # noqa: E402
-from widgets import descendants  # noqa: E402
+from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
 from cirro import locating  # noqa: E402
+from tests.fake_location import FakeLocation  # noqa: E402
+from tests.widgets import descendants  # noqa: E402
 
 SPINNER = getattr(Adw, "Spinner", Gtk.Spinner)
 BERLIN = {"id": "berlin", "latitude": 52.52, "longitude": 13.4, "name": "Berlin"}
@@ -25,80 +24,6 @@ NO_PORTAL = (
     "GDBus.Error:org.freedesktop.DBus.Error.ServiceUnknown: "
     "The name org.freedesktop.portal.Desktop was not provided by any .service files"
 )
-
-
-class FakeLocation(GObject.Object):
-    """Stands in for phosh_toolkit's Location; `error` fails at once."""
-
-    __gsignals__ = {
-        "changed": (GObject.SignalFlags.RUN_FIRST, None, (float, float, float)),
-        "failed": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
-    }
-    error = None
-
-    def __init__(self, distance_m):
-        super().__init__()
-        self.starts = 0
-
-    def start(self, window):
-        self.starts += 1
-        if self.error:
-            self.emit("failed", self.error)
-
-    def stop(self):
-        pass
-
-
-@pytest.fixture(scope="module")
-def app():
-    from cirro import main
-
-    # The style sheet is taken off the display again: it changes the
-    # sizes that later test files measure.
-    providers = []
-    add = Gtk.StyleContext.add_provider_for_display
-
-    def record(display, provider, priority):
-        providers.append((display, provider))
-        add(display, provider, priority)
-
-    with pytest.MonkeyPatch.context() as patch:
-        patch.setattr(Gtk.StyleContext, "add_provider_for_display", record)
-        app = main.Application()
-        app.set_flags(Gio.ApplicationFlags.NON_UNIQUE)
-        app.register()
-    assert providers
-    yield app
-    for display, provider in providers:
-        Gtk.StyleContext.remove_provider_for_display(display, provider)
-
-
-@pytest.fixture
-def make(app, monkeypatch, tmp_path):
-    """make(own=…, places=[…]) → (window, toasts)."""
-    # Recorded mode without a recording: no network and no radar frames.
-    monkeypatch.setenv("CIRRO_DEMO_DATA", str(tmp_path / "no-radar"))
-    from cirro import window
-
-    monkeypatch.setattr(window, "Location", FakeLocation)
-    windows = []
-
-    def build(own=None, places=(), default="own"):
-        path = tmp_path / "places.json"
-        path.write_text(
-            json.dumps({"version": 1, "default": default, "own": own or {}, "places": list(places)})
-        )
-        monkeypatch.setenv("CIRRO_DEMO_PLACES", str(path))
-        app._shared()
-        built = window.Window(app)
-        windows.append(built)
-        toasts = []
-        monkeypatch.setattr(built._page_toasts, "add_toast", toasts.append)
-        return built, toasts
-
-    yield build
-    for built in windows:
-        built.destroy()
 
 
 def sentence(window):
@@ -234,7 +159,7 @@ def test_my_location_row_without_a_position(make):
     assert own_row(window) == "Finding your location…"
     window.location.emit("failed", DENIED)
     assert (sentence(window), status(window)) == ("Your location is not known yet", "")
-    assert own_row(window) == "Unknown position"
+    assert own_row(window) == "Tap to find your location"
     assert len(toasts) == 1
 
 
@@ -265,7 +190,7 @@ def test_add_current_location_waits_and_fails(make):
     assert own_row(window) == "Finding your location…"
     window.location.emit("failed", DENIED)
     assert not spinning(window)
-    assert own_row(window) == "Unknown position"
+    assert own_row(window) == "Tap to find your location"
     assert toasts[0].get_action_name() == "win.search"
     window.lookup_action("add-current-location").activate(None)
     window.location.emit("changed", 50.1, 8.7, 20.0)

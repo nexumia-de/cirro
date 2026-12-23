@@ -107,6 +107,7 @@ M2 animates the whole timeline:
 | `cirro/location.py` | Own location through the location portal (below). |
 | `cirro/radar_status.py` | Banner (no data, out of date) and the short failure toast texts. |
 | `cirro/banner_box.py` | Puts the banner above the map inside the page's content, so the map starts below it at every width. |
+| `cirro/map_area.py` | The map with its buttons; decides by the map's height which of them have room (section "Layout"). |
 | `cirro/side_panel.py` | The page's content: the map and, below 400 sp of window height, the panel with the nowcast, time bar and legend to the right of the map (section "Layout"). |
 | `cirro/window.py` | Map, location button and marker, stale banner, time bar, legend. Polls, plays and tracks the location only while the window is mapped and not `suspended`. The map scale shows kilometres only and is hidden below 600 sp (an `AdwBreakpoint`): at 360 px it overlapped the OSM and DWD attribution, which has to stay readable. |
 | `cirro/main.py` | `app.playback-speed(f)`: stateful action behind the "Playback Speed" radio items of the main menu (0.5, 1, 2), kept in the key file `$XDG_CONFIG_HOME/cirro/settings.ini` (`[playback] speed=`). `app.step-time(n)`: n frames later (earlier if negative), Ctrl+Right / Ctrl+Left; an app action so that screenshots can activate it over D-Bus. About dialog with "What's New" from `cirro/metainfo.py`. |
@@ -135,9 +136,12 @@ pause while the window is hidden and catch up when it comes back.
 
 A failure with no data at all is a state, not an event (issue #87): the
 same banner shows "No radar data – check the connection" with "Retry",
-and the time bar says "No radar data" instead of "Loading radar…".
-Retry hides the banner and puts the time bar back to "Loading radar…"
-until the answer is in. Without frames the time bar disables only its
+the time bar says "No radar data" instead of "Loading radar…", and so does
+the nowcast sentence instead of "Waiting for radar data" (issue #151).
+Retry hides the banner and puts both back to loading and waiting
+until the answer is in. After a switch between DWD and DMI to a source
+without data the state is that source's: waiting while its request runs,
+"No radar data" if it had failed before. Without frames the time bar disables only its
 own play button and slider (`TimeBar._set_usable()`), so the Map Layers
 button that `cirro/layers/control.py` appends to it stays usable
 (issue #98). A failed manual reload with data on screen
@@ -226,6 +230,21 @@ list no longer breaks names ("Frankfur-t"). Checked at 720×360,
 desktop layouts are pixel-identical to before. A live resize
 (`xdotool windowsize` under Xvfb) through 1000×700, 720×360, 360×360,
 360×720 and 1000×380 moves the bar each time without GTK warnings.
+
+Narrow and short (issue #151): up to 480 sp of height the legends and
+the line with sun and wind go as well, so that at 360×294, the smallest
+window, the time bar is not below the window's edge. What lies on the
+map depends on the map's own height, which the banner, the chart, the
+warnings and a legend change too, so `cirro/map_area.py` is an
+`AdwBreakpointBin` around the map: below 241 px the zoom buttons are
+hidden (pinching still zooms), because Search lay on top of them; below
+152 px Search and Show My Location are side by side; below 96 px, which
+only the smallest window with warnings has, they are hidden too (Search
+is also in the list's Add Place menu). The map gives way down to 52 px.
+`tests/test_map_area.py` and `tests/test_window_states.py` pin the
+heights 294, 400, 480, 500 and 720 at 360 px with two warnings, without
+the banner; with the banner ("No radar data") a window of 294 px is
+still too low. Not checked on the phone.
 
 ## Alignment check
 
