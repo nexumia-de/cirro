@@ -15,9 +15,12 @@ gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, Gtk  # noqa: E402
 
-from cirro.map_buttons import ATTRIBUTION_HEIGHT, TOUCH_SIZE  # noqa: E402
+from cirro.map_buttons import TOUCH_SIZE  # noqa: E402
 
 GAP = 6
+# The buttons stay clear of the attribution at the lower edge of the map,
+# which wraps to three lines at 360 px.
+ATTRIBUTION_HEIGHT = 52
 # libshumate's two zoom buttons with their margin; measured with
 # libshumate 1.2, tests/test_map_area.py checks it.
 ZOOM_HEIGHT = 89
@@ -41,8 +44,16 @@ class MapArea(Adw.BreakpointBin):
         overlay = Gtk.Overlay(child=simple_map)
         overlay.add_overlay(crosshair)
         # Hidden through a parent: the window hides the buttons itself
-        # while a place is chosen on the map.
-        corner = Adw.Bin(child=buttons, halign=Gtk.Align.END, valign=Gtk.Align.END)
+        # while a place is chosen on the map. The margins are the parent's
+        # own: around the buttons they would be part of it and keep
+        # touches from the map.
+        corner = Adw.Bin(
+            child=buttons,
+            halign=Gtk.Align.END,
+            valign=Gtk.Align.END,
+            margin_end=GAP,
+            margin_bottom=ATTRIBUTION_HEIGHT,
+        )
         overlay.add_overlay(corner)
         super().__init__(child=overlay, width_request=1, height_request=MIN_HEIGHT)
         no_zoom = (simple_map, "show-zoom-buttons", False)

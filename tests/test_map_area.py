@@ -13,7 +13,7 @@ gi.require_version("Shumate", "1.0")
 from gi.repository import Adw, Gdk, GLib, Gtk, Shumate  # noqa: E402
 
 from cirro import map_area  # noqa: E402
-from cirro.map_buttons import ATTRIBUTION_HEIGHT, MapButtons  # noqa: E402
+from cirro.map_buttons import MapButtons  # noqa: E402
 from tests.widgets import descendants  # noqa: E402
 
 CSS = Path(__file__).parent.parent / "cirro" / "style.css"
@@ -37,7 +37,7 @@ def make():
 
     def build(height):
         simple_map, buttons = Shumate.SimpleMap(), MapButtons()
-        area = map_area.MapArea(simple_map, Adw.Bin(), buttons)
+        area = map_area.MapArea(simple_map, Adw.Bin(visible=False), buttons)
         # Gives the area exactly this height.
         paned = Gtk.Paned(
             orientation=Gtk.Orientation.VERTICAL,
@@ -86,8 +86,18 @@ def test_nothing_overlaps(make, height, zoom):
     for button in own:
         rect = bounds(button, area)
         assert rect.get_y() >= 0
-        assert rect.get_y() + rect.get_height() <= height - ATTRIBUTION_HEIGHT
+        assert rect.get_y() + rect.get_height() <= height - map_area.ATTRIBUTION_HEIGHT
         assert rect.get_width() >= 44 and rect.get_height() >= 44
+
+
+def test_the_map_takes_touches_beside_the_buttons(make):
+    area, _, own = make(425)
+    simple_map = area.get_child().get_child()
+    lowest = bounds(own[1], area)
+    right = lowest.get_x() + lowest.get_width() + 3
+    below = lowest.get_y() + lowest.get_height() + 10
+    for x, y in ((right, lowest.get_y() + 10), (lowest.get_x() + 10, below)):
+        assert area.pick(x, y, Gtk.PickFlags.DEFAULT).is_ancestor(simple_map)
 
 
 def test_everything_is_back_on_a_higher_map(make):
