@@ -50,6 +50,7 @@ python.install_sources(
   'cirro/radar_source.py',
   'cirro/radar_status.py',
   'cirro/renderer.py',
+  'cirro/sampling.py',
   'cirro/settings_file.py',
   'cirro/side_panel.py',
   'cirro/source.py',

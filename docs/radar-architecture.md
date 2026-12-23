@@ -206,8 +206,8 @@ window used to stay in memory with its map, textures and worker threads
 `Window._release()`, called once the window is `closed()`, lets go of the
 rest: the handlers on the application's warnings and data saver, on the
 radar source and on the location, the workers (`FrameRenderer.stop()`,
-`Namer.stop()`, `LayerManager.close()`) and the helpers that are no
-widgets but hold some.
+`NowcastView.stop()`, `PlacesRain.stop()`, `Namer.stop()`,
+`LayerManager.close()`) and the helpers that are no widgets but hold some.
 
 - **What held the window**, besides those: chains through GTK that
   Python's cycle collector cannot follow. A widget's own children, its
@@ -225,6 +225,15 @@ widgets but hold some.
   GTK must not be used, perhaps while the next window draws. So
   `_release()` has them collected on the main thread at once, and again
   every 5 s for a minute while a worker still holds the window.
+- **Workers that sample the radar** (nowcast, places list) hold no widget
+  (`cirro/sampling.py`). They used to hold the window and to read all 37
+  frames after it was closed (issue #177): with 12 test runs side by side
+  on 4 cores every window was freed, but 5.6–10.4 s after closing (36
+  runs). Only ending the worker early is not enough: it then lets go of
+  the nowcast last, and 66–132 widgets of 4 windows were destroyed on the
+  worker (16 of 16 runs). So a worker gets the frames and a cancel flag,
+  and its answer finds the widget through a weak reference on the main
+  thread. A new worker must do the same.
 - Late answers find a window without widgets: `add_toast()` and
   `_update_active()` ask `closing.closed(self)`, the other sources are
   disconnected or stopped. The next window may be open by then, so
