@@ -79,10 +79,38 @@ Clone with `--recurse-submodules` (or run `git submodule update --init`):
 
 ```sh
 PYTHONPATH=toolkit/lib python3.12 -m cirro   # from the source tree
-PHOSH_TOOLKIT_TEST_KEYRING=memory dbus-run-session -- xvfb-run -a python3.12 -m pytest   # tests/ (pyproject.toml)
 ../phosh-toolkit/scripts/screenshot.sh -o shot.png -e PYTHONPATH=$PWD/toolkit/lib -- python3.12 -m cirro
 ../phosh-toolkit/scripts/screenshot.sh -W 1000 -H 700 -o wide.png -e PYTHONPATH=$PWD/toolkit/lib -- python3.12 -m cirro
 ```
+
+Before every push:
+
+```sh
+scripts/check.sh
+```
+
+It is the command CI's jobs `test` and `lint` call
+([check command](../../phosh-toolkit/docs/check-command.md)): it installs
+missing apt packages, checks out the submodule `toolkit/`, validates the
+metadata, runs the tests, Ruff and the type check, and prints
+`check: passed.` at the end. `scripts/check.sh test` and
+`scripts/check.sh lint` run one job; arguments after `test` go to pytest:
+
+```sh
+scripts/check.sh test tests/test_places.py -k restore
+```
+
+- The Flatpak build, REUSE and the changelog check are not part of it.
+- `lint` needs `python3-venv`, which it does not install; CI and the cloud
+  hosts have it.
+- It puts `toolkit/` back to the committed commit: after moving the
+  submodule to another tag, `git add toolkit` first.
+- With the pinned toolkit (v0.17.0) two test runs started at the same
+  moment meet at apt's lock and one stops; start it again. Newer tags
+  leave apt alone when nothing is missing.
+- Do not run its tests inside a real desktop or Phosh session: they keep
+  the session's runtime directory, and a document portal they start can
+  unmount the real one (nexumia-de/phosh-toolkit#178, to do in issue #165).
 
 Run from the source tree, the app adds `data/icons` to the icon theme
 search path, because the icons are not installed. The folder is laid out
@@ -120,21 +148,26 @@ position from a small driver script.
 
 # Code quality
 
-Ruff (lint and format) and mypy run in the `lint` job of
-`.github/workflows/tests.yml`, with the exact versions of
-`requirements-dev.txt` in a venv (dev tools, not bundled; Dependabot's
-`pip` entry updates them). Locally:
+Ruff (lint and format) and mypy run with the exact versions of
+`requirements-dev.txt` in a temporary venv (dev tools, not bundled;
+Dependabot's `pip` entry updates them):
+
+```sh
+scripts/check.sh lint
+```
+
+To fix what it finds, install the same tools into a venv that stays:
 
 ```sh
 python3 -m venv /tmp/lint && /tmp/lint/bin/pip install -r requirements-dev.txt
 ```
 
 ```sh
-/tmp/lint/bin/ruff check . && /tmp/lint/bin/ruff format --check .
+/tmp/lint/bin/ruff check --fix . && /tmp/lint/bin/ruff format .
 ```
 
 ```sh
-PATH=/tmp/lint/bin:$PATH python3 build-aux/mypy_ratchet.py
+PATH=/tmp/lint/bin:$PATH python3 build-aux/mypy_ratchet.py --update
 ```
 
 The ratchet runs mypy (`check_untyped_defs`, settings in

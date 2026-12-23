@@ -53,8 +53,14 @@ workspace/
 bash phosh-toolkit/setup.sh
 ```
 
-Run from the source tree with `python3 -m cirro`, test with
-`python3 -m pytest`. Details, including the Flatpak build:
+Run from the source tree with `python3 -m cirro`. Before every push, run
+the tests and lint as CI does:
+
+```sh
+scripts/check.sh
+```
+
+Details, including the Flatpak build:
 [docs/dev-environment.md](docs/dev-environment.md).
 
 Agent rules: [AGENTS.md](AGENTS.md). Knowledge bundle:
