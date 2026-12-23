@@ -25,6 +25,19 @@
   padding: 0;
 }
 
+/* Map Layers: the button that opens a layer's variants, and each variant
+   in its list: touch targets of at least 44 px. */
+.cirro-variants > button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+}
+.cirro-variant {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 6px;
+}
+
 /* Swatch of a coloured class in a map layer's legend. */
 .cirro-legend-chip {
   min-width: 10px;

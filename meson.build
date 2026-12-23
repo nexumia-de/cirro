@@ -74,6 +74,7 @@ python.install_sources(
   'cirro/layers/station_layer.py',
   'cirro/layers/station_view.py',
   'cirro/layers/timeaxis.py',
+  'cirro/layers/variant_row.py',
   'cirro/layers/view.py',
   'cirro/layers/wfs.py',
   'cirro/layers/wms.py',

@@ -1,7 +1,7 @@
 ---
 type: Decision Record
-title: Layer picker rows name the variant in the subtitle
-description: In the Map Layers dialog the chosen variant is the first part of a wrapping subtitle, subtitles use plain words, and model names move next to the legend, which names the layer shown.
+title: Layer picker rows name the variant in the subtitle and show the layer when tapped
+description: In the Map Layers dialog a tap on a row shows the layer, a button at its end chooses the variant, the chosen variant is the first part of a wrapping subtitle, subtitles use plain words, and model names move next to the legend, which names the layer shown.
 tags: [decision, map, layers, design]
 generated: { by: claude-code/2.1.332, at: 2026-11-30T12:30:00Z }
 ---
@@ -9,7 +9,9 @@ generated: { by: claude-code/2.1.332, at: 2026-11-30T12:30:00Z }
 # Status
 
 Accepted on 2026-11-30 by the cloud sprint, by best practice; the owner
-delegated such decisions on 2026-11-30 (issue #92).
+delegated such decisions on 2026-11-30 (issue #92). Changed on
+2026-12-23 (issue #145): the row is no longer an `AdwComboRow`; the
+firm's decision, along the issue's proposal.
 
 # Context
 
@@ -19,13 +21,26 @@ models ("ICON-EU model", "AICON, ~28 km", "NowCastMIX") and said
 "· overlay" on half of the rows. The map did not say which layer it
 showed; "Updated …" in the header was always the radar's time.
 
+As an `AdwComboRow` the whole row opened the list of variants, while the
+rows without variants turned their layer on. Choosing the ticked variant,
+usually the wanted one, did nothing, because `notify::selected` is only
+emitted for another one (issue #145).
+
 # Decision
 
-- A row with variants stays one `AdwComboRow`, with `use-subtitle`:
-  no value next to the title. Its subtitle is "variant · note" and
-  wraps, so nothing is cut. A second row below the chosen layer was
-  rejected: the variant of a layer that is not chosen would be hidden,
-  and choosing a variant is how such a layer is chosen.
+- A tap on a row uses its radio button or switch, with or without
+  variants.
+- A row with variants stays one row (`VariantRow`, an `AdwActionRow`)
+  with a button at its end that opens the list; in overlay rows it is
+  before the switch, so all switches line up. Choosing a variant, also
+  the ticked one, shows the layer; opening the list alone changes
+  nothing. There is no value next to the title: the subtitle is
+  "variant · note" and wraps, so nothing is cut. A second row below the
+  chosen layer was rejected: the variant of a layer that is not chosen
+  would be hidden.
+- Keeping the combo row and turning the layer on when its list opens was
+  rejected: a look at the list would already change the map, and a
+  second tap would still be needed to close it.
 - `Layer.note` is plain words (area, reach); the model is
   `Layer.details`, or `Variant.details` where a variant comes from
   another model. "overlay" is not written: the switch says it.
@@ -40,12 +55,9 @@ showed; "Updated …" in the header was always the radar's time.
 
 - Overlays have no legend; their details are shown in a line each below
   the legend ([map layers](../map-layers.md), issue #104).
-- libadwaita sets the subtitle to the variant alone: before
-  `notify::selected` in 1.5, after it in later versions (read in
-  `adw-combo-row.c` on 2026-11-30). The picker therefore sets its own
-  subtitle on `notify::selected` and again on `notify::subtitle`. Run
-  on 1.5, 1.7.6 and 1.10.0 (the libadwaita of `org.gnome.Platform//51`,
-  the Flatpak's runtime): the note stays after a variant is chosen; a
-  test also writes the subtitle the way later versions do.
-- To reverse: in `cirro/layers/picker.py` build the rows without
-  `use_subtitle` and pass `subtitle(layer)`.
+- The list is Cirro's own (`GtkMenuButton`, `GtkPopover`, `GtkListBox`),
+  with rows of at least 44 px; it scrolls when long and opens at the
+  ticked variant.
+- To reverse: in `cirro/layers/picker.py` build the rows with variants as
+  `AdwComboRow` again (before issue #145), and turn the layer on when the
+  list opens.

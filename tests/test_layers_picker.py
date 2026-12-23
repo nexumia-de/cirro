@@ -1,5 +1,8 @@
-"""The layer picker's rows at phone width (issue #92): the chosen variant
-is in the subtitle, which wraps, not in a value label that is cut."""
+"""The layer picker's rows: the chosen variant is in the subtitle, which
+wraps, not in a value label that is cut (issue #92); a tap on a row shows
+the layer, the button at its end chooses the variant (issue #145)."""
+
+from types import SimpleNamespace
 
 import pytest
 
@@ -7,9 +10,11 @@ gi = pytest.importorskip("gi")
 gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, Gtk  # noqa: E402
+from widgets import descendants  # noqa: E402
 
 from cirro.layers import catalogue, picker  # noqa: E402
 from cirro.layers.control import shown_title  # noqa: E402
+from cirro.layers.variant_row import VariantRow  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not Gtk.init_check(), reason="no display")
 
@@ -26,17 +31,127 @@ def test_subtitle_names_the_variant_then_the_note():
 
 def test_variant_row_keeps_the_variant_in_the_subtitle():
     Adw.init()
-    layer = catalogue.get("precip-eu")
-    row = picker._variant_row(layer, 0)
-    assert row.get_use_subtitle()
+    row = VariantRow(catalogue.get("precip-eu"), 0, Gtk.CheckButton())
     assert row.get_subtitle() == "1 hour · Europe"
-    row.set_selected(3)
+    pick(row, 3)
     assert row.get_subtitle() == "24 hours · Europe"
-    # libadwaita after 1.5 writes the variant alone after notify::selected.
-    row.set_subtitle("24 hours")
-    assert row.get_subtitle() == "24 hours · Europe"
+
+
+def test_a_saved_variant_that_is_gone_is_the_last_one():
+    Adw.init()
+    layer = catalogue.get("precip-eu")
+    row = VariantRow(layer, 99, Gtk.CheckButton())
+    assert row.selected == len(layer.variants) - 1
 
 
 def test_shown_title():
     assert shown_title(catalogue.get("pollen"), 3) == "Pollen · Birch"
     assert shown_title(catalogue.get("lightning"), 0) == "Lightning Areas"
+
+
+class Manager:
+    """The part of LayerManager the picker uses, without a map."""
+
+    def __init__(self, base=catalogue.RADAR, variant=0):
+        self.base_id, self.base_variant = base, variant
+        self.overlays = {}
+        self.calls = 0
+
+    def set_base(self, layer_id, variant=0):
+        self.calls += 1
+        self.base_id, self.base_variant = layer_id, variant
+
+    def set_overlay(self, layer_id, enabled, variant=0):
+        self.calls += 1
+        self.overlays.pop(layer_id, None)
+        if enabled:
+            self.overlays[layer_id] = SimpleNamespace(variant_index=variant)
+
+    @property
+    def shown(self):
+        return {name: view.variant_index for name, view in self.overlays.items()}
+
+
+@pytest.fixture
+def rows_of():
+    """Opens the picker in a window; its rows by title."""
+    Adw.init()
+    # A switch changes when its animation ends.
+    settings = Gtk.Settings.get_default()
+    animations = settings.props.gtk_enable_animations
+    settings.props.gtk_enable_animations = False
+    window = Adw.Window(default_width=360, default_height=720)
+    window.present()
+
+    def rows(manager):
+        dialog = picker.LayerPicker(manager)
+        dialog.present(window)
+        return {row.get_title(): row for row in descendants(dialog, Adw.ActionRow)}
+
+    yield rows
+    window.destroy()
+    settings.props.gtk_enable_animations = animations
+
+
+def pick(row, index):
+    """Choose a variant in the row's list, as a tap on it does."""
+    row.variants.emit("row-activated", row.variants.get_row_at_index(index))
+
+
+def title(layer_id):
+    return catalogue.get(layer_id).title
+
+
+def test_tapping_a_base_row_shows_the_layer_with_its_variant(rows_of):
+    # Issue #145: the row only opened the list of variants.
+    manager = Manager()
+    rows = rows_of(manager)
+    rows[title("precip-eu")].activate()
+    assert (manager.base_id, manager.base_variant) == ("precip-eu", 0)
+    rows["Rain Radar"].activate()
+    assert manager.base_id == catalogue.RADAR
+
+
+def test_tapping_an_overlay_row_switches_it_on_and_off(rows_of):
+    manager = Manager()
+    row = rows_of(manager)[title("wind-barbs")]
+    row.activate()
+    assert manager.shown == {"wind-barbs": 0}
+    row.activate()
+    assert manager.shown == {}
+
+
+def test_picking_the_ticked_variant_shows_the_layer(rows_of):
+    manager = Manager()
+    rows = rows_of(manager)
+    pick(rows[title("precip-eu")], 0)
+    assert (manager.base_id, manager.base_variant) == ("precip-eu", 0)
+    pick(rows[title("wind-barbs")], 0)
+    assert manager.shown == {"wind-barbs": 0}
+
+
+def test_picking_another_variant_shows_it_and_the_row_keeps_it(rows_of):
+    manager = Manager()
+    rows = rows_of(manager)
+    rain, wind = rows[title("precip-eu")], rows[title("wind-barbs")]
+    pick(rain, 2)
+    assert (manager.base_id, manager.base_variant) == ("precip-eu", 2)
+    pick(wind, 1)
+    assert manager.shown == {"wind-barbs": 1}
+    # Away and back: the variant is still the row's.
+    rows["Rain Radar"].activate()
+    rain.activate()
+    assert (manager.base_id, manager.base_variant) == ("precip-eu", 2)
+    wind.activate()
+    wind.activate()
+    assert manager.shown == {"wind-barbs": 1}
+
+
+def test_what_is_shown_already_is_not_loaded_again(rows_of):
+    manager = Manager("precip-eu", 1)
+    manager.overlays["wind-barbs"] = SimpleNamespace(variant_index=1)
+    rows = rows_of(manager)
+    rows[title("precip-eu")].activate()
+    pick(rows[title("precip-eu")], 1)
+    pick(rows[title("wind-barbs")], 1)
+    assert manager.calls == 0
