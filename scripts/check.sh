@@ -6,7 +6,7 @@
 # Usage: scripts/check.sh [test [PYTEST-ARGUMENT...] | lint]
 #
 #   test     metadata and the tests; pytest arguments narrow the run, e.g.
-#            scripts/check.sh test tests/test_places.py -k rename
+#            scripts/check.sh test tests/test_places.py -k restore
 #   lint     Ruff and the type check, at the versions requirements-dev.txt
 #            pins
 #   (none)   both
