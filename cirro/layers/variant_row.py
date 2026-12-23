@@ -8,6 +8,7 @@ import gi
 gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, GLib, GObject, Gtk, Pango  # noqa: E402
+from phosh_toolkit.widgets import weakly  # noqa: E402
 
 # The list of variants scrolls beyond this height.
 LIST_HEIGHT = 320
@@ -35,7 +36,7 @@ class VariantRow(Adw.ActionRow):
         self.variants = Gtk.ListBox(selection_mode=Gtk.SelectionMode.NONE)
         for variant in layer.variants:
             self.variants.append(self._variant(variant.label))
-        self.variants.connect("row-activated", self._on_activated)
+        self.variants.connect("row-activated", weakly(self._on_activated))
         self._popover = Gtk.Popover(
             css_classes=["menu"],
             child=Gtk.ScrolledWindow(
@@ -56,7 +57,7 @@ class VariantRow(Adw.ActionRow):
         button.update_property([Gtk.AccessibleProperty.LABEL], [f"Choose Variant of {layer.title}"])
         self.add_suffix(button)
         self.select(selected)
-        self._popover.connect("map", self._on_opened)
+        self._popover.connect("map", weakly(self._on_opened))
 
     def _variant(self, label):
         box = Gtk.Box(spacing=12)

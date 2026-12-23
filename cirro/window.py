@@ -6,6 +6,7 @@ import gi
 
 gi.require_version("Shumate", "1.0")
 from gi.repository import Adw, Gio, GLib, GObject, Gtk, Shumate  # noqa: E402
+from phosh_toolkit import closing  # noqa: E402
 from phosh_toolkit.location import Location  # noqa: E402
 from phosh_toolkit.place_search import SearchDialog  # noqa: E402
 
@@ -67,6 +68,8 @@ class Window(Adw.ApplicationWindow):
         super().__init__(application=app, title="Weather Radar")
         self.set_default_size(800, 600)
         self.set_size_request(360, 294)
+        # Closed dialogs are emptied, else they stay in memory (issue #172).
+        closing.Closer("cirro").follow(self)
         self._entries = []
         self._centre_on_fix = False
         self._selected = None  # id of the selected place

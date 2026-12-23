@@ -178,6 +178,26 @@ slow phone needs longer per frame than the refresh interval, an idle
 source never runs. A decoded first frame that never reaches the map is
 the suspected cause of an empty map at start.
 
+## Closed dialogs
+
+The window has no navigation view, only dialogs. `closing.Closer` of
+phosh-toolkit empties each one after it was closed; before, the warnings,
+the preferences and the layer picker stayed in memory until the app quit
+(issue #172, [closed pages](../../phosh-toolkit/docs/closed-pages.md)).
+
+- No worker, timer or idle callback answers to a dialog of Cirro's own,
+  so none asks `closing.closed()`. One that is added must.
+- A widget whose own child calls it holds itself: the picker's rows
+  (`picker.py`, `shown_now.py`, `overlay_row.py`, `variant_row.py`)
+  connect with `widgets.weakly()`.
+- `tests/test_closed_dialogs.py` opens, uses and closes every dialog; a
+  new dialog gets an entry in its `OPEN`. It watches GTK's object
+  (`GObject.weak_ref()`): Python's `weakref` ends with the wrapper.
+- Not with toolkit v0.22.0: its `weakly()` drops clicks with the GNOME 51
+  runtime's PyGObject (nexumia-de/phosh-toolkit#229). Tried with 3.56.2:
+  Enter in the place search and typing in Report a Problem did nothing.
+  CI's PyGObject 3.48 does not show it.
+
 ## Quitting
 
 The workers are daemon threads, which Python freezes when it exits. One

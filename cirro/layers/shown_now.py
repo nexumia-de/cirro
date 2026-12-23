@@ -6,6 +6,7 @@ import gi
 
 gi.require_version("Adw", "1")
 from gi.repository import Adw  # noqa: E402
+from phosh_toolkit.widgets import weakly  # noqa: E402
 
 from cirro.layers import catalogue  # noqa: E402
 from cirro.layers.overlay_row import OverlayRow  # noqa: E402
@@ -71,5 +72,8 @@ class ShownNow(Adw.PreferencesGroup):
         if not layer.variants:
             return Adw.ActionRow(title=layer.title, subtitle=subtitle(layer))
         row = VariantRow(layer, self._manager.base_variant)
-        row.connect("chosen", lambda _row, variant: self._choose_base(layer.id, variant))
+        row.connect("chosen", weakly(self._on_chosen))
         return row
+
+    def _on_chosen(self, _row, variant):
+        self._choose_base(self._base_id, variant)
