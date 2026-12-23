@@ -17,7 +17,8 @@ row reads "Add a place to see its rain" and the chart is hidden (the
 map's Search Places and Show My Location buttons are the way to a
 place); while a place is chosen on the map it reads "Pan the map to the new place"
 ([places](places.md)). A place selected before the first radar frames
-are in reads "Waiting for radar data". No extra download: the
+are in reads "Waiting for radar data"; My Location before its first fix
+reads "Finding your location…" or "Your location is not known yet". No extra download: the
 values come from the [FrameStore](radar-architecture.md) frames the map
 animates.
 

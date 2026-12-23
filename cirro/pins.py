@@ -8,6 +8,8 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Shumate", "1.0")
 from gi.repository import GObject, Gtk, Shumate  # noqa: E402
 
+from cirro import locating  # noqa: E402
+
 OWN_ICON = "find-location-symbolic"
 PLACE_ICON = "mark-location-symbolic"
 # Height of a pin (`.cirro-pin` in style.css).
@@ -91,9 +93,7 @@ class PinLayer(Shumate.MarkerLayer):
             classes.append("suggested-action")
         name = place.title
         if place.own:
-            state = status(place)
-            if not self._live:
-                state = "My location, last known"
+            state = locating.label(place, self._live)
             label = f"{name}, {state}" if name != "My Location" else state
         else:
             label = name
