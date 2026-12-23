@@ -203,7 +203,6 @@ class Window(Adw.ApplicationWindow):
         view = Adw.ToolbarView()
         # Under the map, or next to it on a short window (issue #107).
         self._side = SidePanel(
-            view,
             Adw.Clamp(maximum_size=560, child=bottom),
             banner_box(self._banner, self._toasts),
         )

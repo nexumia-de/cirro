@@ -53,11 +53,19 @@ def test_nearest_within():
 
 def test_place_wind_line():
     pytest.importorskip("gi")
-    from cirro.place_details import sun_text, wind_text
+    from cirro.place_details import sun_short, sun_text, wind_short, wind_text
 
     stations = wfs.parse(DATA, "SPEED")
     measured = datetime(2026, 11, 7, 12, tzinfo=UTC)
     text = wind_text(stations, 50.11, 8.68, measured)
-    assert text.startswith("Wind ") and " km · " in text
+    what, where = text.split("\n")
+    assert what.startswith("Wind ") and "km/h" in what
+    assert where.startswith("Measured at ") and where.endswith(" km away")
     assert wind_text(stations, 40.0, 3.0, measured) is None
-    assert sun_text(78.2, 15.6, datetime(2026, 6, 21).date()) == "No sunset today"
+    short = wind_short(stations, 50.11, 8.68)
+    assert short.startswith("Wind ") and "km" not in short
+    assert wind_short(stations, 40.0, 3.0) is None
+    midsummer = datetime(2026, 6, 21).date()
+    assert sun_text(78.2, 15.6, midsummer) == "No sunset today"
+    assert sun_short(78.2, 15.6, midsummer) == "No sunset today"
+    assert sun_short(50.11, 8.68, midsummer).startswith("Sun ↑ ")

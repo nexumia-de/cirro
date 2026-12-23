@@ -1,5 +1,5 @@
-"""Point nowcast below the map: a sentence and a 2-hour bar chart of the
-rain rate at the selected place (docs/nowcast.md)."""
+"""Point nowcast below the map: a sentence and, with any rain, a 2-hour
+bar chart of the rain rate at the selected place (docs/nowcast.md)."""
 
 import threading
 from datetime import timedelta
@@ -217,7 +217,8 @@ class NowcastView(Gtk.Box):
             row.append(actions)
         self.append(row)
         # The window's breakpoint hides the chart itself; this box hides
-        # it while there is nothing to show.
+        # it while there is nothing to show: no place, or no rain in the
+        # whole series, which the sentence says (issue #148).
         self.chart = NowcastChart()
         self._chart_box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, visible=False)
         self._chart_box.append(self.chart)
@@ -290,5 +291,7 @@ class NowcastView(Gtk.Box):
         self._sentence.set_label(text)
         self.chart.set_values(values)
         self.chart.update_property([Gtk.AccessibleProperty.DESCRIPTION], [text])
-        self._chart_box.set_visible(True)
+        # Only here and without a place, so the map keeps its size while
+        # the time bar plays or is dragged.
+        self._chart_box.set_visible(nowcast.any_rain(values))
         return GLib.SOURCE_REMOVE

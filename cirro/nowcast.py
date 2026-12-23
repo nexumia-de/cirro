@@ -96,6 +96,11 @@ def is_rain(rate):
     return rate >= RAIN  # False for NaN
 
 
+def any_rain(values):
+    """Whether a chart of the values has a bar, the past hour included."""
+    return any(is_rain(v.rate) for v in values)
+
+
 def duration(minutes):
     """35 → "35 min", 60 → "1 h", 85 → "1 h 25 min"."""
     hours, rest = divmod(minutes, 60)

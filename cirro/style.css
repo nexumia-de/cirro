@@ -90,6 +90,20 @@
   background-color: #b51cc9;
 }
 
+/* Sun and wind under the nowcast: one 20 px line with a 44 px target. The
+   transparent border is taken back by the margin, so the target reaches
+   into the gaps around the line and 12 px up over the sentence or the
+   chart, which take no taps (docs/nowcast.md). */
+.cirro-details > button {
+  min-height: 20px;
+  padding: 0;
+  border: solid transparent;
+  border-width: 18px 6px 6px;
+  margin: -18px -6px -6px;
+  border-radius: 6px;
+  background-clip: padding-box;
+}
+
 /* Warnings line under the nowcast: a full-width button. */
 .cirro-warnings {
   padding: 4px 6px;

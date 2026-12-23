@@ -50,6 +50,12 @@ def test_describe():
     assert wind.describe(7.0) == "4 Bft (25 km/h)"
 
 
+def test_short():
+    assert wind.short(0.1, 90) == "calm"
+    assert wind.short(7.0, 22) == "4 Bft NNE"
+    assert wind.short(7.0) == "4 Bft"
+
+
 def test_now_is_today():
     today = datetime.now(UTC).date()
     assert sun.sun_times(50, 8)[0].date() == today

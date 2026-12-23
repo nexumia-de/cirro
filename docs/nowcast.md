@@ -10,7 +10,8 @@ generated: { by: claude-code/2.1.310, at: 2026-10-26T10:00:00Z }
 
 Below the map, above the time bar: one sentence about rain at the
 selected place, what the place is ("My location", "Not saved"), its
-actions menu (for an unsaved point an "Add" button instead), and a bar chart with one bar per 5-min frame from −60 min
+actions menu (for an unsaved point an "Add" button instead), and, when any
+of its values is rain, a bar chart with one bar per 5-min frame from −60 min
 to +120 min. The place is the selected pin or a search result
 ([places](places.md)); its name is the header title. Without any, the
 row reads "Add a place to see its rain" and the chart is hidden (the
@@ -96,6 +97,14 @@ or still loading layer emits no `selected`. The time bar
 has no "Now" mark: its label says "Now", the filled part of the bar ends
 there, and the chart's "Now" line is above it.
 
+Shown only with rain (issue #148): while no value of the series, past
+hour included, reaches 0.1 mm/h (`nowcast.any_rain()`), the chart would
+be an empty grid under a sentence that says the same, so it is hidden
+and the map gets its 78 px. The same goes for a place without radar
+data. Only a new series (another place, a new analysis, past frames that
+arrive after the start) shows or hides it, never the selected time, so
+the map does not jump while the time bar plays or is dragged.
+
 Layout: 72 px high; fits 360 px (37 slots of about 6 px between the
 play button and the layers button). An
 `AdwBreakpoint` hides the chart below 560 sp of window height (phone in
@@ -109,16 +118,25 @@ data and `app.step-time(12)` / `app.step-time(-8)`.
 
 # Sunrise, sunset and wind (issues #54, #59)
 
-Below the chart, a caption line about the selected place
-(`cirro/place_details.py`):
+Below the sentence and the chart, one caption line about the selected
+place (`cirro/place_details.py`), e.g. "Sun ↑ 07:13 ↓ 15:04 · Wind 3 Bft
+SSW". It never wraps (a long one ends in "…"), so the map keeps its size
+when the wind arrives. A tap opens a popover with the same in words and
+the rest (issue #148):
 
-- "Sunrise 07:23 · Sunset 16:54" for today, computed locally from the
+- "Sunrise 07:13 · Sunset 15:04" for today, computed locally from the
   date and position (`cirro/sun.py`, NOAA solar position equations,
   within 2 min of published times for Berlin); "No sunset today" or
-  "No sunrise today" beyond the polar circles.
-- "Wind 1 Bft (3 km/h) from S · Offenbach-Wetterpark, 8 km · 13:00":
-  the newest hour of DWD's station measurements (WFS `RBSN_FF`, the
-  time from its capabilities), the nearest station within 50 km,
-  fetched again after 20 min. No line further away or outside Germany.
-  Beaufort and compass points are in `cirro/wind.py`. With recorded demo
-  data the wind is not fetched.
+  "No sunrise today" beyond the polar circles, also in the line.
+- "Wind 3 Bft (13 km/h) from SSW" and "Measured at 06:00 in
+  Leipzig/Halle, 14 km away": the newest hour of DWD's station
+  measurements (WFS `RBSN_FF`, the time from its capabilities), the
+  nearest station within 50 km, fetched again after 20 min. Left out
+  further away or outside Germany. Beaufort and compass points are in
+  `cirro/wind.py`. With recorded demo data the wind is not fetched.
+
+The line is drawn 20 px high with a 44 px target: a transparent border,
+taken back by a negative margin (`.cirro-details` in `cirro/style.css`),
+reaches into the gaps around it and 12 px up over the sentence or the
+chart, which take no taps. A button placed right above the line would
+lose its lower 12 px to it. Screen readers get the words, not the arrows.
