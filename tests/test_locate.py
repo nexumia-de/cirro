@@ -77,8 +77,6 @@ def app():
 def make(app, monkeypatch, tmp_path):
     """make(own=…, places=[…]) → (window, toasts)."""
     # Recorded mode without a recording: no network and no radar frames.
-    # With frames, a daemon thread may hold h5py's lock when Python exits,
-    # and h5py's exit handler then waits for it for ever.
     monkeypatch.setenv("CIRRO_DEMO_DATA", str(tmp_path / "no-radar"))
     from cirro import window
 
