@@ -68,3 +68,11 @@ Checked with the right click's code path under Broadway and a driver
 script ([places](places.md)).
 
 - [ ] On the phone, long-press an empty spot of the map: the menu opens there; "Add Place Here" adds a named place, "Show Rain Here" shows the nowcast for that spot. A short tap and panning still only move the map. (phone 2026-12-01: not testable by an agent – the long press is touch-only and the hidden cage has no touch input)
+
+# #147 Show My Location: waiting and failure (on device)
+
+Checked in the dev container with a stand-in for the portal
+([places](places.md)).
+
+- [ ] On the phone with location off in the system settings, tap Show My Location: a toast says "Location unavailable", "Turn on location in the system settings" and offers "Search".
+- [ ] With location on, after a restart of the phone, tap it again: the button shows a spinner until the map moves to your position.

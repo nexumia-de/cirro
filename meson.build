@@ -25,6 +25,7 @@ python.install_sources(
   'cirro/forward_swipe.py',
   'cirro/frames.py',
   'cirro/legend.py',
+  'cirro/locating.py',
   'cirro/main.py',
   'cirro/map_buttons.py',
   'cirro/map_press.py',

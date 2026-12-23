@@ -25,7 +25,8 @@ places list; its menu opens upwards:
 - **Search…**: the search dialog; the result is saved at once.
 - **Current Location**: a saved place at the own location's current
   fix. Without a fix from this session it starts the location portal
-  and saves on the first fix, or shows "Location unavailable".
+  and saves on the first fix; how waiting and failure show is under
+  [own location](#own-location-issue-41).
 - **Choose on Map**: a pick mode. A fixed teal pin sits in the middle
   of the map, the header shows "Cancel" and "Save", and the user pans
   the map under the pin; "Save" adds a place at the map centre and
@@ -112,6 +113,27 @@ There is no GTK in the model, so it is tested without a display
 - After the first fix, `location_enabled` is set and the portal is
   started at every launch, so the pin follows the user without a tap.
   Before that, the portal starts only on "Show My Location", as in M2.
+- **Waiting** (issue #147, texts in `cirro/locating.py`): a first fix can
+  take minutes, because the app asks for an exact position. From a tap on
+  "Show My Location", on the My Location row or on "Current Location"
+  until the first fix or a failure, the map's button shows a spinner
+  (`MapButtons.set_searching()`) and the row in the places list reads
+  "Finding your location…" (on the phone the list covers the button).
+  The nowcast row reads the same while My Location is selected without a
+  position. Following the location from launch on shows nothing.
+- "Show My Location" selects the own location at once if it has a last
+  known position or if nothing is selected; otherwise the place selected
+  before stays until the fix.
+- **Failure** of a search the user asked for: a toast "Location
+  unavailable" with the button "Search", which opens Search Places. When
+  the portal refused, its second line is "Turn on location in the system
+  settings". A refusal is told from a missing portal by libportal's
+  message, "StartLocation canceled" (access denied) or "StartLocation
+  failed" (GeoClue did not start, e.g. location is off), read in
+  libportal 0.7.1 and xdg-desktop-portal 1.18.4; an unknown message only
+  loses the advice.
+- **No position**: the nowcast row reads "Your location is not known
+  yet", without a status next to it.
 - The own location comes only from the portal; it can't be moved by
   hand (the [decision](decisions/own-location-pin.md) that allowed it
   is superseded). A `manual` flag in files from before is ignored.
@@ -282,6 +304,12 @@ On the phone (2026-12-01, release 0.8.0 in a hidden headless cage at
 in the places list's header shows the map again (issue #50). The
 right-to-left swipe and the long press on the map (issue #51) need
 touch, which the cage cannot send; they stay [owner checks](owner-checks.md).
+
+Search for the own location (issue #147, 2026-12-23): waiting, refused
+and without a portal, from the map and from the list, at 360×720 (light
+and dark) and 1000×700 with recorded data and a stand-in for the portal
+(GTK 4.14, libadwaita 1.5). Not checked with a real portal or on the
+phone ([owner checks](owner-checks.md)).
 
 Delete toast (issue #86, 2026-11-30, driver script on recorded data):
 at 360×720 with the list in front, "“Cabin” deleted" with Undo shows at

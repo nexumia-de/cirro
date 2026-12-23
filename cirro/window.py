@@ -9,7 +9,7 @@ from gi.repository import Adw, Gio, GLib, GObject, Gtk, Shumate  # noqa: E402
 from phosh_toolkit.location import Location  # noqa: E402
 from phosh_toolkit.place_search import SearchDialog  # noqa: E402
 
-from cirro import provider, radar_source, radar_status  # noqa: E402
+from cirro import locating, provider, radar_source, radar_status  # noqa: E402
 from cirro.add_place_bar import add_place_bar  # noqa: E402
 from cirro.back_to_now import Away  # noqa: E402
 from cirro.banner_box import banner_box  # noqa: E402
@@ -23,7 +23,7 @@ from cirro.map_press import MapPress  # noqa: E402
 from cirro.namer import Namer  # noqa: E402
 from cirro.nominatim import GEOCODER  # noqa: E402
 from cirro.nowcast_view import NowcastView  # noqa: E402
-from cirro.pins import PIN_SIZE, PLACE_ICON, PinLayer, status  # noqa: E402
+from cirro.pins import PIN_SIZE, PLACE_ICON, PinLayer  # noqa: E402
 from cirro.place_details import PlaceDetails  # noqa: E402
 from cirro.places import PlaceStore  # noqa: E402
 from cirro.places_rain import PlacesRain  # noqa: E402
@@ -214,7 +214,7 @@ class Window(Adw.ApplicationWindow):
         # Sidebar with the list of places (issue #18).
         self.sidebar = PlacesView(self.places)
         self.places_rain = PlacesRain(self.places, self.sidebar.set_rain)
-        self.sidebar.connect("activated", lambda _, place_id: self._select(place_id, centre=True))
+        self.sidebar.connect("activated", lambda _, place_id: self._open(place_id))
         sidebar_header = Adw.HeaderBar()
         # On the phone the list is a page below the map: back to the map
         # with this button, a right-to-left swipe or Alt+→ (issue #50).
@@ -497,7 +497,7 @@ class Window(Adw.ApplicationWindow):
             )
             self.add_action(action)
 
-        add("select-place", lambda place_id: self._select(place_id, centre=True))
+        add("select-place", self._open)
         add("rename-place", self._rename)
         add("delete-place", self._delete)
         add("set-default-place", self._set_default)
@@ -531,11 +531,18 @@ class Window(Adw.ApplicationWindow):
         self.sidebar.select(place.id)
         if centre and place.has_position:
             self._go_to(place.latitude, place.longitude)
-        if place.own and not place.has_position:
-            self._on_locate()
         if show:
             self.split.set_show_content(True)
         self._update_place()
+
+    def _open(self, place_id):
+        """A row of the list: the place on the map; the own location is
+        searched for if it has no position yet."""
+        self._select(place_id, centre=True)
+        place = self._place(place_id)
+        if place and place.own and not place.has_position and not self._picking:
+            # After the page switch, so a failure's toast is on the map.
+            self._find_own()
 
     def _show_point(self, name, latitude, longitude, centre=False):
         """An unsaved point: a search result."""
@@ -563,15 +570,16 @@ class Window(Adw.ApplicationWindow):
         """Header title, nowcast place and the place's actions."""
         menu = self._place_menu
         menu.remove_all()
+        hint = None
         place = self._place(self._selected)
         if self._point:
             name, latitude, longitude = self._point
             title, label, position = name or "Selected Point", "Not saved", (latitude, longitude)
         elif place:
             title, position = place.title, place.position
-            label = status(place) or ""
-            if place.own and not self._live:
-                label = "My location, last known"
+            label = locating.label(place, self._live) if place.own else ""
+            if place.own and not position:
+                hint = locating.hint(self._searching)
             target = GLib.Variant("s", place.id)
             items = [("_Rename…", "win.rename-place")]
             if place is not self.places.default:
@@ -584,7 +592,6 @@ class Window(Adw.ApplicationWindow):
                 menu.append_item(item)
         else:
             title, label, position = "Weather Radar", "", None
-        hint = None
         if self._picking:
             # The nowcast of the place selected before says nothing
             # about the one being chosen.
@@ -651,8 +658,7 @@ class Window(Adw.ApplicationWindow):
             self._add_own_position()
         else:
             self._add_on_fix = True
-            self._location_wanted = True
-            self.location.start(self)
+            self._start_location()
 
     def _add_own_position(self):
         own = self.places.own
@@ -743,14 +749,36 @@ class Window(Adw.ApplicationWindow):
     # Own location
 
     def _on_locate(self, *_):
-        self._location_wanted = True
         own = self.places.own
-        if own.has_position:
-            # Last known position until the fix arrives.
+        nothing_selected = self._selected is None and self._point is None
+        if own.has_position or nothing_selected:
+            # The last known position until the fix arrives; without one
+            # a place selected before stays until then.
             self._select(own.id, centre=True)
+        self._find_own()
+
+    def _find_own(self):
+        """Go to the own location on the first fix of this session."""
         if not self._live:
             self._centre_on_fix = True
+        self._start_location()
+
+    def _start_location(self):
+        self._location_wanted = True
+        # Before the start, which may fail at once.
+        self._show_searching()
         self.location.start(self)
+
+    @property
+    def _searching(self):
+        """Whether the user waits for the first fix. Following the own
+        location from launch on is no search."""
+        return self._centre_on_fix or self._add_on_fix
+
+    def _show_searching(self):
+        self._map_buttons.set_searching(self._searching)
+        self.sidebar.set_searching(self._searching)
+        self._update_place()
 
     def _go_to(self, latitude, longitude):
         zoom = max(self.map.get_viewport().get_zoom_level(), LOCATION_ZOOM)
@@ -771,11 +799,12 @@ class Window(Adw.ApplicationWindow):
         if self._add_on_fix:
             self._add_on_fix = False
             self._add_own_position()
-        self._update_place()
+        self._show_searching()
 
     def _on_location_failed(self, location, message):
         # The own pin keeps its last known position.
         self._location_wanted = False
-        if self._centre_on_fix or self._add_on_fix:
+        if self._searching:
             self._centre_on_fix = self._add_on_fix = False
-            self._page_toasts.add_toast(Adw.Toast(title="Location unavailable"))
+            self._show_searching()
+            self._page_toasts.add_toast(locating.failed_toast(message))
