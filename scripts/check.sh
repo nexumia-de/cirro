@@ -43,7 +43,7 @@ run_tests() {
   toolkit/scripts/precheck.sh
   # pyproject.toml puts toolkit/lib on the path.
   PHOSH_TOOLKIT_TEST_KEYRING=memory \
-    dbus-run-session -- xvfb-run -a "$python" -m pytest -v "$@"
+    toolkit/scripts/test-session.sh "$python" -m pytest -v "$@"
 }
 
 run_lint() {
