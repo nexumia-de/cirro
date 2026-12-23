@@ -1,0 +1,1 @@
+A new “Now” button next to the time takes the map back to the current rain after playing or scrubbing, the slider snaps to “Now” when it is let go close to it, and the app shows the current time again when you return to it after more than five minutes.

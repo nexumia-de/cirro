@@ -16,8 +16,9 @@ import gi
 
 gi.require_version("Graphene", "1.0")
 gi.require_version("Gsk", "4.0")
-from gi.repository import GLib, GObject, Graphene, Gsk, Gtk, Pango  # noqa: E402
+from gi.repository import Gdk, GLib, GObject, Graphene, Gsk, Gtk, Pango  # noqa: E402
 
+from cirro.back_to_now import now_index, snap  # noqa: E402
 from cirro.time_axis import Axis, between, track  # noqa: E402
 
 log = logging.getLogger(__name__)
@@ -211,7 +212,6 @@ class TimeBar(Gtk.Box):
             spacing=6,
             margin_start=6,
             margin_end=12,
-            margin_top=6,
         )
         self._ready = ready
         self._entries = []
@@ -223,6 +223,7 @@ class TimeBar(Gtk.Box):
         self._speed = 1.0
         self._fps = FPS
         self._daily = False
+        self._now_index = None  # the "Now" step, None on layers without one
 
         self._play = Gtk.Button(
             icon_name="media-playback-start-symbolic",
@@ -235,13 +236,28 @@ class TimeBar(Gtk.Box):
 
         column = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True)
         self._column = column
-        labels = Gtk.Box(spacing=6, margin_start=10, margin_end=10)
+        # The button's transparent border is its distance to the text.
+        labels = Gtk.Box(margin_start=10, margin_end=4, css_classes=["cirro-time-label"])
+        # Two lines, so that "Forecast +80 min" fits next to the button.
+        lines = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, hexpand=True, valign=Gtk.Align.CENTER)
         self._time = Gtk.Label(xalign=0, css_classes=["heading", "numeric"])
         self._kind = Gtk.Label(
-            xalign=0, hexpand=True, ellipsize=Pango.EllipsizeMode.END, css_classes=["dimmed"]
+            xalign=0, ellipsize=Pango.EllipsizeMode.END, css_classes=["caption", "dimmed"]
         )
-        labels.append(self._time)
-        labels.append(self._kind)
+        lines.append(self._time)
+        lines.append(self._kind)
+        labels.append(lines)
+        # Its place stays free while it is hidden (`.cirro-time-label`), so
+        # the map above keeps its size when it comes and goes.
+        self._to_now = Gtk.Button(
+            label="Now",
+            tooltip_text="Back to Now",
+            css_classes=["cirro-now"],
+            visible=False,
+        )
+        self._to_now.update_property([Gtk.AccessibleProperty.LABEL], ["Back to Now"])
+        self._to_now.connect("clicked", lambda *_: self.show_now())
+        labels.append(self._to_now)
         column.append(labels)
 
         self._adjustment = Gtk.Adjustment(lower=0, upper=0, step_increment=1, page_increment=6)
@@ -257,6 +273,9 @@ class TimeBar(Gtk.Box):
         )
         self._scale.update_property([Gtk.AccessibleProperty.LABEL], ["Time"])
         self._changed = self._adjustment.connect("value-changed", self._on_value_changed)
+        release = Gtk.EventControllerLegacy(propagation_phase=Gtk.PropagationPhase.CAPTURE)
+        release.connect("event", self._on_scale_event)
+        self._scale.add_controller(release)
         column.append(self._scale)
         self.append(column)
         self.set_empty()
@@ -329,6 +348,7 @@ class TimeBar(Gtk.Box):
         self._entries = entries
         self._analysis_time = analysis_time
         times = [e.valid_time for e in entries]
+        self._now_index = now_index(times, analysis_time, daily)
         now = times.index(analysis_time) if analysis_time in times else 0
         index = times.index(selected) if selected in times else now
 
@@ -358,8 +378,10 @@ class TimeBar(Gtk.Box):
         self.set_playing(False)
         self._entries = []
         self._analysis_time = None
+        self._now_index = None
         self._scale.clear_marks()
         self._set_usable(False)
+        self._update_to_now()
         self._time.set_label("–")
         self._kind.set_label(text)
 
@@ -383,6 +405,38 @@ class TimeBar(Gtk.Box):
         index = min(max(self.index + frames, 0), len(self._entries) - 1)
         self._adjustment.set_value(index)
 
+    def show_now(self):
+        """Pause on "Now"; nothing on a layer without such a step."""
+        if self._now_index is None:
+            return
+        # The button is about to hide: keep the focus in the time bar.
+        if self._to_now.has_focus():
+            self._scale.grab_focus()
+        self.set_playing(False)
+        self._adjustment.set_value(self._now_index)
+
+    def _update_to_now(self):
+        # Also shown while playback passes "Now", so that it does not
+        # blink away under the thumb.
+        self._to_now.set_visible(
+            self._now_index is not None and (self.playing or self.index != self._now_index)
+        )
+
+    def _on_scale_event(self, controller, _event):
+        """The end of a drag (or a tap) on the slider: near "Now" it
+        snaps there. Keys and `step()` still reach every step."""
+        event = controller.get_current_event()
+        ended = event and event.get_event_type() in (
+            Gdk.EventType.BUTTON_RELEASE,
+            Gdk.EventType.TOUCH_END,
+        )
+        if ended and not self.playing and len(self._entries) > 1:
+            trough = self._scale.get_range_rect()
+            x0, x1 = track(trough.x, trough.width, self._slider_width())
+            step_px = (x1 - x0) / (len(self._entries) - 1)
+            self._adjustment.set_value(snap(self.index, self._now_index, step_px))
+        return Gdk.EVENT_PROPAGATE
+
     def set_playing(self, playing):
         if playing == self.playing or (playing and len(self._entries) < 2):
             return
@@ -403,6 +457,7 @@ class TimeBar(Gtk.Box):
             # Stop on a whole frame.
             self._adjustment.set_value(round(self._adjustment.get_value()))
         self._set_play_button(playing)
+        self._update_to_now()
 
     def _set_play_button(self, playing):
         label = "Pause" if playing else "Play"
@@ -441,6 +496,7 @@ class TimeBar(Gtk.Box):
         self._update(emit=True)
 
     def _update(self, emit):
+        self._update_to_now()
         if not self._entries:
             return
         entry = self._entries[self.index]

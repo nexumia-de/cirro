@@ -116,6 +116,14 @@ class LayerControl:
         else:
             self._set_layer_empty(manager)
 
+    def catch_up(self):
+        """The window was away for long: which step is "Now" follows the
+        clock at once, new steps follow from the server."""
+        if self.manager.radar:
+            return
+        self._on_changed(self.manager)
+        self.manager.refresh_soon()
+
     def _set_layer_empty(self, manager):
         """A DWD base layer without time steps yet (or after a failed
         request) says so, not "Loading radar…" (issue #112)."""
