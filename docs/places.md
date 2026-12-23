@@ -282,8 +282,9 @@ move it.
 
 libshumate 1.2 (checked 2026-12-23): `animation-completed` is emitted at
 the end of a move, when a move is stopped, and for the zoom buttons, but
-not when animations are off, where `go_to_full()` jumps at once. Not
-checked with the bundled 1.7.1.
+not when animations are off, where `go_to_full()` jumps at once. The
+bundled 1.7.1 does the same by its source (`shumate/shumate-map.c`, read
+2026-12-23); it was not run.
 
 # Pins (issue #38, `cirro/pins.py`)
 
@@ -296,7 +297,9 @@ checked with the bundled 1.7.1.
   a marker's `valign`), so `pins.raise_pin()` gives the button an empty
   bottom margin as high as the pin (`PIN_SIZE`). The unsaved point and
   the fixed pin of "Choose on Map" sit the same way; only the pin
-  itself takes taps, the empty half below does not.
+  itself takes taps, the empty half below does not (`PinMarker`):
+  otherwise the selected pin, which is on top, would take the taps on a
+  neighbour just south of it.
   The own location uses `find-location-symbolic` and saved places
   `mark-location-symbolic`, so the icon tells them apart, not colour.
   The selected pin adds `suggested-action`, and the header title names
