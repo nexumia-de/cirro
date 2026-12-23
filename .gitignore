@@ -13,3 +13,5 @@ __pycache__/
 /wide.png
 _build/
 .pytest_cache/
+# Checkout of phosh-toolkit's examples/check.sh (here: the submodule toolkit/)
+/.phosh-toolkit/

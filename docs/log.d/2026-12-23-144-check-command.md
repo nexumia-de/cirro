@@ -1,0 +1,1 @@
+* **Update**: [Development environment](../dev-environment.md) (issue #144): `scripts/check.sh` runs the steps of CI's jobs `test` and `lint` (`check.sh test`, `check.sh lint`, both without an argument), and the jobs call it, so a session and CI run the same. The toolkit comes from the submodule `toolkit/`. The metadata checks are now the toolkit's `scripts/precheck.sh`.
