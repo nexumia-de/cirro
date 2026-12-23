@@ -213,11 +213,18 @@ widgets but hold some.
   Python's cycle collector cannot follow. A widget's own children, its
   viewport or a gesture called it (time bar, places list, pins, radar and
   station layer, map buttons, legends, `MapPress`, `PlaceZoom`,
-  `ForwardSwipe`, `LayerControl`), and so did the window's
+  `ForwardSwipe`, `LayerControl` and its toast), and so did the window's
   `Adw.Breakpoint` (`SidePanel`). All of these connect with
   `widgets.weakly()`; a new one must too.
 - A `PlaceStore` held itself through its places. The notifications read
   a new one at every check, so these stayed as well.
+- **Freed on the main thread** (`cirro/collecting.py`): the emptied
+  window is a circle of Python objects that waits for the cycle
+  collector, which runs in the thread that happens to start it. With a
+  worker calling it, 6 of 6 windows were destroyed on the worker, where
+  GTK must not be used, perhaps while the next window draws. So
+  `_release()` has them collected on the main thread at once, and again
+  every 5 s for a minute while a worker still holds the window.
 - Late answers find a window without widgets: `add_toast()` and
   `_update_active()` ask `closing.closed(self)`, the other sources are
   disconnected or stopped. The next window may be open by then, so
@@ -228,10 +235,11 @@ widgets but hold some.
   the next window.
 - GTK 4 emits `destroy` only when nothing holds the window, so clean-up
   starts at `unrealize`.
-- When the closed window was the last thing that kept the app running,
-  the process ends before the window is emptied. PyGObject then prints an
-  empty "Error in sys.excepthook" while Python shuts down (3.48.2); the
-  exit status stays 0.
+- When the closed window was the last thing that kept the app running, it
+  is emptied, but its Python objects still refer to each other. Freed
+  while Python shuts down, they make PyGObject 3.48.2 print an empty
+  "Error in sys.excepthook" (exit status 0). So `main()` collects them
+  after the main loop; `tests/test_quit.py` closes the window and looks.
 - `tests/test_closed_window.py` opens, uses and closes windows as the
   application does. Not shown there: the phone, the GNOME runtime's GTK
   and a real location portal.

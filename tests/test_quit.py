@@ -33,11 +33,12 @@ def work(read):
 """
 
 
-def run(code):
-    path = os.pathsep.join(filter(None, [str(ROOT), os.environ.get("PYTHONPATH")]))
+def run(code, **env):
+    parts = [str(ROOT), str(ROOT / "toolkit/lib"), os.environ.get("PYTHONPATH")]
+    path = os.pathsep.join(filter(None, parts))
     return subprocess.run(
         [sys.executable, "-c", START + textwrap.dedent(code)],
-        env={**os.environ, "PYTHONPATH": path},
+        env={**os.environ, "PYTHONPATH": path, **env},
         capture_output=True,
         text=True,
         timeout=TIMEOUT,
@@ -101,3 +102,31 @@ def test_quitting_does_not_wait_for_ever_for_a_stuck_worker():
         print("quit")
     """)
     assert (done.returncode, done.stdout) == (0, "quit\n")
+
+
+@pytest.mark.parametrize("how", ["window.close()", "app.activate_action('quit')"])
+def test_the_app_ends_without_an_error(how, tmp_path):
+    """Its last window is freed before Python shuts down (issue #174)."""
+    pytest.importorskip("gi")
+    done = run(
+        f"""
+        from cirro import main
+        from gi.repository import Gio, GLib
+
+        def leave():
+            app = Gio.Application.get_default()
+            window = app.props.active_window
+            if window is None or not window.get_mapped():
+                return True
+            {how}
+            return False
+
+        GLib.timeout_add(100, leave)
+        print("status", main.main(["cirro"]))
+    """,
+        CIRRO_DEMO_DATA=str(tmp_path / "no-radar"),
+        **{f"XDG_{name}_HOME": str(tmp_path) for name in ("CACHE", "CONFIG", "DATA", "STATE")},
+    )
+    assert (done.returncode, done.stdout) == (0, "status 0\n"), done.stderr[-2000:]
+    assert "excepthook" not in done.stderr
+    assert "Traceback" not in done.stderr

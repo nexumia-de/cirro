@@ -64,6 +64,7 @@ class FrameRenderer:
         the textures and the owner of `on_ready` for good."""
         with self._cond:
             self._stopped = True
+            self._on_ready = None
             self._queue = []
             self._cond.notify()
 

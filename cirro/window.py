@@ -11,7 +11,7 @@ from phosh_toolkit.location import Location  # noqa: E402
 from phosh_toolkit.place_search import SearchDialog  # noqa: E402
 from phosh_toolkit.widgets import weakly  # noqa: E402
 
-from cirro import locating, provider, radar_source, radar_status  # noqa: E402
+from cirro import collecting, locating, provider, radar_source, radar_status  # noqa: E402
 from cirro.add_place_bar import add_place_bar  # noqa: E402
 from cirro.back_to_now import Away  # noqa: E402
 from cirro.banner_box import banner_box  # noqa: E402
@@ -413,6 +413,7 @@ class Window(Adw.ApplicationWindow):
         # The map holds handlers of the window, and these hold the map.
         del self.layers, self.places_rain
         del self._place_zoom, self._press, self._forward, self._page_toasts
+        collecting.collect(self)
         return GLib.SOURCE_REMOVE
 
     def _on_warnings_changed(self, *_):

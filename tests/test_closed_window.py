@@ -25,6 +25,7 @@ gi.require_version("Xdp", "1.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 from phosh_toolkit import closing  # noqa: E402
 
+from cirro import collecting  # noqa: E402
 from cirro import window as window_module  # noqa: E402
 from cirro.nominatim import GEOCODER  # noqa: E402
 from cirro.places import PlaceStore  # noqa: E402
@@ -129,6 +130,12 @@ def with_places(window):
     window._delete("berlin")
 
 
+def with_a_layer_that_failed(window):
+    """Its toast, with Retry, still shows."""
+    window.layers.show_layer("wind-barbs")
+    run_until(lambda: window.layers._failed_toast)
+
+
 def choosing_a_place(window):
     window.lookup_action("add-place-on-map").activate(None)
 
@@ -159,6 +166,7 @@ USES = [
     as_opened,
     with_layers,
     with_places,
+    with_a_layer_that_failed,
     choosing_a_place,
     waiting_for_the_location,
     under_the_layer_picker,
@@ -220,6 +228,28 @@ def test_a_closed_window_with_live_sources_is_freed(open_window, monkeypatch, tm
         assert window.source.provider == "dmi"
 
     check_freed(open_window, use)
+
+
+def test_a_closed_window_is_freed_at_once_on_the_main_thread(open_window, monkeypatch):
+    """Not when Python's collector happens to run, which may be in a
+    worker thread, where GTK must not be used."""
+    monkeypatch.setattr(collecting, "AGAIN_SECONDS", 1)
+    monkeypatch.setenv("CIRRO_DEMO_DATA", str(RECORDED))
+    threads = []
+
+    def use_and_close(window):
+        run_until(lambda: window._entries and window._is_rendered(window.timebar.index), 30)
+        window.weak_ref(lambda: threads.append(threading.current_thread()))
+        window.close()
+
+    gc.collect()
+    gc.disable()  # only what the app collects itself
+    try:
+        use_and_close(open_window())
+        run_until(lambda: threads)
+    finally:
+        gc.enable()
+    assert threads == [threading.main_thread()]
 
 
 def test_closing_leaves_no_threads(open_window):

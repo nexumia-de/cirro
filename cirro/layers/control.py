@@ -195,12 +195,15 @@ class LayerControl:
             return
         # Default timeout: an endless toast would block the queue.
         toast = Adw.Toast(title=LAYER_FAILED, button_label="_Retry")
-        toast.connect("button-clicked", lambda *_: self._retry())
-        toast.connect("dismissed", lambda *_: setattr(self, "_failed_toast", None))
+        toast.connect("button-clicked", weakly(self._retry))
+        toast.connect("dismissed", weakly(self._on_failed_dismissed))
         self._failed_toast = toast
         self._toasts.add_toast(toast)
 
-    def _retry(self):
+    def _on_failed_dismissed(self, _toast):
+        self._failed_toast = None
+
+    def _retry(self, *_):
         self.manager.retry()
         self._set_layer_empty(self.manager)
 
