@@ -11,6 +11,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 
 from gi.repository import GLib, GObject
+from phosh_toolkit.widgets import weakly
 
 from cirro.layers import catalogue, demo, geometry, info, legend_data, settings, timeaxis, wms
 from cirro.layers.cache import ImageCache
@@ -63,6 +64,7 @@ class LayerManager(GObject.Object):
         self._cache = ImageCache()
         self._legends = {}
         self._debounce = 0
+        self._closed = False
         self._persist = persist
         self.base_id: str
         self.base_variant: int
@@ -72,11 +74,22 @@ class LayerManager(GObject.Object):
         self.overlays = {}  # id → LayerView
         self._time = None
         for prop in ("latitude", "longitude", "zoom-level", "rotation"):
-            self._viewport.connect(f"notify::{prop}", self._on_moved)
+            self._viewport.connect(f"notify::{prop}", weakly(self._on_moved))
         self._set_base(self.base_id, self.base_variant, save=False)
         for layer_id, variant in overlays.items():
             self.set_overlay(layer_id, True, variant, save=False)
         self._update_credits()
+
+    def close(self):
+        """The window is closed for good: no more timers, requests and
+        worker threads; answers on their way find nobody."""
+        self._closed = True
+        if self._debounce:
+            GLib.source_remove(self._debounce)
+            self._debounce = 0
+        for view in self.views():
+            view.close()
+        self._executor.shutdown(wait=False, cancel_futures=True)
 
     # Choice
 
@@ -220,6 +233,8 @@ class LayerManager(GObject.Object):
         )
 
     def _on_moved(self, *_):
+        if self._closed:
+            return
         if self._debounce:
             GLib.source_remove(self._debounce)
         self._debounce = GLib.timeout_add(DEBOUNCE_MS, self._apply_view)
@@ -267,6 +282,8 @@ class LayerManager(GObject.Object):
         future = self._executor.submit(wms.fetch_legend, variant.wms[0], variant.style)
 
         def done(f):
+            if self._closed:
+                return GLib.SOURCE_REMOVE
             try:
                 legend = legend_data.parse(f.result(), layer.legend)
             except Exception as error:
@@ -327,6 +344,8 @@ class LayerManager(GObject.Object):
         return asked > 0
 
     def _value_done(self, future, layer, time_, callback):
+        if self._closed:
+            return GLib.SOURCE_REMOVE
         try:
             text = info.describe(layer.value, future.result())
         except Exception as error:

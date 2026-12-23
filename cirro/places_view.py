@@ -7,6 +7,7 @@ import gi
 gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, Gio, GLib, GObject, Gtk  # noqa: E402
+from phosh_toolkit.widgets import weakly  # noqa: E402
 
 from cirro.locating import FINDING  # noqa: E402
 from cirro.pins import OWN_ICON, PLACE_ICON, status  # noqa: E402
@@ -31,7 +32,7 @@ class PlacesView(Gtk.ScrolledWindow):
         self._warnings = {}  # place id → short warning line (#21)
         self._list = Gtk.ListBox(css_classes=["navigation-sidebar"])
         self._list.update_property([Gtk.AccessibleProperty.LABEL], ["Places"])
-        self._list.connect("row-activated", self._on_row_activated)
+        self._list.connect("row-activated", weakly(self._on_row_activated))
         # Says how the list fills while only the own location is in it.
         self._hint = Gtk.Label(
             label=EMPTY_HINT,
@@ -86,7 +87,7 @@ class PlacesView(Gtk.ScrolledWindow):
         self._update_selection()
 
     def _rebuild(self):
-        self._list.bind_model(self._store.model, self._row)
+        self._list.bind_model(self._store.model, weakly(self._row))
         self._hint.set_visible(not self._store.places())
         self._update_selection()
 

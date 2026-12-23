@@ -12,6 +12,7 @@ gi.require_version("Graphene", "1.0")
 gi.require_version("Gsk", "4.0")
 gi.require_version("Shumate", "1.0")
 from gi.repository import Gdk, Graphene, Gsk, Shumate  # noqa: E402
+from phosh_toolkit.widgets import weakly  # noqa: E402
 
 from cirro import wind  # noqa: E402
 
@@ -51,7 +52,10 @@ class StationLayer(Shumate.Layer):
         self._decimals = decimals
         self._stations = []
         for prop in ("latitude", "longitude", "zoom-level", "rotation"):
-            viewport.connect(f"notify::{prop}", lambda *_: self.queue_draw())
+            viewport.connect(f"notify::{prop}", weakly(self._on_moved))
+
+    def _on_moved(self, *_):
+        self.queue_draw()
 
     def set_stations(self, stations):
         self._stations = list(stations)

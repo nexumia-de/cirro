@@ -15,6 +15,7 @@ import uuid
 from pathlib import Path
 
 from gi.repository import Gio, GLib, GObject
+from phosh_toolkit.widgets import weakly
 
 log = logging.getLogger(__name__)
 
@@ -157,7 +158,7 @@ class PlaceStore(GObject.Object):
 
     def _watch(self, place):
         for name in ("latitude", "longitude", "custom-name", "default-name", "has-position"):
-            place.connect(f"notify::{name}", self._on_place_changed)
+            place.connect(f"notify::{name}", weakly(self._on_place_changed))
 
     def _on_place_changed(self, *_):
         self.save()

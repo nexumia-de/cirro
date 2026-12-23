@@ -6,6 +6,7 @@ gi.require_version("Gsk", "4.0")
 gi.require_version("Graphene", "1.0")
 gi.require_version("Shumate", "1.0")
 from gi.repository import Gdk, GLib, Graphene, Gsk, Shumate  # noqa: E402
+from phosh_toolkit.widgets import weakly  # noqa: E402
 
 # From this zoom on, radar cells are several pixels wide: draw them crisp.
 NEAREST_ZOOM = 9
@@ -36,7 +37,10 @@ class RadarLayer(Shumate.Layer):
         self._next = None
         self._fraction = 0.0
         for prop in ("latitude", "longitude", "zoom-level", "rotation"):
-            viewport.connect(f"notify::{prop}", lambda *_: self.queue_draw())
+            viewport.connect(f"notify::{prop}", weakly(self._on_moved))
+
+    def _on_moved(self, *_):
+        self.queue_draw()
 
     def set_frame(self, texture, bounds, next_texture=None, fraction=0.0):
         """`bounds` is (north, west, south, east) in degrees. With

@@ -198,6 +198,44 @@ the preferences and the layer picker stayed in memory until the app quit
   Enter in the place search and typing in Report a Problem did nothing.
   CI's PyGObject 3.48 does not show it.
 
+## Closed windows
+
+With notifications on the app runs on without a window. Each closed
+window used to stay in memory with its map, textures and worker threads
+(issue #174). Now `Closer.free_window()` empties it, and
+`Window._release()`, called once the window is `closed()`, lets go of the
+rest: the handlers on the application's warnings and data saver, on the
+radar source and on the location, the workers (`FrameRenderer.stop()`,
+`Namer.stop()`, `LayerManager.close()`) and the helpers that are no
+widgets but hold some.
+
+- **What held the window**, besides those: chains through GTK that
+  Python's cycle collector cannot follow. A widget's own children, its
+  viewport or a gesture called it (time bar, places list, pins, radar and
+  station layer, map buttons, legends, `MapPress`, `PlaceZoom`,
+  `ForwardSwipe`, `LayerControl`), and so did the window's
+  `Adw.Breakpoint` (`SidePanel`). All of these connect with
+  `widgets.weakly()`; a new one must too.
+- A `PlaceStore` held itself through its places. The notifications read
+  a new one at every check, so these stayed as well.
+- Late answers find a window without widgets: `add_toast()` and
+  `_update_active()` ask `closing.closed(self)`, the other sources are
+  disconnected or stopped. The next window may be open by then, so
+  `_release()` does not touch what both share, such as
+  `warnings.hold("window", …)`; `unmap` did that.
+- A place name that arrives after its window goes into the places file as
+  it is then ([places](places.md)), so it cannot undo a change made in
+  the next window.
+- GTK 4 emits `destroy` only when nothing holds the window, so clean-up
+  starts at `unrealize`.
+- When the closed window was the last thing that kept the app running,
+  the process ends before the window is emptied. PyGObject then prints an
+  empty "Error in sys.excepthook" while Python shuts down (3.48.2); the
+  exit status stays 0.
+- `tests/test_closed_window.py` opens, uses and closes windows as the
+  application does. Not shown there: the phone, the GNOME runtime's GTK
+  and a real location portal.
+
 ## Quitting
 
 The workers are daemon threads, which Python freezes when it exits. One

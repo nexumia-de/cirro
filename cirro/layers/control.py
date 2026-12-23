@@ -8,6 +8,7 @@ import gi
 gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, Gtk  # noqa: E402
+from phosh_toolkit.widgets import weakly  # noqa: E402
 
 from cirro import toasts as toast_text  # noqa: E402
 from cirro.layers import catalogue, demo  # noqa: E402
@@ -58,14 +59,14 @@ class LayerControl:
         self.manager.connect("overlays", self._on_overlays)
         self.manager.connect("failed", self._on_failed)
         self.legend = LayerLegend()
-        self.legend.connect("rain-radar", lambda *_: self.manager.set_base(catalogue.RADAR))
+        self.legend.connect("rain-radar", weakly(self._on_to_radar))
         legend_box.append(self.legend)
         self.overlay_notes = OverlayNotes()
-        self.overlay_notes.connect("remove", lambda _, name: self.manager.set_overlay(name, False))
+        self.overlay_notes.connect("remove", weakly(self._on_remove))
         legend_box.append(self.overlay_notes)
         for prop in ("default-width", "default-height", "maximized", "fullscreened"):
-            window.connect(f"notify::{prop}", self.manager.resized)
-        window.connect("map", lambda *_: self.manager.resized())
+            window.connect(f"notify::{prop}", weakly(self.manager.resized))
+        window.connect("map", weakly(self.manager.resized))
 
         # Thumb reach: at the end of the time bar, in the bottom bar.
         button = Gtk.Button(
@@ -79,14 +80,24 @@ class LayerControl:
         timebar.append(button)
 
         click = Gtk.GestureClick()
-        click.connect("released", self._on_tap)
+        click.connect("released", weakly(self._on_tap))
         simple_map.get_map().add_controller(click)
         self._on_changed(self.manager)
         self._on_overlays(self.manager)
 
+    def close(self):
+        """The window is closed for good."""
+        self.manager.close()
+
     @property
     def radar(self):
         return self.manager.radar
+
+    def _on_to_radar(self, _legend):
+        self.manager.set_base(catalogue.RADAR)
+
+    def _on_remove(self, _notes, layer_id):
+        self.manager.set_overlay(layer_id, False)
 
     def present_picker(self):
         LayerPicker(self.manager).present(self._window)

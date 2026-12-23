@@ -10,7 +10,7 @@ import threading
 from gi.repository import GLib
 
 from cirro.nominatim import GEOCODER
-from cirro.places import coordinates
+from cirro.places import PlaceStore, coordinates
 
 log = logging.getLogger(__name__)
 
@@ -25,9 +25,10 @@ class Namer:
         self._pending = set()
         self._retry = 0
         self._thread = None
+        self._stopped = False
 
     def request(self, place):
-        if not self._enabled or not place.has_position or place in self._pending:
+        if self._stopped or not self._enabled or not place.has_position or place in self._pending:
             return
         self._pending.add(place)
         self._queue.put((place, place.position))
@@ -39,9 +40,22 @@ class Namer:
         for place in self._store.unnamed():
             self.request(place)
 
+    def stop(self):
+        """The window is closed for good. Lookups that were asked for still
+        end and are saved, then the worker thread ends; what failed is
+        looked up again by the next window."""
+        self._stopped = True
+        self._queue.put(None)
+        if self._retry:
+            GLib.source_remove(self._retry)
+            self._retry = 0
+
     def _work(self):
         while True:
-            place, position = self._queue.get()
+            item = self._queue.get()
+            if item is None:
+                return
+            place, position = item
             try:
                 name = GEOCODER.reverse(*position)
             except (OSError, ValueError) as error:
@@ -52,6 +66,13 @@ class Namer:
 
     def _named(self, place, position, name):
         self._pending.discard(place)
+        if self._stopped:
+            # Another window may have changed the places since: into the
+            # file as it is now, not over it.
+            store = PlaceStore(self._store.path, self._store.read_only)
+            place = store.get(place.id)
+            if place is None:
+                return GLib.SOURCE_REMOVE
         # A place moved in the meantime gets its own lookup.
         if place.position != position:
             self.request(place)
@@ -63,7 +84,7 @@ class Namer:
 
     def _failed(self, place):
         self._pending.discard(place)
-        if not self._retry:
+        if not self._retry and not self._stopped:
             self._retry = GLib.timeout_add_seconds(RETRY_SECONDS, self._on_retry)
         return GLib.SOURCE_REMOVE
 

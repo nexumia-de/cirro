@@ -9,6 +9,7 @@ from gi.repository import Adw, Gio, GLib, GObject, Gtk, Shumate  # noqa: E402
 from phosh_toolkit import closing  # noqa: E402
 from phosh_toolkit.location import Location  # noqa: E402
 from phosh_toolkit.place_search import SearchDialog  # noqa: E402
+from phosh_toolkit.widgets import weakly  # noqa: E402
 
 from cirro import locating, provider, radar_source, radar_status  # noqa: E402
 from cirro.add_place_bar import add_place_bar  # noqa: E402
@@ -69,7 +70,14 @@ class Window(Adw.ApplicationWindow):
         self.set_default_size(800, 600)
         self.set_size_request(360, 294)
         # Closed dialogs are emptied, else they stay in memory (issue #172).
-        closing.Closer("cirro").follow(self)
+        closer = closing.Closer("cirro")
+        closer.follow(self)
+        # The app runs on without a window for notifications: a closed one
+        # is freed too (issue #174). Late answers ask closing.closed(self).
+        closer.free_window(self)
+        # After the closer's own handler, so that the window is closed()
+        # when _on_unrealize's callback runs.
+        self.connect("unrealize", self._on_unrealize)
         self._entries = []
         self._centre_on_fix = False
         self._selected = None  # id of the selected place
@@ -88,7 +96,6 @@ class Window(Adw.ApplicationWindow):
             self.places = PlaceStore()
         self.namer = Namer(self.places, enabled=not demo_places)
         self.places.connect("changed", self._on_places_changed)
-        self.connect("destroy", self._on_destroy)
         self._install_actions()
 
         menu = Gio.Menu()
@@ -311,12 +318,10 @@ class Window(Adw.ApplicationWindow):
         self.warning_line = WarningsButton()
         self.nowcast.append(self.warning_line)
         self.warnings = app.warnings
-        self._warnings_handler = self.warnings.connect(
-            "changed", lambda *_: self._update_warnings()
-        )
+        self.warnings.connect("changed", self._on_warnings_changed)
         # Poll less often on a metered connection (issue #34).
         self.data_saver = app.data_saver
-        self._saver_handler = self.data_saver.connect("notify::saving", self._on_data_saver)
+        self.data_saver.connect("notify::saving", self._on_data_saver)
         self._on_data_saver()
 
         # Breakpoints: only the last matching one applies.
@@ -347,8 +352,8 @@ class Window(Adw.ApplicationWindow):
         breakpoint(
             f"max-height: {LANDSCAPE_MAX_HEIGHT}sp",
             *phone_short,
-            on_apply=self._side.to_side,
-            on_unapply=self._side.to_bar,
+            on_apply=weakly(self._side.to_side),
+            on_unapply=weakly(self._side.to_bar),
         )
         # Narrow and short, e.g. 360×400: the bar stays under the map (the
         # last matching breakpoint wins), without the legend and the sun
@@ -379,14 +384,39 @@ class Window(Adw.ApplicationWindow):
         self.connect("unmap", self._update_active)
         self.source.start()
 
-    def _on_destroy(self, *_):
-        # The warnings and the data saver belong to the application and
-        # outlive the window (notifications, issue #25).
-        self.warnings.disconnect(self._warnings_handler)
-        self.data_saver.disconnect(self._saver_handler)
-        self.warnings.hold("window", False)
+    def _on_unrealize(self, *_):
+        # Not "destroy": GTK 4 emits it only when nothing holds the window.
+        GLib.idle_add(self._release, priority=GLib.PRIORITY_DEFAULT)
+
+    def _release(self):
+        """Let go of what outlives the closed window or would keep it: the
+        application's warnings and data saver (notifications, issue #25),
+        the workers, the portal and the helpers that hold its widgets."""
+        if not closing.closed(self):
+            return GLib.SOURCE_REMOVE
+        # No warnings.hold(): "unmap" did it, and the next window may
+        # already want them.
+        self.warnings.disconnect_by_func(self._on_warnings_changed)
+        self.data_saver.disconnect_by_func(self._on_data_saver)
         self.source.set_active(False)
+        for handler in (self._on_frames_changed, self._on_failed, self._update_banner):
+            self.source.disconnect_by_func(handler)
+        if isinstance(self.source, SourceSwitch):
+            self.source.disconnect_by_func(self._on_provider)
         self.location.stop()
+        self.location.disconnect_by_func(self._on_location)
+        self.location.disconnect_by_func(self._on_location_failed)
+        self.renderer.stop()
+        self.namer.stop()
+        self.layers.close()
+        self._press.close()
+        # The map holds handlers of the window, and these hold the map.
+        del self.layers, self.places_rain
+        del self._place_zoom, self._press, self._forward, self._page_toasts
+        return GLib.SOURCE_REMOVE
+
+    def _on_warnings_changed(self, *_):
+        self._update_warnings()
 
     def _on_provider(self, source, _):
         self.map.get_license().set_extra_text(ATTRIBUTION[source.provider])
@@ -397,6 +427,8 @@ class Window(Adw.ApplicationWindow):
         self.warnings.set_metered(saving)
 
     def _update_active(self, *_):
+        if closing.closed(self):
+            return
         active = self.get_mapped() and not self.get_property("suspended")
         self.source.set_active(active)
         self.warnings.hold("window", active)
@@ -503,7 +535,8 @@ class Window(Adw.ApplicationWindow):
 
     def add_toast(self, toast):
         """Show `toast` on the page in front (cirro/toasts.py)."""
-        self._page_toasts.add_toast(toast)
+        if not closing.closed(self):
+            self._page_toasts.add_toast(toast)
 
     def show_toast(self, title):
         self.add_toast(Adw.Toast(title=title))

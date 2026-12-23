@@ -14,16 +14,17 @@ import gi
 
 gi.require_version("Adw", "1")
 from gi.repository import Adw  # noqa: E402
+from phosh_toolkit.widgets import weakly  # noqa: E402
 
 
 class ForwardSwipe:
     def __init__(self, split):
         self._split = split
         self._view = None
-        split.connect("notify::collapsed", lambda *_: self._attach())
+        split.connect("notify::collapsed", weakly(self._attach))
         self._attach()
 
-    def _attach(self):
+    def _attach(self, *_):
         view = self._split.get_first_child() if self._split.get_collapsed() else None
         if not isinstance(view, Adw.NavigationView):
             view = None
@@ -31,7 +32,7 @@ class ForwardSwipe:
             return
         self._view = view
         if view:
-            view.connect("get-next-page", self._next_page)
+            view.connect("get-next-page", weakly(self._next_page))
 
     def _next_page(self, view):
         # Only from the sidebar: the content is then out of the stack

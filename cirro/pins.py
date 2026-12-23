@@ -7,6 +7,7 @@ import gi
 gi.require_version("Gtk", "4.0")
 gi.require_version("Shumate", "1.0")
 from gi.repository import GObject, Gtk, Shumate  # noqa: E402
+from phosh_toolkit.widgets import weakly  # noqa: E402
 
 from cirro import locating  # noqa: E402
 
@@ -114,8 +115,10 @@ class PinLayer(Shumate.MarkerLayer):
             icon_name=OWN_ICON if place.own else PLACE_ICON, css_classes=classes, tooltip_text=label
         )
         button.update_property([Gtk.AccessibleProperty.LABEL], [label])
-        place_id = place.id
-        button.connect("clicked", lambda *_: self.emit("activated", place_id))
+        button.connect("clicked", weakly(self._on_clicked), place.id)
         marker = PinMarker(child=raise_pin(button))
         marker.set_location(place.latitude, place.longitude)
         return marker
+
+    def _on_clicked(self, _button, place_id):
+        self.emit("activated", place_id)
