@@ -1,4 +1,5 @@
-"""The bottom bar moves next to the map on a short window (issue #107)."""
+"""The bar below the map moves next to it on a short window (issue #107)
+and is as high as its wrapped content needs (issue #148)."""
 
 import pytest
 
@@ -24,7 +25,7 @@ def make(width, height):
     view = Adw.ToolbarView()
     bar = Gtk.Label(label="bar", height_request=100)
     area = Gtk.Box()
-    panel = SidePanel(view, bar, area)
+    panel = SidePanel(bar, area)
     view.set_content(panel)
     window = Adw.Window(content=view, default_width=width, default_height=height)
     window.present()
@@ -46,6 +47,31 @@ def test_bar_starts_below_the_map():
             bounds(bar, window).get_y()
             >= bounds(area, window).get_y() + bounds(area, window).get_height()
         )
+    finally:
+        window.destroy()
+
+
+def test_content_that_wraps_is_not_cut_off():
+    """A legend that is longer at 360 px than at its natural width."""
+    Adw.init()
+    area = Gtk.Box()
+    legend = Gtk.Label(wrap=True)
+    view = Adw.ToolbarView(content=SidePanel(Adw.Clamp(maximum_size=560, child=legend), area))
+    view.add_top_bar(Adw.HeaderBar())
+    window = Adw.Window(content=view, default_width=360, default_height=720)
+    window.present()
+    try:
+        settle()
+        # The content arrives while the window is open, as a layer's does.
+        legend.set_label("None, none to low, low, low to moderate, moderate, high " * 5)
+        settle()
+        needed = legend.measure(Gtk.Orientation.VERTICAL, legend.get_width())[0]
+        assert needed > legend.measure(Gtk.Orientation.VERTICAL, 560)[0]
+        rect = bounds(legend, window)
+        assert rect.get_height() >= needed
+        assert rect.get_y() + rect.get_height() <= window.get_height()
+        map_rect = bounds(area, window)
+        assert map_rect.get_y() + map_rect.get_height() <= rect.get_y()
     finally:
         window.destroy()
 

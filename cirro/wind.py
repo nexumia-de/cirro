@@ -48,3 +48,11 @@ def describe(speed, direction=None):
     if direction is not None:
         text += f" from {compass(direction)}"
     return text
+
+
+def short(speed, direction=None):
+    """ "4 Bft NNE"; "calm" below 0.3 m/s."""
+    force = beaufort(speed)
+    if force == 0:
+        return "calm"
+    return f"{force} Bft" + (f" {compass(direction)}" if direction is not None else "")
