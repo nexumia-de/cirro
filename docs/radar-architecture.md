@@ -302,7 +302,7 @@ this change neither; it is not checked, nor is the phone.
 the first tap of "Show My Location", and at every launch once it gave a
 fix; the portal asks the user and GeoClue provides the fix, so the
 manifest needs no permission. The map then animates to the fix at
-zoom ≥ 8.5. The own location is a pin of the place store, stored with
+zoom 7.5 or the one the user chose ([zoom](places.md#zoom-issue-153-cirroplace_zoompy)). The own location is a pin of the place store, stored with
 its last fix ([places](places.md)).
 Updates arrive for moves of 200 m or more; the monitor stops while the
 window is hidden. Accuracy is `EXACT`: GeoClue starts a source only if

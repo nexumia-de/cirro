@@ -26,6 +26,7 @@ from cirro.nominatim import GEOCODER  # noqa: E402
 from cirro.nowcast_view import NowcastView  # noqa: E402
 from cirro.pins import PIN_SIZE, PLACE_ICON, PinLayer  # noqa: E402
 from cirro.place_details import PlaceDetails  # noqa: E402
+from cirro.place_zoom import PlaceZoom  # noqa: E402
 from cirro.places import PlaceStore  # noqa: E402
 from cirro.places_rain import PlacesRain  # noqa: E402
 from cirro.places_view import PlacesView  # noqa: E402
@@ -47,8 +48,6 @@ log = logging.getLogger(__name__)
 LOCATION_DISTANCE_M = 200
 # Initial view: all of Germany on a 360 px wide phone screen.
 GERMANY = (51.2, 10.4, 5.8)
-# Zoom for "Show My Location" and a selected place: the region around it.
-LOCATION_ZOOM = 8.5
 # Below this width the sidebar collapses into its own page.
 SIDEBAR_MIN_WIDTH = 600
 # Below this width the map scale would overlap the attribution, also
@@ -146,6 +145,7 @@ class Window(Adw.ApplicationWindow):
         lat, lon, zoom = GERMANY
         self.map.get_map().center_on(lat, lon)
         viewport.set_zoom_level(zoom)
+        self._place_zoom = PlaceZoom(self.map, zoom)
         self.radar_layer = RadarLayer(viewport)
         self.map.add_overlay_layer(self.radar_layer)
         self.pins = PinLayer(viewport, self.places)
@@ -550,7 +550,7 @@ class Window(Adw.ApplicationWindow):
         self.pins.select(place.id)
         self.sidebar.select(place.id)
         if centre and place.has_position:
-            self._go_to(place.latitude, place.longitude)
+            self._place_zoom.go_to(place.latitude, place.longitude)
         if show:
             self.split.set_show_content(True)
         self._update_place()
@@ -572,7 +572,7 @@ class Window(Adw.ApplicationWindow):
         self.sidebar.select(None)
         self.pins.show_point((latitude, longitude))
         if centre:
-            self._go_to(latitude, longitude)
+            self._place_zoom.go_to(latitude, longitude)
         self.split.set_show_content(True)
         self._update_place()
 
@@ -800,10 +800,6 @@ class Window(Adw.ApplicationWindow):
         self._map_buttons.set_searching(self._searching)
         self.sidebar.set_searching(self._searching)
         self._update_place()
-
-    def _go_to(self, latitude, longitude):
-        zoom = max(self.map.get_viewport().get_zoom_level(), LOCATION_ZOOM)
-        self.map.get_map().go_to_full(latitude, longitude, zoom)
 
     def _on_location(self, location, latitude, longitude, accuracy):
         own = self.places.own
