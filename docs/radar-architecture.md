@@ -207,8 +207,8 @@ end of the bar lay outside the window (46 px, two of the pollen legend's
 rows). `tests/test_side_panel.py` pins it.
 
 At 360×720 with a place, two or more warnings and the radar legend the
-map is 437 px high when it is dry (349 px before issue #148) and 359 px
-with the chart; with the seven-class pollen legend 363 px when dry.
+map is 425 px high when it is dry (349 px before issue #148) and 347 px
+with the chart; with the seven-class pollen legend 351 px when dry.
 
 Below 400 sp of window height (phone in landscape, 720×360) the bar
 moves to a panel to the right of the map and the places list is collapsed into

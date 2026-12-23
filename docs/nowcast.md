@@ -103,7 +103,9 @@ be an empty grid under a sentence that says the same, so it is hidden
 and the map gets its 78 px. The same goes for a place without radar
 data. Only a new series (another place, a new analysis, past frames that
 arrive after the start) shows or hides it, never the selected time, so
-the map does not jump while the time bar plays or is dragged.
+the map does not jump while the time bar plays or is dragged. When the
+chart comes or goes, the window tells the layer manager, which otherwise
+hears only of window sizes, to fetch images for the new map height.
 
 Layout: 72 px high; fits 360 px (37 slots of about 6 px between the
 play button and the layers button). An
@@ -131,12 +133,14 @@ the rest (issue #148):
 - "Wind 3 Bft (13 km/h) from SSW" and "Measured at 06:00 in
   Leipzig/Halle, 14 km away": the newest hour of DWD's station
   measurements (WFS `RBSN_FF`, the time from its capabilities), the
-  nearest station within 50 km, fetched again after 20 min. Left out
-  further away or outside Germany. Beaufort and compass points are in
+  nearest station within 50 km, fetched again after 20 min while the
+  window is visible (5 min after a failure). Left out further away or
+  outside Germany; a measurement older than 3 h is only in the popover,
+  because the line does not say when it was measured. Beaufort and compass points are in
   `cirro/wind.py`. With recorded demo data the wind is not fetched.
 
-The line is drawn 20 px high with a 44 px target: a transparent border,
-taken back by a negative margin (`.cirro-details` in `cirro/style.css`),
-reaches into the gaps around it and 12 px up over the sentence or the
-chart, which take no taps. A button placed right above the line would
-lose its lower 12 px to it. Screen readers get the words, not the arrows.
+The line is drawn 20 px high with a 44 px target: a transparent border
+(`.cirro-details` in `cirro/style.css`) reaches 6 px into the gaps around
+it, taken back by a negative margin, and 12 px of real space above it.
+It must not reach further up: without the chart the Add and Place
+Actions buttons are right above, and a wide line gets below them. Screen readers get the words, not the arrows.

@@ -101,3 +101,19 @@ def test_only_a_new_series_shows_or_hides_the_chart(view):
         for value in values:
             view.chart.set_selected(value.valid_time)
             assert view._chart_box.get_visible() == shown
+
+
+def test_the_chart_reports_that_it_comes_and_goes(view):
+    """The window has the layer images fetched for the new map height."""
+    window = Gtk.Window(child=view)
+    window.present()
+    events = []
+    for signal in ("map", "unmap"):
+        view.chart.connect(signal, lambda _, name: events.append(name), signal)
+    try:
+        view.set_place(KASSEL)
+        for values in (series({60: 2.0}), series({30: 1.0}), series()):
+            view._show(view._generation, values)
+        assert events == ["map", "unmap"]
+    finally:
+        window.destroy()

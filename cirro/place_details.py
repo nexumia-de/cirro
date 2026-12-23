@@ -20,8 +20,12 @@ log = logging.getLogger(__name__)
 
 WIND_LAYER, WIND_FIELD = "RBSN_FF", "SPEED"
 WITHIN_KM = 50
-# Measurements are hourly; look again this often.
+# An older measurement is not the wind of now: only the popover, which
+# says when it was measured, still shows it.
+CURRENT = timedelta(hours=3)
+# Measurements are hourly; look again this often, and after a failure.
 REFRESH = timedelta(minutes=20)
+RETRY = timedelta(minutes=5)
 
 
 def sun_text(latitude, longitude, day):
@@ -95,20 +99,32 @@ class PlaceDetails(Gtk.MenuButton):
         self._position = None
         self._wind = None  # (stations, measured, fetched at)
         self._loading = False
+        self._tried = None  # start of the last fetch
 
     def set_place(self, position):
         self._position = position
         self._update()
-        if (
+        if self._outdated():
+            self._load()
+
+    def refresh(self):
+        """Keep the line current while the place stays the same. Called
+        often (each radar frame): a failed fetch waits for `RETRY`."""
+        self._update()
+        if self._outdated() and (self._tried is None or datetime.now(UTC) - self._tried > RETRY):
+            self._load()
+
+    def _outdated(self):
+        return (
             self._live
-            and position
+            and self._position
             and not self._loading
             and (self._wind is None or datetime.now(UTC) - self._wind[2] > REFRESH)
-        ):
-            self._load()
+        )
 
     def _load(self):
         self._loading = True
+        self._tried = datetime.now(UTC)
 
         def work():
             try:
@@ -140,7 +156,8 @@ class PlaceDetails(Gtk.MenuButton):
             stations, measured, _ = self._wind
             text = wind_text(stations, latitude, longitude, measured)
             if text:
-                line.append(wind_short(stations, latitude, longitude))
+                if datetime.now(UTC) - measured <= CURRENT:
+                    line.append(wind_short(stations, latitude, longitude))
                 words.append(text)
         self._line.set_label(" · ".join(line))
         self._words.set_label("\n".join(words))

@@ -225,6 +225,7 @@ def test_window_returns_to_now_after_a_long_absence(bar):
 
     time = [0.0]
     seen = [True]
+    refreshed = []
     window = SimpleNamespace(
         timebar=bar,
         layers=SimpleNamespace(catch_up=lambda: None),
@@ -234,6 +235,7 @@ def test_window_returns_to_now_after_a_long_absence(bar):
         source=SimpleNamespace(set_active=lambda active: None),
         warnings=SimpleNamespace(hold=lambda who, active: None),
         location=SimpleNamespace(stop=lambda: None),
+        details=SimpleNamespace(refresh=lambda: refreshed.append(1)),
         _location_wanted=False,
     )
 
@@ -249,3 +251,4 @@ def test_window_returns_to_now_after_a_long_absence(bar):
     assert bar.index == NOW + 8
     look_away(AWAY_SECONDS + 1)
     assert bar.index == NOW
+    assert len(refreshed) == 2  # the wind, each time the window is back

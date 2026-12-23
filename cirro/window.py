@@ -292,6 +292,11 @@ class Window(Adw.ApplicationWindow):
         # Sunrise, sunset and wind at the place (issues #54, #59).
         self.details = PlaceDetails(live=not os.environ.get("CIRRO_DEMO_DATA"))
         self.nowcast.append(self.details)
+        # The chart comes and goes with the rain and changes the map's
+        # height, which the map does not report: the images of the other
+        # layers would leave a strip empty.
+        for signal in ("map", "unmap"):
+            chart.connect(signal, self.layers.manager.resized)
         # Official warnings at the place (issue #21, docs/warnings.md).
         self.warning_line = WarningsButton()
         self.nowcast.append(self.warning_line)
@@ -380,6 +385,8 @@ class Window(Adw.ApplicationWindow):
         active = self.get_mapped() and not self.get_property("suspended")
         self.source.set_active(active)
         self.warnings.hold("window", active)
+        if active:
+            self.details.refresh()
         # A forecast chosen a while ago would be read as the current rain.
         if self._away.update(active):
             self.layers.catch_up()
@@ -401,6 +408,7 @@ class Window(Adw.ApplicationWindow):
             self.timebar.set_frames(self._entries, t0)
         self.nowcast.set_frames(self._entries, t0)
         self.places_rain.set_frames(self._entries, t0)
+        self.details.refresh()
         self._update_banner()
 
     def _update_subtitle(self, *_):
