@@ -37,7 +37,9 @@ overlay that was on had to be found among 36 rows to turn it off.
 - Someone who always wants another base layer has to choose it after each
   start.
 - The lines with buttons are 44 px high: a layer's heading takes about
-  25 px more of the map than before, an overlay's line as well.
+  25 px more of the map than before, an overlay's line as well. With
+  three overlays or more the lines scroll at two and a half lines, so
+  the map and the bar stay on the screen with all 15.
 
 # How to reverse
 

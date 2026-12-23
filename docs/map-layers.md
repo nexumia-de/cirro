@@ -90,7 +90,10 @@ issues below decide which ones and how they are presented.
   its `details` in the same style as the legend heading ("Automatic
   Nowcast Warnings · Analysis", "NowCastMIX, moved forward 60 min"), and
   a × that takes it off the map (issue #150). The × is a 44 px target,
-  so each overlay takes 44 px from the map. Not a
+  so each line is 44 px high; the lines take at most two and a half of
+  that from the map and scroll beyond it, and on a short window they give
+  way down to about one (in landscape at 720×360 three lines were cut off
+  at the window's edge, Locate with them). Not a
   tooltip and not a tap toast: both are hidden until found, and the toast
   only exists for layers with a tap value. The manager's `overlays`
   signal updates the lines; they show also while the radar is the base
