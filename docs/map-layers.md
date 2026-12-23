@@ -43,7 +43,7 @@ issues below decide which ones and how they are presented.
 | `control.py` | The window side: layers button at the end of the time bar, the time bar's entries for a DWD base layer ("Loading layer…" until its capabilities are in, "No data for this layer" after a failed request or without steps, never "Loading radar…"; Retry after failed capabilities puts it back to loading), legend, failure toast ("Layer not available" with Retry, default timeout, so it does not block other toasts), tap → toast. |
 | `wfs.py`, `station_view.py`, `station_layer.py` | Station layers (`source="wfs"`): time steps from the layer's WMS capabilities, one GeoJSON per step for all 72 stations, drawn by Cirro: wind as an arrow pointing where it blows with the Beaufort force, other values as numbers, in OSD pills; labels that would come closer than 10 px are left out. A tap names the nearest station within 30 km. |
 | `demo.py` | Demo mode for store screenshots: with `CIRRO_DEMO_DATA` and its `layers/` directory every WMS request is answered from recorded files, "now" is the recording time and images cover the recorded area. |
-| `picker.py`, `legend.py`, `overlay_notes.py`, `settings.py` | The picker dialog, the legend widget (with `heading()`), the overlay lines below it, the saved choice (`settings.ini`, `[layers]`). |
+| `picker.py`, `variant_row.py`, `legend.py`, `overlay_notes.py`, `settings.py` | The picker dialog, its row for a layer with variants, the legend widget (with `heading()`), the overlay lines below it, the saved choice (`settings.ini`, `[layers]`). |
 
 - The radar stays its own base layer with its own timeline and
   crossfade. With a DWD base layer, the time bar shows that layer's
@@ -56,12 +56,12 @@ issues below decide which ones and how they are presented.
   and the first step says how far it is from the clock ("Forecast
   +4 h"). Whole hours below 3 h read "+1 h"; daily forecasts read
   "Forecast, tomorrow", "Forecast, in 2 days".
-- Picker rows ([decision](decisions/layer-picker-rows.md), issue #92):
-  a layer with variants is an `AdwComboRow` with `use-subtitle`; its
-  subtitle is "variant · note" and wraps, so no value is cut at 360 px.
-  libadwaita writes the variant alone into the subtitle (after
-  `notify::selected` since 1.6); the row puts the note back on
-  `notify::subtitle`.
+- Picker rows ([decision](decisions/layer-picker-rows.md), issues #92,
+  #145): a tap on any row uses its radio button or switch. A layer with
+  variants is a `VariantRow`: the subtitle is "variant · note" and
+  wraps, so no value is cut at 360 px; the button at its end (44 px)
+  opens the list of variants. Choosing one, also the ticked one, shows
+  the layer.
   Notes are plain words; "overlay" is not written, the switch says it.
 - The legend has a heading: the layer and its variant
   ("Temperature · Europe model"), then the `details` of that variant
