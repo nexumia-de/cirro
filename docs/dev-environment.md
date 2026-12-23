@@ -105,9 +105,6 @@ scripts/check.sh test tests/test_places.py -k restore
   hosts have it.
 - It puts `toolkit/` back to the committed commit: after moving the
   submodule to another tag, `git add toolkit` first.
-- With the pinned toolkit (v0.17.0) two test runs started at the same
-  moment meet at apt's lock and one stops; start it again. Newer tags
-  leave apt alone when nothing is missing.
 - Do not run its tests inside a real desktop or Phosh session: they keep
   the session's runtime directory, and a document portal they start can
   unmount the real one (nexumia-de/phosh-toolkit#178, to do in issue #165).
