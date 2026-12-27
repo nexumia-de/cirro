@@ -386,9 +386,10 @@ class Window(Adw.ApplicationWindow):
 
     def _on_unrealize(self, *_):
         # Not "destroy": GTK 4 emits it only when nothing holds the window.
-        GLib.idle_add(self._release, priority=GLib.PRIORITY_DEFAULT)
+        # The closer takes the nowcast from the window before that.
+        GLib.idle_add(self._release, self.nowcast, priority=GLib.PRIORITY_DEFAULT)
 
-    def _release(self):
+    def _release(self, nowcast):
         """Let go of what outlives the closed window or would keep it: the
         application's warnings and data saver (notifications, issue #25),
         the workers, the portal and the helpers that hold its widgets."""
@@ -407,6 +408,8 @@ class Window(Adw.ApplicationWindow):
         self.location.disconnect_by_func(self._on_location)
         self.location.disconnect_by_func(self._on_location_failed)
         self.renderer.stop()
+        nowcast.stop()
+        self.places_rain.stop()
         self.namer.stop()
         self.layers.close()
         self._press.close()
