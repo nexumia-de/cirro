@@ -88,7 +88,7 @@ def test_the_add_button_is_a_touch_target(view):
 )
 def test_the_chart_is_shown_only_with_rain(view, values, shown):
     view.set_place(KASSEL)
-    view._show(view._generation, values)
+    view._show(values)
     assert view._chart_box.get_visible() == shown
     assert view._sentence.get_label() == (nowcast.summary(values) or "No radar data for this place")
 
@@ -97,7 +97,7 @@ def test_only_a_new_series_shows_or_hides_the_chart(view):
     """Scrubbing and playing move the cursor; the map keeps its size."""
     view.set_place(KASSEL)
     for values, shown in ((series({60: 2.0}), True), (series(), False)):
-        view._show(view._generation, values)
+        view._show(values)
         for value in values:
             view.chart.set_selected(value.valid_time)
             assert view._chart_box.get_visible() == shown
@@ -113,7 +113,7 @@ def test_the_chart_reports_that_it_comes_and_goes(view):
     try:
         view.set_place(KASSEL)
         for values in (series({60: 2.0}), series({30: 1.0}), series()):
-            view._show(view._generation, values)
+            view._show(values)
         assert events == ["map", "unmap"]
     finally:
         window.destroy()
@@ -134,7 +134,7 @@ def test_failed_loading_is_not_waiting(view):
 
 def test_a_source_without_frames_ends_the_old_sentence(view):
     view.set_place(KASSEL)
-    view._show(view._generation, series({60: 2.0}))
+    view._show(series({60: 2.0}))
     view.set_frames([], None)
     assert view._sentence.get_label() == NO_DATA_YET
     assert not view._chart_box.get_visible()

@@ -3,11 +3,8 @@
 All places are sampled in one pass over the frames in a worker thread,
 again when a new analysis arrives or the places change."""
 
-import threading
-
-from gi.repository import GLib
-
 from cirro import nowcast
+from cirro.sampling import Sampling
 
 
 class PlacesRain:
@@ -17,7 +14,7 @@ class PlacesRain:
         self._callback = callback
         self._entries = []
         self._analysis_time = None
-        self._generation = 0
+        self._sampling = Sampling("places-rain", self._done)
         store.connect("changed", lambda *_: self._start())
 
     def set_frames(self, entries, analysis_time):
@@ -25,8 +22,12 @@ class PlacesRain:
         self._analysis_time = analysis_time
         self._start()
 
+    def stop(self):
+        """The window is closed for good: sample nothing more."""
+        self._sampling.stop()
+
     def _start(self):
-        self._generation += 1
+        self._sampling.stop()
         if not self._entries:
             return
         model = self._store.model
@@ -34,21 +35,15 @@ class PlacesRain:
         places = [p for p in places if p.has_position]
         ids = [p.id for p in places]
         points = [(round(p.latitude, 3), round(p.longitude, 3)) for p in places]
-        generation = self._generation
         entries, analysis_time = self._entries, self._analysis_time
 
-        def work():
-            series = nowcast.series_many(
-                entries, analysis_time, points, cancelled=lambda: generation != self._generation
-            )
+        def work(cancelled):
+            series = nowcast.series_many(entries, analysis_time, points, cancelled=cancelled)
             if series is None:
-                return
-            texts = {i: nowcast.short(values) for i, values in zip(ids, series, strict=False)}
-            GLib.idle_add(self._done, generation, texts, priority=GLib.PRIORITY_DEFAULT)
+                return None
+            return {i: nowcast.short(values) for i, values in zip(ids, series, strict=False)}
 
-        threading.Thread(target=work, name="places-rain", daemon=True).start()
+        self._sampling.start(work)
 
-    def _done(self, generation, texts):
-        if generation == self._generation:
-            self._callback(texts)
-        return GLib.SOURCE_REMOVE
+    def _done(self, texts):
+        self._callback(texts)
