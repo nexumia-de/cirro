@@ -227,6 +227,12 @@ widgets but hold some.
   while a worker still holds the window (`phosh_toolkit.collector.free()`,
   [closed windows](../../phosh-toolkit/docs/closed-pages.md#closed-windows));
   Cirro's own `cirro/collecting.py` is gone (issue #176).
+- **The split view is freed later than the rest**: libadwaita writes into
+  it once more after the list and the map changed places on a phone. A
+  window closed right then crashed the app some time later. Since toolkit
+  v0.26.2 `Closer` holds the view until that is done
+  ([findings](../../phosh-toolkit/docs/closed-pages.md#findings), issue
+  #178).
 - Late answers find a window without widgets: `add_toast()` and
   `_update_active()` ask `closing.closed(self)`, the other sources are
   disconnected or stopped. The next window may be open by then, so
