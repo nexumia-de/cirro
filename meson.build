@@ -1,5 +1,5 @@
 project('cirro',
-  version: '0.8.2',
+  version: '0.9.0',
   meson_version: '>= 1.0',
   license: 'AGPL-3.0-or-later',
 )
@@ -18,7 +18,6 @@ python.install_sources(
   'cirro/add_place_bar.py',
   'cirro/back_to_now.py',
   'cirro/banner_box.py',
-  'cirro/collecting.py',
   'cirro/colors.py',
   'cirro/data_saver.py',
   'cirro/decoding.py',

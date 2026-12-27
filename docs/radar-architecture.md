@@ -218,13 +218,21 @@ radar source and on the location, the workers (`FrameRenderer.stop()`,
   `widgets.weakly()`; a new one must too.
 - A `PlaceStore` held itself through its places. The notifications read
   a new one at every check, so these stayed as well.
-- **Freed on the main thread** (`cirro/collecting.py`): the emptied
-  window is a circle of Python objects that waits for the cycle
-  collector, which runs in the thread that happens to start it. With a
-  worker calling it, 6 of 6 windows were destroyed on the worker, where
-  GTK must not be used, perhaps while the next window draws. So
-  `_release()` has them collected on the main thread at once, and again
-  every 5 s for a minute while a worker still holds the window.
+- **Freed on the main thread**: the emptied window is a circle of Python
+  objects that waits for the cycle collector, which runs in the thread
+  that happens to start it. With a worker calling it, 6 of 6 windows were
+  destroyed on the worker, where GTK must not be used, perhaps while the
+  next window draws. Since toolkit v0.26.1 `Closer.free_window()` has them
+  collected on the main thread at once, and again every 5 s for a minute
+  while a worker still holds the window (`phosh_toolkit.collector.free()`,
+  [closed windows](../../phosh-toolkit/docs/closed-pages.md#closed-windows));
+  Cirro's own `cirro/collecting.py` is gone (issue #176).
+- **The split view is freed later than the rest**: libadwaita writes into
+  it once more after the list and the map changed places on a phone. A
+  window closed right then crashed the app some time later. Since toolkit
+  v0.26.2 `Closer` holds the view until that is done
+  ([findings](../../phosh-toolkit/docs/closed-pages.md#findings), issue
+  #178).
 - **Workers that sample the radar** (nowcast, places list) hold no widget
   (`cirro/sampling.py`). They used to hold the window and to read all 37
   frames after it was closed (issue #177): with 12 test runs side by side
