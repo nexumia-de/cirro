@@ -50,30 +50,65 @@
   <screenshots>
     <screenshot type="default">
       <caption>Rain radar for Germany with the past hour</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.2/radar-phone-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.9.0/radar-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Rain radar for Germany with the past hour</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.2/radar-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.9.0/radar-desktop-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Rain forecast one hour ahead</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.2/forecast-phone-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.9.0/forecast-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Rain forecast one hour ahead</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.2/forecast-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.9.0/forecast-desktop-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Temperature forecast and other weather maps</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.2/temperature-phone-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.9.0/temperature-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Temperature forecast and other weather maps</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.8.2/temperature-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.9.0/temperature-desktop-light.png</image>
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.9.0" date="2026-12-27">
+      <description>
+        <ul>
+          <li>After an update a message leads to what is new, and What's New in the main menu lists the latest changes.</li>
+          <li>The app always starts with the rain radar, and a “Rain Radar” button leads back to it from any other map layer.</li>
+          <li>Overlays can be removed next to their name or at the top of Map Layers under “Shown Now”.</li>
+          <li>The map has more room when a place is selected: the rain chart is shown only when there is rain.</li>
+          <li>Sunrise, sunset and wind share one line that shows more when tapped.</li>
+          <li>Show My Location shows that it is searching, and when it fails it says what helps and offers the place search.</li>
+          <li>Place search keeps working when the project has to move it to another server, without waiting for an app update.</li>
+          <li>Selecting a place shows a wider region, with the rain that can arrive within the next 2 hours.</li>
+          <li>The zoom you choose is kept when you select another place.</li>
+          <li>Place search names a house by its street and number.</li>
+          <li>Place search tells a problem with the search service apart from a missing internet connection.</li>
+          <li>Tapping a map layer shows the value first and in full.</li>
+          <li>Long place names are no longer cut off after deleting a place.</li>
+          <li>A new “Now” button next to the time takes the map back to the current rain, and the slider snaps to “Now”.</li>
+          <li>The app shows the current time again when you return to it after more than five minutes.</li>
+          <li>Warnings are listed by what they warn of, such as “Frost”.</li>
+          <li>The warnings line and the menus in the places list are easier to tap.</li>
+          <li>The My Location row says that a tap finds your location while it is not known yet.</li>
+          <li>Closed dialogs, such as Map Layers and Preferences, no longer keep using memory.</li>
+          <li>The app no longer uses more memory each time you close its window and open it again.</li>
+          <li>Map layer images that were just downloaded are no longer sometimes dropped from the cache and downloaded again.</li>
+          <li>In Map Layers, tapping a layer always shows it on the map; the arrow at the end of the row chooses its variant.</li>
+          <li>The last lines of a long legend, such as the pollen one, are no longer cut off at the bottom of a narrow window.</li>
+          <li>The map no longer sometimes stays empty until you move it.</li>
+          <li>Without a connection the sentence below the map says “No radar data” instead of “Waiting for radar data”.</li>
+          <li>Quitting while radar frames load no longer crashes the app or leaves it running without a window.</li>
+          <li>Report a Problem no longer asks for the password of a locked keyring again with every typed letter.</li>
+          <li>The pin of the selected place is no longer covered by the pins of places nearby.</li>
+          <li>In low windows the search button no longer covers the zoom buttons, and the time bar stays in view.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.8.2" date="2026-12-17">
       <description>
         <ul>
