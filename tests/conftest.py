@@ -8,12 +8,17 @@ import tempfile
 
 import pytest
 
+from tests import offline
+
 # The tests' own user directories. Set here and not in a fixture: GLib
 # reads them once, and the modules of cirro build their paths from them on
 # import, which happens while pytest collects the tests, before any fixture.
 HOME = tempfile.mkdtemp(prefix="cirro-tests-")
 for kind in ("CACHE", "CONFIG", "DATA", "STATE"):
     os.environ[f"XDG_{kind}_HOME"] = os.path.join(HOME, kind.lower())
+
+# No test reaches the network; after the directories, as it loads GTK.
+offline.block()
 
 
 def pytest_unconfigure():
@@ -35,6 +40,10 @@ def application():
         app = main.Application()
         app.set_flags(Gio.ApplicationFlags.NON_UNIQUE)
         app.register()
+        # Its warnings and data saver are made once and stay for all tests:
+        # made here, never live, whichever test asks for them first.
+        patch.setenv("CIRRO_DEMO_DATA", os.path.join(HOME, "no-radar"))
+        app._shared()
     assert sheets
     return app, sheets
 
@@ -56,7 +65,7 @@ def app(application):
 @pytest.fixture
 def make(app, monkeypatch, tmp_path):
     """make(own=…, places=[…]) → (window, toasts)."""
-    # Recorded mode without a recording: no network and no radar frames.
+    # Recorded mode without a recording: no radar frames.
     monkeypatch.setenv("CIRRO_DEMO_DATA", str(tmp_path / "no-radar"))
     from cirro import window
     from tests.fake_location import FakeLocation
@@ -70,7 +79,6 @@ def make(app, monkeypatch, tmp_path):
             json.dumps({"version": 1, "default": default, "own": own or {}, "places": list(places)})
         )
         monkeypatch.setenv("CIRRO_DEMO_PLACES", str(path))
-        app._shared()
         built = window.Window(app)
         windows.append(built)
         toasts = []

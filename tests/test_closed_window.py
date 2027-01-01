@@ -9,8 +9,6 @@ import gc
 import json
 import logging
 import threading
-import urllib.error
-import urllib.request
 from collections import Counter
 from pathlib import Path
 
@@ -25,7 +23,7 @@ gi.require_version("Xdp", "1.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 from phosh_toolkit import closing, collector  # noqa: E402
 
-from cirro import connections, nowcast  # noqa: E402
+from cirro import nowcast  # noqa: E402
 from cirro import window as window_module  # noqa: E402
 from cirro.nominatim import GEOCODER  # noqa: E402
 from cirro.places import PlaceStore  # noqa: E402
@@ -39,20 +37,10 @@ TIMES = 3
 
 
 @pytest.fixture(autouse=True)
-def offline(monkeypatch, caplog):
-    """Recorded files only."""
-    # pytest keeps the records, a logged error its frames and these the window.
+def no_records(caplog):
+    """pytest keeps the records, a logged error its frames and these the
+    window."""
     caplog.set_level(logging.CRITICAL)
-    urlopen = urllib.request.urlopen
-
-    def opened(request, *args, **kwargs):
-        url = getattr(request, "full_url", request)
-        if not url.startswith("file:"):
-            raise urllib.error.URLError("offline")
-        return urlopen(request, *args, **kwargs)
-
-    monkeypatch.setattr(urllib.request, "urlopen", opened)  # the place names
-    monkeypatch.setattr(connections, "urlopen", opened)
 
 
 @pytest.fixture
