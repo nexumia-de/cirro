@@ -4,7 +4,6 @@ window is visible and fetches missing past frames
 
 import logging
 import os
-import threading
 import time
 import urllib.error
 from datetime import UTC, datetime, timedelta
@@ -15,6 +14,7 @@ from gi.repository import GLib
 from cirro import fetch, source
 from cirro.back_to_now import boot_seconds
 from cirro.frames import FrameStore
+from cirro.polling import Job, Timer
 from cirro.source_base import Source
 
 log = logging.getLogger(__name__)
@@ -45,24 +45,24 @@ class RadarSource(Source):
         self._now = now
         self._etag = None
         self._active = False
-        self._timer = 0
-        self._due = None  # boot_seconds() of the next poll
+        self._job = Job("radar", self._finished)
+        self._timer = Timer(self._on_timer, clock=boot_seconds, paused=True)
         self._unavailable = set()  # past analyses the server does not have
         self._metered = False  # poll less often (issue #34)
 
     def start(self):
         """Load the disk cache, then poll."""
-        self._run(self._load_cache_worker, manual=False)
+        self._run(manual=False, load_cache=True)
 
     def set_active(self, active):
         """Poll only while the window is visible; catch up on resume."""
         if active == self._active:
             return
         self._active = active
-        if not active:
-            self._cancel_timer()
-        elif self._due is not None and not self.loading:
-            self._schedule_at(self._due)
+        if active:
+            self._timer.resume()
+        else:
+            self._timer.pause()
 
     def set_metered(self, metered):
         """Poll less often on a metered connection; back to every 5 min
@@ -70,13 +70,13 @@ class RadarSource(Source):
         if metered == self._metered:
             return
         self._metered = metered
-        if not self.loading and self._due is not None:
+        if self._timer.due is not None:  # not while a poll runs
             delay = source.next_poll(self.store.analysis_time, self._now(), metered)
             self._schedule_at(boot_seconds() + delay.total_seconds())
 
     def refresh(self):
         """Poll now (the reload button)."""
-        self._run(self._poll_worker, manual=True)
+        self._run(manual=True)
 
     def stop(self):
         """The window is closed for good: poll no more, and end a running
@@ -86,51 +86,35 @@ class RadarSource(Source):
 
     # Scheduling
 
-    def _cancel_timer(self):
-        if self._timer:
-            GLib.source_remove(self._timer)
-            self._timer = 0
-
     def _schedule_at(self, due):
-        self._cancel_timer()
-        self._due = due
-        if not self._active:
-            return
-        delay = max(0, due - boot_seconds())
-        self._timer = GLib.timeout_add_seconds(max(1, round(delay)), self._on_timer)
+        self._timer.start_at(due)
 
     def _on_timer(self):
-        self._timer = 0
-        self._run(self._poll_worker, manual=False)
-        return GLib.SOURCE_REMOVE
+        self._run(manual=False)
 
-    def _run(self, worker, manual):
-        if self.loading:
-            return
-        self.loading = True
-        self._cancel_timer()
-        threading.Thread(target=worker, args=(manual,), daemon=True).start()
+    def _run(self, manual, load_cache=False):
+        if self._job.start(self._work, manual, load_cache):
+            self.loading = True
+            self._timer.cancel()
 
     # Workers: everything below runs off the main thread except the
     # callbacks passed to GLib.idle_add.
 
-    def _load_cache_worker(self, manual):
-        try:
-            self.store.load_cache(self._now())
-        except Exception:
-            log.exception("cannot load the frame cache")
-        if self.store.analysis_time:
-            GLib.idle_add(self.emit, "changed", priority=GLib.PRIORITY_DEFAULT)
-        self._poll_worker(manual)
-
-    def _poll_worker(self, manual):
-        error = None
+    def _work(self, manual, load_cache):
+        """(why the refresh failed or None, manual)."""
+        if load_cache:
+            try:
+                self.store.load_cache(self._now())
+            except Exception:
+                log.exception("cannot load the frame cache")
+            if self.store.analysis_time:
+                GLib.idle_add(self.emit, "changed", priority=GLib.PRIORITY_DEFAULT)
         try:
             self._refresh()
-        except Exception as error_:  # network, HTTP or format errors
-            log.warning("radar refresh failed: %s", error_)
-            error = str(error_)
-        GLib.idle_add(self._finished, error, manual, priority=GLib.PRIORITY_DEFAULT)
+        except Exception as error:  # network, HTTP or format errors
+            log.warning("radar refresh failed: %s", error)
+            return str(error), manual
+        return None, manual
 
     def _refresh(self):
         if self.store.closed:
@@ -173,7 +157,8 @@ class RadarSource(Source):
             GLib.idle_add(self.emit, "changed", priority=GLib.PRIORITY_DEFAULT)
         self.store.prune()
 
-    def _finished(self, error, manual):
+    def _finished(self, outcome):
+        error, manual = outcome or ("unexpected error", False)
         self.loading = False
         if log.isEnabledFor(logging.DEBUG):
             log.debug(
@@ -190,7 +175,6 @@ class RadarSource(Source):
         if error:
             # Background failures only show up through the stale guard.
             self.emit("failed", error, manual or self.store.analysis_time is None)
-        return GLib.SOURCE_REMOVE
 
 
 def demo(directory):
