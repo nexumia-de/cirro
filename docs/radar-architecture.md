@@ -100,6 +100,7 @@ M2 animates the whole timeline:
 | Module | Step |
 |---|---|
 | `cirro/fetch.py` | The one HTTP GET of the app, with the `User-Agent`: conditional requests (`304` → `None`), byte ranges (cut locally when the server ignores them, as `file:` URLs do), gzip, and the count of received bytes. An answer has at most 64 MiB, as received and unpacked (`TooLarge`; the largest known one is a radar tar of 12 MB), and its body has to be complete within 5 min, the whole radar tar within 30 min (`TimeoutError`): generous, so that a connection throttled to 64 kbit/s still gets its data and only an answer that trickles in for ever ends. The time for the connection and the headers is bounded per read only (`timeout`). `source.py`, `dmi_source.py`, `warnings/source.py` and `geoserver/wms.py` each had their own. The retry of a dropped connection stays in `geoserver/wms.py`: it is GeoServer's quirk. |
+| `cirro/connections.py` | `urlopen()` for `fetch.py`: keeps one connection per server and thread open, so that only the first request of a refresh waits for a TLS handshake ([numbers](#connections-2027-01-01)). A thread closes its connections when it ends. A connection is used again only after a body read to its end, within 15 s, when the server has not closed it, and when the machine would still reach the server from the same address (on a phone that changed its network a request on an old connection hangs until its timeout); if it turns out closed under the request, a new one is opened once. Proxies, redirects, `file:` URLs and `HTTPError` stay urllib's; after a redirect or an error page of more than 64 KiB, or one that takes longer than 2 s, the connection is not kept. |
 | `cirro/geoserver/` | The client of DWD's GeoServer (WMS, WFS, time axes, recorded answers), used by the map layers, the rain notifications and the measured wind ([map layers](map-layers.md#the-geoserver-client-cirrogeoserver)). |
 | `cirro/source.py` | `poll_latest()` (conditional range request, `304` → nothing new), `fetch_tar()` (whole timestamped tar), `fetch_analysis()` (a past `_000` member by two range requests), and the refresh policy `next_poll()` / `is_stale()`. |
 | `cirro/frames.py` | `FrameStore`: entries keyed by valid time, newer analysis wins; `timeline()` = analyses from −60 min to *t0* plus *t0*'s forecasts; `missing_past()`; disk cache with atomic writes; `radar.peek()` reads the times from the HDF5 attributes in 5 ms without decompressing the data. |
@@ -521,6 +522,21 @@ x86_64 dev container, 4 cores, Python 3.12, 2026-10-25 around 12:00 UTC
 | Decode one member / reproject + colour | 12–35 ms / 43–63 ms |
 | Whole app while playing (Broadway, 8 textures) | ≈ 245 MB RSS, ≈ 0.3 core |
 | First start, empty cache | 17.3 MB downloaded |
+
+### Connections (2027-01-01)
+
+Issue #209. The poll and the past hour (26 requests, 4.3 MB) against
+`opendata.dwd.de` from the x86_64 dev container, three runs each:
+
+| | TLS handshakes | Time | CPU |
+|---|---|---|---|
+| A connection per request | 26 | 19.8–20.0 s | 0.17–0.19 s |
+| Kept connection | 1 | 4.7–4.8 s | 0.06–0.07 s |
+
+The container reaches the server through a proxy, which makes each new
+connection dearer than a direct one; a phone on a mobile network was not
+measured. `test_filling_the_past_hour_takes_one_connection`
+(`tests/test_radar_source.py`) counts the connections.
 
 ### Rendering a frame (2027-01-01, issue #210)
 

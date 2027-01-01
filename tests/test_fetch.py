@@ -40,7 +40,7 @@ def server(monkeypatch):
                 raise answer
             return answer
 
-        monkeypatch.setattr(fetch.urllib.request, "urlopen", urlopen)
+        monkeypatch.setattr(fetch.connections, "urlopen", urlopen)
         return requests
 
     return serve
