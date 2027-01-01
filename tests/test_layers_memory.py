@@ -139,11 +139,11 @@ def layers(server, monkeypatch):
     simple_map.add_overlay_layer(pins)
     layers = manager.LayerManager(simple_map, radar, pins, persist=False)
     shown = [10.0]
-    monkeypatch.setattr(layers, "_current_view", lambda: geometry.view(51, shown[0], 6, SIDE, SIDE))
+    monkeypatch.setattr(layers._area, "current", lambda: geometry.view(51, shown[0], 6, SIDE, SIDE))
 
     def look(longitude):
         shown[0] = longitude
-        layers._apply_view()
+        layers._area.report()
 
     layers.look = look
     layers.pool = layers._executor

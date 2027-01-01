@@ -82,6 +82,8 @@ python.install_sources(
 )
 python.install_sources(
   'cirro/layers/__init__.py',
+  'cirro/layers/answers.py',
+  'cirro/layers/base_legend.py',
   'cirro/layers/cache.py',
   'cirro/layers/catalogue.py',
   'cirro/layers/control.py',
@@ -90,6 +92,7 @@ python.install_sources(
   'cirro/layers/legend.py',
   'cirro/layers/legend_data.py',
   'cirro/layers/manager.py',
+  'cirro/layers/map_area.py',
   'cirro/layers/memory.py',
   'cirro/layers/overlay_notes.py',
   'cirro/layers/overlay_row.py',
@@ -99,6 +102,7 @@ python.install_sources(
   'cirro/layers/shown_now.py',
   'cirro/layers/station_layer.py',
   'cirro/layers/station_view.py',
+  'cirro/layers/tap_values.py',
   'cirro/layers/value_kinds.py',
   'cirro/layers/variant_row.py',
   'cirro/layers/view.py',
