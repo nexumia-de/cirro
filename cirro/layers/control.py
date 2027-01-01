@@ -51,11 +51,13 @@ class LayerControl:
         self._toasts = toasts
         self._map = simple_map
         self._failed_toast = None
+        self._play_on = False  # Retry continues the playback a failure stopped
         self.manager = LayerManager(simple_map, radar_layer, pins, persist, attribution)
         self.manager.connect("changed", self._on_changed)
         self.manager.connect("legend", self._on_legend)
         self.manager.connect("overlays", self._on_overlays)
         self.manager.connect("failed", self._on_failed)
+        self.manager.connect("stalled", self._on_stalled)
         self.legend = LayerLegend()
         self.legend.connect("rain-radar", weakly(self._on_to_radar))
         legend_box.append(self.legend)
@@ -186,8 +188,22 @@ class LayerControl:
 
     def _on_failed(self, manager, title):
         self._set_layer_empty(manager)
+        self._show_failed()
+
+    def _on_stalled(self, manager):
+        """Playback waits for a step that does not load (issue #198):
+        stop and say so. While paused nobody misses the step; Play asks
+        for it again."""
+        if not self._timebar.playing or manager.ready(self._timebar.index + 1):
+            return
+        self._timebar.set_playing(False)
+        self._show_failed()
+        self._play_on = True
+
+    def _show_failed(self):
         if self._failed_toast is not None:
             return
+        self._play_on = False
         # Default timeout: an endless toast would block the queue.
         toast = Adw.Toast(title=LAYER_FAILED, button_label="_Retry")
         toast.connect("button-clicked", weakly(self._retry))
@@ -201,6 +217,9 @@ class LayerControl:
     def _retry(self, *_):
         self.manager.retry()
         self._set_layer_empty(self.manager)
+        if self._play_on:
+            self._play_on = False
+            self._timebar.set_playing(True)
 
     def _on_tap(self, gesture, n_press, x, y):
         if n_press != 1:
