@@ -29,6 +29,8 @@ DEADLINE = 300
 _CHUNK = 64 * 1024
 # The most bytes of an error page worth reading to keep the connection.
 _ERROR_PAGE = 64 * 1024
+# Seconds to wait for it: the caller waits for the error meanwhile.
+_ERROR_WAIT = 2
 
 _received = 0
 _received_lock = threading.Lock()
@@ -70,13 +72,14 @@ def _read(response, limit, end):
     return b"".join(parts)
 
 
-def _finish(error, end):
+def _finish(error):
     """Read the page of an HTTPError, which nobody looks at, so that the
     next request can use the connection: past frames may be missing (404),
     and the poll mostly gets a 304."""
     try:
-        _read(error, _ERROR_PAGE, end)
-        connections.keep(error.fp)
+        if connections.limit_wait(error.fp, _ERROR_WAIT):
+            _read(error, _ERROR_PAGE, time.monotonic() + _ERROR_WAIT)
+            connections.keep(error.fp)
     except (OSError, TooLarge, http.client.HTTPException) as reason:
         log.debug("error page not read: %s", reason)
     finally:
@@ -121,7 +124,7 @@ def get(
     try:
         response = connections.urlopen(request, timeout=timeout)
     except urllib.error.HTTPError as error:
-        _finish(error, started + deadline)
+        _finish(error)
         if error.code == 304:
             log.debug("%s: 304", url[:160])
             return None

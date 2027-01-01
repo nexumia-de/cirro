@@ -6,14 +6,16 @@ environment, redirects, `file:` URLs, HTTPError. GET only, no GTK."""
 import functools
 import http.client
 import select
+import socket
 import threading
 import urllib.error
 import urllib.request
+from typing import Any
 
 from cirro.back_to_now import boot_seconds
 
-# Seconds a connection may lie unused. Short, because on a phone that has
-# changed its network meanwhile a request on it hangs until its timeout.
+# Seconds a connection may lie unused. Short, because one that broke without
+# a word lets a request on it hang until its timeout.
 IDLE = 15
 
 
@@ -37,7 +39,7 @@ _thread = _Thread()
 class _Response(http.client.HTTPResponse):
     """Closing it closes the connection, unless keep() was called."""
 
-    connection = None
+    connection: Any = None
     key = None
     whole = False
 
@@ -60,6 +62,27 @@ def keep(response):
         response.whole = True
 
 
+def limit_wait(response, seconds):
+    """Let each read of the rest of `response` wait at most `seconds`.
+    → False when its connection cannot be kept anyway."""
+    if not isinstance(response, _Response) or response.will_close:
+        return False
+    response.connection.sock.settimeout(seconds)
+    return True
+
+
+def _same_network(sock):
+    """Whether this machine would still reach the server of `sock` from the
+    same address. A phone that went from Wi-Fi to mobile data does not, and
+    nothing tells its old connections. Connecting UDP sends nothing."""
+    try:
+        with socket.socket(sock.family, socket.SOCK_DGRAM) as probe:
+            probe.connect(sock.getpeername())
+            return probe.getsockname()[0] == sock.getsockname()[0]
+    except OSError:  # no way to the server, or the connection is gone
+        return False
+
+
 def _take(key):
     """A kept connection that should still work, or None."""
     connection, since = _thread.kept.pop(key, (None, 0))
@@ -69,7 +92,7 @@ def _take(key):
         poll = select.poll()
         poll.register(connection.sock, select.POLLIN)
         # Nothing was asked: what is there to read is the server's goodbye.
-        if not poll.poll(0):
+        if not poll.poll(0) and _same_network(connection.sock):
             return connection
     connection.close()
     return None

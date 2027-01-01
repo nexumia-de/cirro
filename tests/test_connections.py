@@ -2,6 +2,7 @@
 fetch.get() keeps its promises on it. Against a real server on this
 machine, without TLS: what a handshake costs is not shown here."""
 
+import functools
 import http.client
 import threading
 import time
@@ -27,6 +28,12 @@ def answer(handler):
         handler.reply(404, b"<html>not here</html>")
     elif path == "/huge-error":
         handler.reply(500, bytes(2 * fetch._ERROR_PAGE))
+    elif path == "/stalled-error":  # the page never comes
+        handler.send_response(500)
+        handler.send_header("Content-Length", "10")
+        handler.end_headers()
+        handler.rfile.read(1)  # until the client closes the connection
+        handler.close_connection = True
     elif path == "/moved":
         handler.reply(302, b"over there", Location="/there")
     elif path == "/last":
@@ -143,6 +150,32 @@ def test_a_body_not_read_to_its_end_closes_the_connection(server):
         fetch.get(server.url + "cut-short")
     assert fetch.get(server.url + "a").body == b"/a"
     assert server.opened == 4
+
+
+def test_an_error_does_not_wait_for_its_page(server, monkeypatch):
+    monkeypatch.setattr(fetch, "_ERROR_WAIT", 0.1)
+    started = time.monotonic()
+    with pytest.raises(urllib.error.HTTPError) as error:
+        fetch.get(server.url + "stalled-error", timeout=20)
+    assert error.value.code == 500
+    assert time.monotonic() - started < 10
+    assert server.closed.acquire(timeout=5)
+    assert fetch.get(server.url + "a").body == b"/a"
+
+
+def test_a_connection_from_another_address_is_not_used_again(server, monkeypatch):
+    """A phone that left the Wi-Fi: its old connections are silent, and a
+    request on one would hang. Here the first one comes from 127.0.0.2, and
+    the machine would now use 127.0.0.1."""
+    with monkeypatch.context() as patch:
+        init = functools.partialmethod(
+            http.client.HTTPConnection.__init__, source_address=("127.0.0.2", 0)
+        )
+        patch.setattr(http.client.HTTPConnection, "__init__", init)
+        fetch.get(server.url + "a")
+    fetch.get(server.url + "b")
+    fetch.get(server.url + "c")
+    assert server.requests == [(1, "/a"), (2, "/b"), (2, "/c")]
 
 
 def test_a_connection_that_lay_unused_is_not_used_again(server, monkeypatch):
