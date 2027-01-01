@@ -1,0 +1,1 @@
+* **Fix** (tests): the fake timer of `tests/test_dmi_source.py` replaced GLib's for the whole process and also took the clean-up timer of a window an earlier test had closed, so a test failed now and then on a busy machine. It is now the source's alone. No change to the app.
