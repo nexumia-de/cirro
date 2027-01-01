@@ -316,6 +316,7 @@ class Window(Adw.ApplicationWindow):
             return
         active = self.get_mapped() and not self.get_property("suspended")
         self.source.set_active(active)
+        self.layers.set_active(active)
         self.warnings.hold("window", active)
         if active:
             self.details.refresh()

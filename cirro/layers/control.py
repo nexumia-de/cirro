@@ -122,6 +122,10 @@ class LayerControl:
         else:
             self._set_layer_empty(manager)
 
+    def set_active(self, active):
+        """Whether the window can be seen."""
+        self.manager.set_active(active)
+
     def catch_up(self):
         """The window was away for long: which step is "Now" follows the
         clock at once, new steps follow from the server."""
