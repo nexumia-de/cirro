@@ -86,8 +86,9 @@ def _map(places):
     # hidden there (cirro/window/breakpoints.py).
     scale = simple_map.get_scale()
     scale.set_unit(Shumate.Unit.METRIC)
-    # libshumate's 150 px would reach into a long attribution, which
-    # ends SCALE_ROOM from the edge (cirro/window/breakpoints.py).
+    # libshumate's default, set all the same: a long attribution ends
+    # SCALE_ROOM from the edge, which follows from this width
+    # (cirro/window/breakpoints.py), also if the default changes.
     scale.set_max_width(breakpoints.SCALE_MAX_WIDTH)
     viewport = simple_map.get_viewport()
     viewport.set_min_zoom_level(4)

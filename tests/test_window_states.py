@@ -187,3 +187,21 @@ def test_a_long_source_note_ends_before_the_map_scale(make, width, zoom):
     # Where the note begins depends on how its text wraps; it may begin
     # at its margin.
     assert bar.get_x() + bar.get_width() <= note.get_margin_start()
+
+
+@pytest.mark.parametrize("zoom", [5.65, 5.8, 7.5, 11])
+def test_the_map_scale_is_as_long_as_it_says(make, zoom):
+    """libshumate's bar is a label and never shorter than its text: with
+    too small a maximum width it states less than its length."""
+    window, _ = make(places=[BERLIN], default="berlin")
+    window.set_default_size(900 + BORDER, 700 + BORDER)
+    window.present()
+    viewport, label = window.map.get_viewport(), window.map.get_scale().get_first_child()
+    viewport.set_zoom_level(zoom)
+    settle()
+    number, unit = label.get_label().split()
+    metres = int(number) * {"m": 1, "km": 1000}[unit]
+    at = viewport.get_latitude(), viewport.get_longitude()
+    px = metres / viewport.get_reference_map_source().get_meters_per_pixel(zoom, *at)
+    _, bar = label.compute_bounds(window.map)
+    assert bar.get_width() == pytest.approx(px, abs=1)
