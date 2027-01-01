@@ -11,16 +11,26 @@ gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, GLib, Gtk, Pango  # noqa: E402
 
-# Width of a toast's text at 360 px: next to its close button, and next
-# to an action button as well.
+# Width of a toast's text at 360 px and the normal text size: next to its
+# close button, and next to an action button as well.
 CHARS, CHARS_WITH_BUTTON = 26, 15
 # More lines than any of the texts needs, up to Large Text.
 LINES = 6
 
 
-def set_text(toast: Adw.Toast, text: str, detail: str = "", chars: int = CHARS):
+def _chars_beside_button() -> int:
+    """Fewer with larger text, which widens the button too: libadwaita 1.10
+    gives the text all it asks for and cuts off the button's label instead
+    (issue #220); 1.5 narrowed the text."""
+    # In 1024ths of a dot per inch; 96 is the normal text size.
+    scale = Gtk.Settings.get_default().props.gtk_xft_dpi / (96 * 1024)
+    return int(CHARS_WITH_BUTTON / max(scale, 1))
+
+
+def set_text(toast: Adw.Toast, text: str, detail: str = ""):
     """`text` and below it, smaller, `detail`, both wrapped. A toast's own
-    title is one line, cut off at 360 px (issues #147, #151)."""
+    title is one line, cut off at 360 px (issues #147, #151). Set the
+    toast's button before: it leaves the text less room."""
     markup = GLib.markup_escape_text(text)
     if detail:
         markup += f"\n<small>{GLib.markup_escape_text(detail)}</small>"
@@ -33,7 +43,7 @@ def set_text(toast: Adw.Toast, text: str, detail: str = "", chars: int = CHARS):
             label=markup,
             use_markup=True,
             xalign=0,
-            max_width_chars=chars,
+            max_width_chars=_chars_beside_button() if toast.get_button_label() else CHARS,
             wrap=True,
             wrap_mode=Pango.WrapMode.WORD_CHAR,
             ellipsize=Pango.EllipsizeMode.END,
