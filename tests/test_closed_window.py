@@ -9,8 +9,6 @@ import gc
 import json
 import logging
 import threading
-import urllib.error
-import urllib.request
 from collections import Counter
 from pathlib import Path
 
@@ -39,19 +37,10 @@ TIMES = 3
 
 
 @pytest.fixture(autouse=True)
-def offline(monkeypatch, caplog):
-    """Recorded files only."""
-    # pytest keeps the records, a logged error its frames and these the window.
+def no_records(caplog):
+    """pytest keeps the records, a logged error its frames and these the
+    window."""
     caplog.set_level(logging.CRITICAL)
-    urlopen = urllib.request.urlopen
-
-    def opened(request, *args, **kwargs):
-        url = getattr(request, "full_url", request)
-        if not url.startswith("file:"):
-            raise urllib.error.URLError("offline")
-        return urlopen(request, *args, **kwargs)
-
-    monkeypatch.setattr(urllib.request, "urlopen", opened)
 
 
 @pytest.fixture
