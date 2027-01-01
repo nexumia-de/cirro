@@ -10,10 +10,11 @@ import pytest
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
-from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gdk, Gtk  # noqa: E402
 
 from cirro.layers import wfs  # noqa: E402
 from cirro.place_details import PlaceDetails  # noqa: E402
+from tests.main_loop import run_for  # noqa: E402
 
 ROOT = Path(__file__).parent.parent
 FRANKFURT = (50.11, 8.68)
@@ -40,17 +41,10 @@ def shown():
     window = Gtk.Window(child=box, default_width=360, default_height=300)
     details.set_place(FRANKFURT)
     window.present()
-    settle()
+    run_for(0.2)
     yield details, above, below
     window.destroy()
     Gtk.StyleContext.remove_provider_for_display(display, css)
-
-
-def settle():
-    context = GLib.MainContext.default()
-    deadline = GLib.get_monotonic_time() + 200_000
-    while GLib.get_monotonic_time() < deadline:
-        context.iteration(False)
 
 
 def test_the_wind_keeps_it_one_line_and_its_details_in_the_popover(shown):
@@ -58,7 +52,7 @@ def test_the_wind_keeps_it_one_line_and_its_details_in_the_popover(shown):
     height = details.get_height()
     assert "Wind" not in details._line.get_label()
     details.watch._loaded((STATIONS, datetime.now(UTC) - timedelta(hours=1), datetime.now(UTC)))
-    settle()
+    run_for(0.2)
     line, words = details._line.get_label(), details._words.get_label()
     assert line.startswith("Sun ↑ ") and " · Wind " in line and "\n" not in line
     assert "km" not in line
@@ -91,7 +85,7 @@ def test_a_long_line_does_not_wrap(shown):
     details, _, _ = shown
     height = details.get_height()
     details._line.set_label("Sun and wind " * 20)
-    settle()
+    run_for(0.2)
     assert details.get_height() == height
 
 

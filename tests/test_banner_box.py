@@ -6,10 +6,11 @@ gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Adw, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gtk  # noqa: E402
 
 from cirro import radar_status  # noqa: E402
 from cirro.banner_box import banner_box  # noqa: E402
+from tests.main_loop import run_for  # noqa: E402
 
 
 def bounds(widget, window):
@@ -30,12 +31,7 @@ def test_content_starts_below_the_banner(width, revealed):
     view.add_top_bar(Adw.HeaderBar())
     window = Adw.Window(content=view, default_width=width, default_height=720)
     window.present()
-    context = GLib.MainContext.default()
-    # Past the banner's reveal animation.
-    done = []
-    GLib.timeout_add(600, lambda: done.append(True))
-    while not done:
-        context.iteration(True)
+    run_for(0.6)  # past the banner's reveal animation
     try:
         # The window is a little narrower than asked for (its shadow).
         assert window.get_width() <= width

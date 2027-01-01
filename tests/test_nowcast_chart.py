@@ -7,11 +7,12 @@ import pytest
 pytest.importorskip("h5py")
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import Gtk  # noqa: E402
 
 from cirro import nowcast  # noqa: E402
 from cirro.nowcast_view import NowcastChart  # noqa: E402
 from cirro.time_axis import Axis  # noqa: E402
+from tests.main_loop import run_for  # noqa: E402
 
 T0 = datetime(2026, 10, 26, 19, 40, tzinfo=UTC)
 VALUES = [
@@ -28,10 +29,7 @@ def chart():
     chart = NowcastChart()
     window = Gtk.Window(child=chart, default_width=336, default_height=72)
     window.present()
-    context = GLib.MainContext.default()
-    deadline = GLib.get_monotonic_time() + 200_000
-    while GLib.get_monotonic_time() < deadline:
-        context.iteration(False)
+    run_for(0.2)
     yield chart
     window.destroy()
 

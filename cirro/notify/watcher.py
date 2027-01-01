@@ -142,7 +142,7 @@ class Watcher(GObject.Object):
 
     def _rain_checked(self, name, series):
         self._checking = False
-        if series:
+        if series and self._running:  # not switched off meanwhile
             now = datetime.now(UTC)
             minutes = rain.starts_in(series, now)
             dry = all(rate < rain.RAIN for _, rate in series)

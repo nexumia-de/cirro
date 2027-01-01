@@ -5,6 +5,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from cirro.back_to_now import AWAY_SECONDS, Away, now_index, snap
+from tests.main_loop import run_until
 
 T0 = datetime(2026, 10, 26, 19, 40, tzinfo=UTC)
 NOW = 12  # index of T0 in frames()
@@ -128,16 +129,14 @@ def test_only_the_end_of_a_drag_snaps(bar):
     """Not a real pointer: the handler with a given event type."""
     from types import SimpleNamespace
 
-    from gi.repository import Gdk, GLib
+    from gi.repository import Gdk
 
     def event(kind):
         current = SimpleNamespace(get_event_type=lambda: kind)
         bar._on_scale_event(SimpleNamespace(get_current_event=lambda: current), None)
 
     bar.set_frames(frames(), T0)
-    deadline = GLib.get_monotonic_time() + 2_000_000
-    while not bar._scale.get_width() and GLib.get_monotonic_time() < deadline:
-        GLib.MainContext.default().iteration(False)
+    run_until(bar._scale.get_width)
     for released in (Gdk.EventType.BUTTON_RELEASE, Gdk.EventType.TOUCH_END):
         bar.step(1)
         event(Gdk.EventType.MOTION_NOTIFY)

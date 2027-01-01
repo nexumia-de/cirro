@@ -11,6 +11,7 @@ from phosh_toolkit import geocode, services
 from cirro.namer import Namer
 from cirro.nominatim import GEOCODER, SWITCH
 from cirro.places import PlaceStore
+from tests.main_loop import run_until
 
 SWITCH_FILE = Path(__file__).parent.parent / "data" / "services.json"
 REMOTE_URL = "https://raw.githubusercontent.com/nexumia-de/cirro/main/data/services.json"
@@ -79,12 +80,7 @@ def test_a_failed_name_lookup_is_tried_again(tmp_path, monkeypatch, failure):
     place = store.add(47.99, 7.85)
     namer = Namer(store)
     namer.request(place)
-    for _ in range(500):
-        if namer._retry:
-            break
-        GLib.MainContext.default().iteration(False)
-        GLib.usleep(10_000)
-    assert namer._retry
+    run_until(lambda: namer._retry)
     GLib.source_remove(namer._retry)
     assert not place.default_name
     assert place.title == "47.99° N, 7.85° E"

@@ -9,20 +9,12 @@ import pytest
 
 pytest.importorskip("h5py")
 gi = pytest.importorskip("gi")
-from gi.repository import GLib  # noqa: E402
 from test_frames import STEP, T0, member  # noqa: E402
 
 from cirro import frames, radar_source, source  # noqa: E402
+from tests.main_loop import run_pending, run_until  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-
-
-def run_until_idle(rs, timeout=10):
-    """Run the main loop until the refresh worker has finished."""
-    loop = GLib.MainLoop()
-    rs.connect("notify::loading", lambda *_: rs.loading or loop.quit())
-    GLib.timeout_add_seconds(timeout, loop.quit)
-    loop.run()
 
 
 @pytest.fixture
@@ -59,7 +51,7 @@ def test_refresh_cycle(fake_dwd, tmp_path):
     rs.connect("changed", lambda *_: changes.append(len(rs.store.timeline())))
 
     rs.start()
-    run_until_idle(rs)
+    run_until(lambda: not rs.loading)
     assert calls[:2] == ["poll", "tar 2110"]
     assert len([c for c in calls if c.startswith("past")]) == 12
     # 25 frames of the tar plus 11 past analyses; 20:55 is not on the server.
@@ -69,7 +61,7 @@ def test_refresh_cycle(fake_dwd, tmp_path):
     # Nothing new: one 304 poll, the missing frame is not asked for again.
     calls.clear()
     rs.refresh()
-    run_until_idle(rs)
+    run_until(lambda: not rs.loading)
     assert calls == ["poll"]
 
     # A new analysis: one tar, and only the frame that became past.
@@ -77,7 +69,7 @@ def test_refresh_cycle(fake_dwd, tmp_path):
     now["t"] = T0 + timedelta(minutes=9)
     calls.clear()
     rs.refresh()
-    run_until_idle(rs)
+    run_until(lambda: not rs.loading)
     assert calls == ["poll", "tar 2115"]
     assert rs.store.analysis_time == T0 + STEP
 
@@ -87,7 +79,7 @@ def test_stale_and_failure(fake_dwd, tmp_path, monkeypatch):
         frames.FrameStore(tmp_path), now=lambda: T0 + timedelta(minutes=45)
     )
     rs.start()
-    run_until_idle(rs)
+    run_until(lambda: not rs.loading)
     assert rs.stale
 
     def offline(*_, **__):
@@ -97,7 +89,7 @@ def test_stale_and_failure(fake_dwd, tmp_path, monkeypatch):
     failures = []
     rs.connect("failed", lambda _, message, show: failures.append(show))
     rs.refresh()
-    run_until_idle(rs)
+    run_until(lambda: not rs.loading)
     # A failed manual refresh is shown; the old frames stay.
     assert failures == [True] and len(rs.store.timeline()) == 36
 
@@ -128,10 +120,8 @@ def test_demo_data_is_a_complete_current_timeline():
     source.connect("changed", lambda *_: changed.append(True))
     source.set_active(True)
     source.start()
-    run_until_idle(source)
-    # Drain the idle callbacks the worker queued.
-    while GLib.MainContext.default().iteration(False):
-        pass
+    run_until(lambda: not source.loading)
+    run_pending()  # the idle callbacks the worker queued
     timeline = source.store.timeline()
     # 12 past analyses, the analysis and 24 forecasts.
     assert len(timeline) == 37
@@ -164,7 +154,7 @@ def test_a_stopped_source_leaves_the_cache_to_the_next_window(
     for function in ("fetch_tar", "fetch_analysis"):
         monkeypatch.setattr(source, function, then_close(getattr(source, function)))
     rs.start()
-    run_until_idle(rs)
+    run_until(lambda: not rs.loading)
     assert calls[-1] == during  # nothing more was downloaded
     assert (tmp_path / name).exists()
     assert not rs._timer

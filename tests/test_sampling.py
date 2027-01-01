@@ -7,9 +7,9 @@ import time
 import pytest
 
 pytest.importorskip("gi")
-from gi.repository import GLib  # noqa: E402
 
 from cirro.sampling import Sampling  # noqa: E402
+from tests.main_loop import run_pending, run_until  # noqa: E402
 
 
 class Owner:
@@ -23,12 +23,8 @@ class Owner:
 
 def settle():
     """Until the workers have ended and their answers are in."""
-    end = time.monotonic() + 10
-    while any(thread.name == "test-sampling" for thread in threading.enumerate()):
-        assert time.monotonic() < end, "timed out"
-        time.sleep(0.005)
-    while GLib.MainContext.default().iteration(False):
-        pass
+    run_until(lambda: all(thread.name != "test-sampling" for thread in threading.enumerate()))
+    run_pending()
 
 
 def test_the_result_arrives_on_the_main_thread():

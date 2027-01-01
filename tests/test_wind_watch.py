@@ -4,16 +4,15 @@ radar frame."""
 
 import gc
 import threading
-import time
 import weakref
 from datetime import UTC, datetime, timedelta
 
 import pytest
 
 pytest.importorskip("gi")
-from gi.repository import GLib  # noqa: E402
 
 from cirro.wind_watch import REFRESH, RETRY, WindWatch  # noqa: E402
+from tests.main_loop import run_pending, run_until  # noqa: E402
 
 MEASURED = datetime(2026, 12, 1, 12, tzinfo=UTC)
 
@@ -28,12 +27,8 @@ class Owner:
 
 
 def settle():
-    end = time.monotonic() + 10
-    while any(thread.name == "wind" for thread in threading.enumerate()):
-        assert time.monotonic() < end, "timed out"
-        time.sleep(0.005)
-    while GLib.MainContext.default().iteration(False):
-        pass
+    run_until(lambda: all(thread.name != "wind" for thread in threading.enumerate()))
+    run_pending()
 
 
 def test_the_measurements_arrive_on_the_main_thread():

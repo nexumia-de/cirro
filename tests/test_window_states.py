@@ -11,7 +11,7 @@ gi.require_version("Adw", "1")
 gi.require_version("Shumate", "1.0")
 gi.require_version("Xdp", "1.0")
 
-from gi.repository import Adw, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gtk  # noqa: E402
 
 from cirro import attribution  # noqa: E402
 from cirro.layers import catalogue  # noqa: E402
@@ -19,6 +19,7 @@ from cirro.radar_status import NO_DATA  # noqa: E402
 from cirro.warnings import cap  # noqa: E402
 from cirro.warnings import text as warning_text  # noqa: E402
 from cirro.window.breakpoints import LEGEND_MIN_HEIGHT  # noqa: E402
+from tests.main_loop import run_for  # noqa: E402
 from tests.widgets import descendants  # noqa: E402
 
 BERLIN = {"id": "berlin", "latitude": 52.52, "longitude": 13.4, "name": "Berlin"}
@@ -26,12 +27,6 @@ CAP = next((Path(__file__).parent / "data" / "cap").glob("*.zip"))
 WAITING = "Waiting for radar data"
 # A window draws a border here, a maximized one on the phone does not.
 BORDER = 10
-
-
-def settle(ms=400):
-    loop = GLib.MainLoop()
-    GLib.timeout_add(ms, loop.quit)
-    loop.run()
 
 
 def said(window):
@@ -47,7 +42,7 @@ def test_offline_is_one_state(make):
     window, _ = make(places=[BERLIN], default="berlin")
     assert said(window) == (WAITING, "Loading radar…", False)
     # The recording is missing, as the server is without a connection.
-    settle()
+    run_for(0.4)
     assert not window.source.loading
     assert said(window) == (NO_DATA, NO_DATA, True)
     # A place chosen later says the same.
@@ -55,7 +50,7 @@ def test_offline_is_one_state(make):
     assert said(window) == (NO_DATA, NO_DATA, True)
     window._banner.emit("button-clicked")
     assert said(window) == (WAITING, "Loading radar…", False)
-    settle()
+    run_for(0.4)
     assert said(window) == (NO_DATA, NO_DATA, True)
 
 
@@ -64,7 +59,7 @@ def test_a_source_without_data_says_whether_it_is_asked(make, loading):
     """After a switch between DWD and DMI: the new source's first request
     runs, or it had failed before."""
     window, _ = make(places=[BERLIN], default="berlin")
-    settle()
+    run_for(0.4)
     store = SimpleNamespace(timeline=lambda: [], analysis_time=None)
     window.radar.failed = loading  # the other source's state
     radar = window.radar
@@ -96,11 +91,11 @@ def test_the_window_fits_its_content(make, warnings, height):
     window, _ = make(places=[BERLIN], default="berlin")
     window.set_default_size(360 + BORDER, height + BORDER)
     window.present()
-    settle()
+    run_for(0.4)
     # With radar data there is no banner.
     window._banner.set_revealed(False)
     window.warning_line.set_warnings(warnings, None)
-    settle()
+    run_for(0.4)
     assert window.get_height() == height
     assert bottom(window.timebar.get_parent(), window) <= height
     roomy = height > LEGEND_MIN_HEIGHT
@@ -169,14 +164,14 @@ def test_outdated_warnings_say_their_age(make, status, monkeypatch):
 
 def test_reload_asks_for_warnings_too(make, monkeypatch):
     window, _ = make(places=[BERLIN], default="berlin")
-    settle()
+    run_for(0.4)
     asked = []
     monkeypatch.setattr(window.warnings, "refresh", lambda: asked.append("warnings"))
     window._banner.emit("button-clicked")
-    settle()
+    run_for(0.4)
     window.lookup_action("reload").activate(None)
     assert asked == ["warnings", "warnings"]
-    settle()
+    run_for(0.4)
 
 
 @pytest.mark.parametrize("height", [294, 400, 480, 720])
@@ -184,10 +179,10 @@ def test_the_window_fits_the_age_of_the_warnings(make, status, height):
     window, _ = make(places=[BERLIN], default="berlin")
     window.set_default_size(360 + BORDER, height + BORDER)
     window.present()
-    settle()
+    run_for(0.4)
     window._banner.set_revealed(False)
     status(CHECKED)
-    settle()
+    run_for(0.4)
     assert window.unknown_line.get_mapped()
     assert window.get_height() == height
     assert bottom(window.timebar.get_parent(), window) <= height
@@ -235,7 +230,7 @@ def assert_readable(toast, text):
     phone = Adw.Window(content=overlay, default_width=360, default_height=300)
     phone.present()
     overlay.add_toast(toast)
-    settle(500)
+    run_for(0.5)
     try:
         for label in descendants(overlay, Gtk.Label):
             assert not label.get_layout().is_ellipsized()
@@ -260,7 +255,7 @@ def test_a_long_source_note_ends_before_the_map_scale(make, width, zoom):
     note, scale = window.map.get_license(), window.map.get_scale()
     note.set_extra_text(attribution.text("dmi", True, credits))
     window.map.get_viewport().set_zoom_level(zoom)
-    settle()
+    run_for(0.4)
     assert window.get_width() == width and scale.get_mapped()
     (_, text), (_, bar) = note.compute_bounds(window.map), scale.compute_bounds(window.map)
     assert bar.get_width() > 60
@@ -279,7 +274,7 @@ def test_the_map_scale_is_as_long_as_it_says(make, zoom):
     window.present()
     viewport, label = window.map.get_viewport(), window.map.get_scale().get_first_child()
     viewport.set_zoom_level(zoom)
-    settle()
+    run_for(0.4)
     number, unit = label.get_label().split()
     metres = int(number) * {"m": 1, "km": 1000}[unit]
     at = viewport.get_latitude(), viewport.get_longitude()

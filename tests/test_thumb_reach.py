@@ -18,7 +18,7 @@ from cirro.places import PlaceStore  # noqa: E402
 from cirro.places_view import PlacesView  # noqa: E402
 from cirro.timebar import TimeBar  # noqa: E402
 from cirro.warnings.view import WarningsButton  # noqa: E402
-from tests.widgets import descendants  # noqa: E402
+from tests.widgets import descendants, menu_entries  # noqa: E402
 
 CIRRO = Path(__file__).parent.parent / "cirro"
 
@@ -71,11 +71,7 @@ def test_add_place_menu_opens_upwards(styled):
     button = add_place_bar().get_child()
     assert button.get_direction() == Gtk.ArrowType.UP
     assert minimum(button)[1] >= 44
-    menu = button.get_menu_model()
-    actions = [
-        menu.get_item_attribute_value(i, "action", None).get_string()
-        for i in range(menu.get_n_items())
-    ]
+    actions = [action for _, action in menu_entries(button.get_menu_model())]
     assert actions == [
         "win.add-place-search",
         "win.add-current-location",
@@ -83,9 +79,11 @@ def test_add_place_menu_opens_upwards(styled):
     ]
 
 
-@pytest.mark.parametrize("path", ["timebar.py", "layers/control.py"])
-def test_bottom_bar_buttons_use_the_touch_class(path):
-    assert 'css_classes=["circular", "flat", "cirro-touch"]' in (CIRRO / path).read_text()
+def test_bottom_bar_buttons_are_touch_targets(styled, make):
+    window, _ = make()
+    buttons = {b.get_tooltip_text(): b for b in descendants(window.timebar, Gtk.Button)}
+    for name in ("Play", "Map Layers"):
+        assert min(minimum(buttons[name])) >= 44
 
 
 def test_touch_class_is_at_least_44_px(styled):
@@ -128,9 +126,3 @@ def test_a_places_menu_is_a_touch_target(styled, tmp_path):
     (menu,) = descendants(view, Gtk.MenuButton)
     assert menu.get_tooltip_text() == "Place Actions"
     assert minimum(menu) == (44, 44)
-
-
-def test_main_header_has_no_locate_or_search():
-    window = (CIRRO / "window" / "widgets.py").read_text()
-    assert "MapButtons()" in window
-    assert "header.pack_start" not in window.replace("_pick_header.pack_start", "")

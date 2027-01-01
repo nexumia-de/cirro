@@ -1,19 +1,19 @@
 """Overlays have no legend, so the model behind each one is listed below
 the legend (issue #104), with a button that removes it (issue #150)."""
 
-import time
 from types import SimpleNamespace
 
 import pytest
 
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
-from gi.repository import GLib, Gtk  # noqa: E402
+from gi.repository import Gtk  # noqa: E402
 from widgets import descendants  # noqa: E402
 
 from cirro.layers import catalogue  # noqa: E402
 from cirro.layers.control import LayerControl  # noqa: E402
 from cirro.layers.overlay_notes import MAX_HEIGHT, OverlayNotes  # noqa: E402
+from tests.main_loop import run_for, run_until  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not Gtk.init_check(), reason="no display")
 
@@ -91,18 +91,11 @@ def test_the_list_keeps_its_place_when_a_line_is_removed():
     window.present()
     place = notes.get_vadjustment()
 
-    def wait(condition):
-        end = time.monotonic() + 5
-        while not condition() and time.monotonic() < end:
-            GLib.MainContext.default().iteration(False)
-        assert condition()
-
     def settle():
         """GTK moves a lost focus, and the list with it, frames later."""
-        end = time.monotonic() + 0.5
-        wait(lambda: time.monotonic() > end)
+        run_for(0.5)
 
-    wait(lambda: place.get_upper() > place.get_page_size() > 1)
+    run_until(lambda: place.get_upper() > place.get_page_size() > 1)
     place.set_value(136)
     button = descendants(notes, Gtk.Button)[4]
     button.grab_focus()  # as a click does; scrolls the line into view
@@ -110,7 +103,7 @@ def test_the_list_keeps_its_place_when_a_line_is_removed():
     before, at = place.get_upper(), place.get_value()
     assert at > 100
     button.emit("clicked")
-    wait(lambda: place.get_upper() < before)
+    run_until(lambda: place.get_upper() < before)
     settle()
     assert abs(place.get_value() - at) <= 1
     assert descendants(notes, Gtk.Button)[4].is_focus()
