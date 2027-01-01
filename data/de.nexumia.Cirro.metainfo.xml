@@ -50,30 +50,47 @@
   <screenshots>
     <screenshot type="default">
       <caption>Rain radar for Germany with the past hour</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.9.1/radar-phone-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.9.2/radar-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Rain radar for Germany with the past hour</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.9.1/radar-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.9.2/radar-desktop-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Rain forecast one hour ahead</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.9.1/forecast-phone-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.9.2/forecast-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Rain forecast one hour ahead</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.9.1/forecast-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.9.2/forecast-desktop-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Temperature forecast and other weather maps</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.9.1/temperature-phone-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.9.2/temperature-phone-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Temperature forecast and other weather maps</caption>
-      <image>https://github.com/nexumia-de/cirro/releases/download/v0.9.1/temperature-desktop-light.png</image>
+      <image>https://github.com/nexumia-de/cirro/releases/download/v0.9.2/temperature-desktop-light.png</image>
     </screenshot>
   </screenshots>
   <releases>
+    <release version="0.9.2" date="2027-01-01">
+      <description>
+        <ul>
+          <li>Map layers need much less memory, above all after moving the map or the time bar.</li>
+          <li>Without a connection the warnings now say how old they are instead of looking current.</li>
+          <li>The rain status in the places list needs far less computing time while the radar loads.</li>
+          <li>The app starts again when its file of saved places is damaged, and keeps the places that can still be read.</li>
+          <li>The Danish radar stays current while the window is open and says when its data is out of date.</li>
+          <li>Playing a map layer no longer stops for good when you move the map.</li>
+          <li>One unreadable weather warning no longer keeps all the other new warnings from showing up.</li>
+          <li>The map's source note keeps DMI's radar and the credits of map layers when either one changes.</li>
+          <li>Switching notifications off no longer lets one last rain notification through.</li>
+          <li>The map's source note no longer runs under the Search and Show My Location buttons.</li>
+          <li>Weather warnings on the map are drawn again when they change, not only after the map is moved.</li>
+        </ul>
+      </description>
+    </release>
     <release version="0.9.1" date="2026-12-27">
       <description>
         <ul>
