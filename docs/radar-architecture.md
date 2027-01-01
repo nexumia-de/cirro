@@ -133,6 +133,8 @@ minute for 10 min, then every 5 min. Failed background polls are only
 logged; the stale guard shows an `AdwBanner` "Radar data from 14:05 is
 out of date" with "Reload" once *t0* is more than 30 min old. Polls
 pause while the window is hidden and catch up when it comes back.
+DMI's source has its own, slower rules
+([DMI radar](decisions/dmi-radar.md#as-built)).
 
 A failure with no data at all is a state, not an event (issue #87): the
 same banner shows "No radar data – check the connection" with "Retry",
