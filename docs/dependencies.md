@@ -3,7 +3,7 @@ type: Reference
 title: Bundled dependencies
 description: Every module the Flatpak bundles, with pinned version, licence, bundled sub-libraries and how updates are found.
 tags: [dependencies, licensing, flatpak]
-generated: { by: claude-code/2.1.310, at: 2026-10-25T22:00:00Z }
+generated: { by: claude-code/2.1.310, at: 2027-01-01T15:30:00Z }
 sources:
   - id: protobuf-c
     resource: https://github.com/protobuf-c/protobuf-c/releases/download/v1.5.2/protobuf-c-1.5.2.tar.gz
@@ -23,6 +23,9 @@ sources:
   - id: build-tools
     resource: https://pypi.org/
     title: PyPI metadata of meson-python 0.22.1, pyproject-metadata 0.12.1, pkgconfig 1.6.0
+  - id: dependabot
+    resource: https://docs.github.com/en/code-security/reference/supply-chain-security/dependabot-options-reference
+    title: Dependabot options reference, cooldown (read 2027-01-01)
 ---
 
 # Rules
@@ -50,7 +53,7 @@ from its source archive, as Flathub requires for bundled dependencies
 |--------|---------|---------|----------------|--------------|
 | `protobuf-c` | 1.5.2 | BSD-2-Clause[^protobuf-c] | – (from `toolkit/flatpak/libshumate.yml`) | in phosh-toolkit |
 | `libshumate` | 1.7.1 | LGPL-2.1-or-later[^libshumate] | – (from `toolkit/flatpak/libshumate.yml`) | in phosh-toolkit |
-| `phosh-toolkit` | v0.26.2 (53b5de5) | GPL-3.0-or-later | – (`lib/phosh_toolkit/*.py`; Cirro uses `closing`, `location`, `feedback`, `geocode`, `http`, `place_search`, `release_notes`, `services`, `style`, `whats_new` and `widgets`) | git tags |
+| `phosh-toolkit` | v0.32.0 (f6b4e2d) | GPL-3.0-or-later | – (`lib/phosh_toolkit/*.py`; Cirro uses `closing`, `location`, `feedback`, `geocode`, `http`, `place_search`, `release_notes`, `services`, `style`, `whats_new` and `widgets`) | git tags |
 | `python3-build-tools` | meson-python 0.22.1, pyproject-metadata 0.12.1, pkgconfig 1.6.0 | MIT; MIT; MIT[^build-tools] | – (build only: pure-Python wheels, removed by `cleanup`, only the licence texts ship; Cython and packaging come from the GNOME SDK) | PyPI, one per wheel |
 | `python3-numpy` | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0[^numpy] | – (built without BLAS/LAPACK) | PyPI sdist |
 | `hdf5` | 2.3.0 | BSD-3-Clause[^hdf5] | – (zlib from the runtime; no szip) | GitHub releases (JSON checker) |
@@ -63,14 +66,28 @@ Since issue #49, `libshumate` with `protobuf-c` comes from the toolkit's
 own location from `phosh_toolkit.location.Location` (200 m distance,
 set in `cirro/window/__init__.py`); `cirro/location.py` is gone. Since issue #139
 the place search, geocoder and service switch come from it as well
-(`cirro/nominatim.py`, [places](places.md)). The submodule
-and the `phosh-toolkit` module pin the same tag, **v0.26.2** (commit
-53b5de5, the first whose `closing.Closer` keeps a split view until
-libadwaita is done with it, issue #178);
-move both together in one pull request. The reusable workflows in
-`.github/workflows/` are pinned on their own (`@<commit> # v0.26.2`).
-Their versions are updated in phosh-toolkit, not here. Tests and source-tree runs find the
-package at `toolkit/lib` (`pyproject.toml`, `PYTHONPATH`).
+(`cirro/nominatim.py`, [places](places.md)). The submodule, the
+`phosh-toolkit` module and the three reusable workflows in
+`.github/workflows/` (`@<commit> # <tag>`) pin the same tag, **v0.32.0**
+(commit f6b4e2d); move all five places together in one pull request, and
+`python3 ../phosh-toolkit/scripts/check_pins.py --strict de.nexumia.Cirro.yml`
+finds one that was left behind. Never pin a tag before v0.29.0: the
+manifest installs the package with the toolkit's `scripts/install-lib.sh`,
+which older tags do not have.
+
+Two bots propose a new tag, each only for its part: the update check for
+the module, Dependabot for the workflows. Dependabot runs weekly and by
+default leaves out releases younger than three days[^dependabot]. On
+2026-12-27 it skipped v0.27.0 for that reason (two days old), so the
+workflows were six tags behind on 2027-01-01 (issue #217).
+`.github/dependabot.yml` therefore excludes the toolkit from that
+waiting time; it stays for every other action. The workflows can still
+be up to a week behind: for a fix that is needed sooner, move the pins by
+hand.
+
+The versions of the shared Flatpak modules are updated in phosh-toolkit,
+not here. Tests and source-tree runs find the package at `toolkit/lib`
+(`pyproject.toml`, `PYTHONPATH`).
 
 # Licence texts in the bundle
 
@@ -101,3 +118,4 @@ archives do not depend on the runtime's Python version.
 [^h5py]: h5py 3.16.0 source archive
 [^hdf5]: HDF5 2.3.0 source archive (LICENSE)
 [^build-tools]: PyPI metadata of the build tools
+[^dependabot]: Dependabot options reference, `cooldown`, and the log of the Dependabot run of 2026-12-27
