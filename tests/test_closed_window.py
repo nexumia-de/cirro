@@ -249,14 +249,19 @@ def test_a_closed_window_is_freed_at_once_on_the_main_thread(open_window, monkey
 
 
 def test_closing_leaves_no_threads(open_window):
-    before = threading.active_count()
+    # The threads, not their number: workers of earlier tests may end meanwhile.
+    before = set(threading.enumerate())
+
+    def started():
+        return set(threading.enumerate()) - before
+
     window = open_window()
     with_layers(window)
-    assert threading.active_count() > before
+    assert started()
     window.close()
     del window
-    collect(lambda: threading.active_count() <= before)
-    assert threading.active_count() <= before
+    collect(lambda: not started())
+    assert not started()
 
 
 def test_closing_stops_the_workers_that_sample_the_radar(open_window, monkeypatch):
