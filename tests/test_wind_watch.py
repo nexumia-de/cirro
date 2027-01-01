@@ -1,6 +1,6 @@
 """The wind is fetched off the widget: the worker holds nobody, a stopped
 watch drops the answer, and a failed fetch is not repeated with every
-radar frame (architecture audit, finding 7.3)."""
+radar frame."""
 
 import gc
 import threading

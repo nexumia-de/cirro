@@ -35,7 +35,7 @@ def test_saving_only_when_metered_and_enabled():
 
 def test_the_switch_reaches_the_shared_saver_without_a_window(application, monkeypatch):
     """The notifications poll with it while no window is open; it used
-    to be updated through the windows only (finding 9.3)."""
+    to be updated through the windows only."""
     from gi.repository import GLib
 
     from cirro import main

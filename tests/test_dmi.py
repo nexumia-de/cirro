@@ -140,7 +140,7 @@ def test_source_switch():
 
 
 def test_every_source_keeps_the_contract_the_window_uses(tmp_path):
-    """The window asks none of them what it is (finding 1.1)."""
+    """The window asks none of them what it is."""
     from cirro import radar_source
     from cirro.source_base import Source
 

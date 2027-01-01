@@ -305,7 +305,7 @@ def test_closing_stops_the_workers_that_sample_the_radar(open_window, monkeypatc
 
 
 def test_closing_stops_the_wind_of_the_place(open_window):
-    """Its request would hold the line below the nowcast (finding 7.3)."""
+    """Its request would hold the line below the nowcast."""
     window = open_window()
     watch = window.details.watch
     window.close()
