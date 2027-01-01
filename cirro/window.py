@@ -690,7 +690,10 @@ class Window(Adw.ApplicationWindow):
                 as_of = warning_text.as_of(source.checked, now)
             # DWD warns for Germany: nothing is missing in Denmark.
             if self._position and not found and provider.for_point(*self._position) == "dwd":
-                unknown = warning_text.none_known(source.checked, now)
+                lat, lon = self._position
+                checked = source.checked
+                expired = bool(checked and cap.at_point(source.warnings, lat, lon, checked))
+                unknown = warning_text.none_known(checked, now, expired)
         self.warning_line.set_warnings(found, self._position, as_of)
         self.unknown_line.set_text_or_hide(unknown)
         self.sidebar.set_warnings(cap.per_place(source.warnings, self.places, now))

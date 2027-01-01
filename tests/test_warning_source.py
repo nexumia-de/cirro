@@ -75,6 +75,10 @@ def poll(made):
         made.refresh()
     else:
         made.hold("test", True)
+    settle(made)
+
+
+def settle(made):
     context, end = GLib.MainContext.default(), time.monotonic() + 10
     while made._loading:
         assert time.monotonic() < end, "timed out"
@@ -153,9 +157,35 @@ def test_offline_the_saved_warnings_become_outdated(make, tmp_path, clock):
     clock.time += timedelta(minutes=11)
     poll(made)
     poll(made)
-    assert made.outdated and told == [True]
+    assert made.outdated and told == [True, True]  # the second: older now
     assert made.checked == NOW - timedelta(minutes=50)
     assert set(delays) == {source.RETRY}
+
+
+def test_a_returning_window_asks_when_the_status_is_old(make, clock):
+    """With notifications on, polling never stopped, but its timer stood
+    still while the phone slept."""
+    made, server, _ = make((ZIP, '"new"'), None)
+    poll(made)
+    made.hold("window", True)
+    assert not made._loading  # current: the timer is enough
+    made.hold("window", False)
+    clock.time += timedelta(hours=9)
+    made.hold("window", True)
+    assert made._loading
+    settle(made)
+    made.hold("window", False)
+    assert made.checked == clock.time and len(server.asked) == 2
+
+
+def test_an_unsaved_download_does_not_renew_the_saved_one(make, tmp_path, clock, monkeypatch):
+    save(tmp_path, NOW - timedelta(days=1))
+    made, _, _ = make((ZIP, '"new"'), None)
+    monkeypatch.setattr(source.DiskCache, "save", lambda *_: None)  # disk full
+    poll(made)
+    poll(made)
+    assert made.checked == NOW
+    assert source.DiskCache(tmp_path).load() == (ZIP, '"old"', NOW - timedelta(days=1))
 
 
 def test_an_unchanged_status_is_current_again(make, tmp_path):

@@ -171,7 +171,7 @@ def parse_alert(data):
 def parse_zip(data):
     """The status zip (bytes) → list of Warnings. An alert that cannot be
     read is logged and left out, so it does not take the others with it;
-    raises when none can be read, which is not "no warnings"."""
+    raises when most cannot be read, which is not "no warnings"."""
     warnings = []
     read, bad = 0, 0
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
@@ -187,8 +187,8 @@ def parse_zip(data):
             read += 1
             if warning is not None:
                 warnings.append(warning)
-    if bad and not read:
-        raise ValueError(f"none of the {bad} alerts can be read")
+    if bad > read:  # DWD changed the format, say
+        raise ValueError(f"{bad} of {bad + read} alerts cannot be read")
     return warnings
 
 

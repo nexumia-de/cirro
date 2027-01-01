@@ -32,7 +32,9 @@ sources:
   "Frost warning · as of 14:05", and the dialog's source note too. For a
   place without a warning a plain line takes its place, "No warnings as
   of 14:05" or, when there never was an answer, "Warnings not
-  available": not knowing is not "no warnings". Not for places in
+  available": not knowing is not "no warnings". If the place had a
+  warning at the last answer that has expired since, it says "Warnings
+  not available since 14:05", as it may have been extended. Not for places in
   Denmark that DWD's radar does not cover; DWD does not warn there. A
   line and not a second `AdwBanner`: offline the radar's banner already
   takes two rows at 360 px. The rows of the places list do not repeat
@@ -56,7 +58,11 @@ sources:
   (`CIRRO_DEMO_DATA`) never polls.
 - `outdated` turns true when a poll fails and the last answer is more
   than an hour old (`OUTDATED_AFTER`, two polls when saving mobile data)
-  or there was none, and false with the next answer. It is only decided
+  or there was none, and false with the next answer. Every further failed
+  poll notifies it again, so the window renews the age and drops expired
+  warnings. A returning window asks at once when the last answer is that
+  old, also with notifications on, whose timer stands still while the
+  phone sleeps. It is only decided
   after a poll, so nothing flashes up when the window comes back after
   hours; until that poll ends (at most the 30 s timeout without an
   answer) the old list shows without its age.
@@ -65,8 +71,8 @@ sources:
   transferred in full each time.
 - `cirro/warnings/cap.py` (no GTK): parses every CAP XML of the zip
   (skips other statuses than `Actual` and cancellations; an alert that
-  cannot be read is logged and left out alone, a zip in which none can
-  be read is an error), keeps the
+  cannot be read is logged and left out alone, a zip in which most
+  cannot be read is an error, e.g. after a change of the format), keeps the
   polygons of the "polygonal event area" areas with their
   `EXCLUDE_POLYGON` holes and the warn cell names, and finds the
   active warnings at a point by even–odd ray casting, most severe

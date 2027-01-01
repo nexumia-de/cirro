@@ -1,6 +1,6 @@
 """The real window without radar data and when it is short (issue #151)."""
 
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -135,7 +135,7 @@ def line(widget):
     return widget.get_label() if widget.get_visible() else None
 
 
-def test_outdated_warnings_say_their_age(make, status):
+def test_outdated_warnings_say_their_age(make, status, monkeypatch):
     """Issue #189: without a connection "no warnings" is not a fact."""
     window, _ = make(places=[BERLIN, FREIBURG], default="berlin")
     as_of = warning_text.as_of(CHECKED, warning_text.now())
@@ -153,6 +153,12 @@ def test_outdated_warnings_say_their_age(make, status):
     window.warning_line.emit("clicked")
     notes = [label.get_label() for label in descendants(window.get_visible_dialog(), Gtk.Label)]
     assert f"Source: Deutscher Wetterdienst, {as_of}" in notes
+    # Expired since: there was a warning at CHECKED, so not "No warnings".
+    later = warning_text.now() + timedelta(days=3)
+    monkeypatch.setattr(warning_text, "now", lambda: later)
+    window.warnings.notify("outdated")  # the next failed poll
+    assert not window.warning_line.get_visible()
+    assert line(window.unknown_line).startswith("Warnings not available since Sun ")
     # Aarhus: DWD does not warn there.
     window._show_point(None, 56.16, 10.2)
     assert line(window.unknown_line) is None

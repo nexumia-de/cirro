@@ -97,13 +97,16 @@ class DiskCache:
         except OSError as error:
             log.warning("warnings cache: %s", error)
             return
-        self.confirm(checked)
+        self.confirm(etag, checked)
 
-    def confirm(self, checked):
-        """The server says the saved zip is still current."""
+    def confirm(self, etag, checked):
+        """The server says the zip with this ETag is still current. The
+        saved one is an older one if saving the last download failed."""
         try:
+            if self._etag.read_text() != (etag or ""):
+                return
             self._checked.write_text(checked.isoformat())
-        except OSError as error:
+        except (OSError, ValueError) as error:
             log.warning("warnings cache: %s", error)
 
 
@@ -115,7 +118,8 @@ class WarningSource(GObject.Object):
     """`changed` when the warnings were (re)loaded; `warnings` holds the
     parsed list, `checked` when the server last confirmed it (None:
     never). `outdated` is True when the last poll failed and that is
-    longer ago than OUTDATED_AFTER, or never happened. With `live=False`
+    longer ago than OUTDATED_AFTER, or never happened; it is notified
+    again with every further failed poll, as the age grows. With `live=False`
     (recorded demo data) it never polls."""
 
     __gsignals__ = {
@@ -156,6 +160,10 @@ class WarningSource(GObject.Object):
         """Poll while anyone wants it: the visible window, notifications."""
         if wanted:
             self._holders.add(holder)
+            # The timer stands still while the phone sleeps, and with
+            # notifications on the returning window starts no poll below.
+            if self._active and self._is_old():
+                self._poll()
         else:
             self._holders.discard(holder)
         self._set_active(bool(self._holders))
@@ -226,7 +234,7 @@ class WarningSource(GObject.Object):
         read. That is not retried early: it would be downloaded again."""
         checked = self._now()
         if answer is None:
-            self._cache.confirm(checked)
+            self._cache.confirm(etag, checked)
             return Status(None, etag, checked)
         data, etag = answer
         try:
@@ -254,6 +262,8 @@ class WarningSource(GObject.Object):
         outdated = status is None and self._is_old()
         if outdated != self.outdated:
             self.outdated = outdated
+        elif outdated:
+            self.notify("outdated")
         if self._active:
             poll = METERED_POLL if self._metered else POLL
             self._schedule(poll if reached else RETRY)

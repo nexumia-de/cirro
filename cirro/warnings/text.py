@@ -45,19 +45,28 @@ def heights(area):
     return f"Below {high:.0f} m"
 
 
-def as_of(checked, now):
-    """ "as of 14:05", "as of Thu 14:05", "as of 3 Dec": when outdated
-    warnings were last confirmed."""
-    local = checked.astimezone()
+def _date(time_, now):
+    """ "14:05", "Thu 14:05", "3 Dec"."""
+    local = time_.astimezone()
     if now.astimezone().date() - local.date() > timedelta(days=5):
-        return f"as of {local.day} {local:%b}"
-    return f"as of {_clock(checked, now)}"
+        return f"{local.day} {local:%b}"
+    return _clock(time_, now)
 
 
-def none_known(checked, now):
+def as_of(checked, now):
+    """ "as of 14:05": when outdated warnings were last confirmed."""
+    return f"as of {_date(checked, now)}"
+
+
+def none_known(checked, now, expired=False):
     """Instead of a warning while the status is outdated: no warning is
-    not the same as not knowing."""
-    return f"No warnings {as_of(checked, now)}" if checked else "Warnings not available"
+    not the same as not knowing. `expired`: there was one at `checked`,
+    which may have been extended since."""
+    if not checked:
+        return "Warnings not available"
+    if expired:
+        return f"Warnings not available since {_date(checked, now)}"
+    return f"No warnings {as_of(checked, now)}"
 
 
 def now():

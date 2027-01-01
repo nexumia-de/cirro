@@ -150,9 +150,13 @@ def test_a_malformed_alert_is_left_out_alone(old, new, caplog):
     cap.at_point(found, 47.99, 7.85, NOW)
 
 
-def test_no_readable_alert_is_not_no_warnings():
-    with pytest.raises(ValueError, match="none of the 50"):
-        cap.parse_zip(change_one(b"</alert>", b"", every=True))
+@pytest.mark.parametrize(
+    ("old", "new", "bad"),
+    [(b"</alert>", b"", 50), (b"<polygon>", b"<polygon>north,", 48)],  # 48: all but the sea's
+)
+def test_mostly_unreadable_alerts_are_not_no_warnings(old, new, bad):
+    with pytest.raises(ValueError, match=f"{bad} of 50"):
+        cap.parse_zip(change_one(old, new, every=True))
 
 
 @pytest.mark.parametrize("colour", [b"255 235", b"255 235 999", b"yellow"])
@@ -168,6 +172,7 @@ def test_as_of():
     assert text.as_of(checked, checked + timedelta(days=1)) == "as of Sun 12:00"
     assert text.as_of(checked, checked + timedelta(days=9)) == "as of 22 Nov"
     assert text.none_known(checked, checked) == "No warnings as of 12:00"
+    assert text.none_known(checked, checked, True) == "Warnings not available since 12:00"
     assert text.none_known(None, checked) == "Warnings not available"
 
 
@@ -204,7 +209,9 @@ def test_disk_cache_round_trip(tmp_path):
     cache.save(b"zip", '"abc"', NOW)
     assert cache.load() == (b"zip", '"abc"', NOW)
     later = NOW + timedelta(minutes=10)
-    cache.confirm(later)
+    cache.confirm('"abc"', later)
+    assert cache.load() == (b"zip", '"abc"', later)
+    cache.confirm('"newer, not saved"', later + timedelta(minutes=10))
     assert cache.load() == (b"zip", '"abc"', later)
 
 
