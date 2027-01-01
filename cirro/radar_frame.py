@@ -1,5 +1,5 @@
 """A decoded radar frame and its grid, shared by the decoders of DWD's RV
-(cirro/radar.py) and DMI's composite (cirro/dmi.py). No GTK."""
+(cirro/dwd.py) and DMI's composite (cirro/dmi.py). No GTK."""
 
 from dataclasses import dataclass
 from datetime import datetime
