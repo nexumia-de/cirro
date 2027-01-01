@@ -113,7 +113,6 @@ def test_the_window_fits_its_content(make, warnings, height):
 def status(app, monkeypatch):
     """The application's warnings as after a failed poll: the recorded
     list, confirmed at `checked` or never."""
-    app._shared()
     now = datetime(2026, 11, 22, 5, 0, tzinfo=UTC).astimezone()
     monkeypatch.setattr(warning_text, "now", lambda: now)
     source = app.warnings

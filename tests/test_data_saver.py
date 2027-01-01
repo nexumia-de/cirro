@@ -43,7 +43,6 @@ def test_the_switch_reaches_the_shared_saver_without_a_window(application, monke
     app, _ = application
     monkeypatch.setattr(main, "save_enabled", lambda enabled: None)
     monkeypatch.setattr(app, "get_windows", lambda: [])
-    app._shared()
     action = app.lookup_action("save-mobile-data")
     before = action.get_state()
     try:
