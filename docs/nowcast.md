@@ -30,7 +30,7 @@ animates.
 `cirro/nowcast.py` (no GTK) turns the timeline into `Value`s (valid
 time, minutes relative to the analysis time *t0*, forecast flag, rate
 in mm/h, NaN outside the coverage). `radar.sample()` reads the rate of
-the grid cell containing the point (`radar.cell()`, the forward
+the grid cell containing the point (`radar_frame.cell()`, the forward
 stereographic projection) without building the float array of the
 whole frame; HDF5 still decompresses the member, which is one chunk.
 37 members cost 0.23–0.33 s on the x86_64 dev container (recorded

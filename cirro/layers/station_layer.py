@@ -14,8 +14,6 @@ gi.require_version("Shumate", "1.0")
 from gi.repository import Gdk, Graphene, Gsk, Shumate  # noqa: E402
 from phosh_toolkit.widgets import weakly  # noqa: E402
 
-from cirro import wind  # noqa: E402
-
 
 def _rgba(text):
     # Gdk.RGBA(red=…) silently ignores its arguments in PyGObject.
@@ -43,13 +41,11 @@ def _overlaps(box, boxes):
 
 
 class StationLayer(Shumate.Layer):
-    def __init__(self, viewport, kind, unit="", decimals=0):
-        """`kind` is "wind" (arrows) or "value" (numbers with `unit`)."""
+    def __init__(self, viewport, value):
+        """`value` (value_kinds.Value) says what is drawn at a station."""
         super().__init__(viewport=viewport)
         self.set_can_target(False)
-        self._kind = kind
-        self._unit = unit
-        self._decimals = decimals
+        self._value = value
         self._stations = []
         for prop in ("latitude", "longitude", "zoom-level", "rotation"):
             viewport.connect(f"notify::{prop}", weakly(self._on_moved))
@@ -61,12 +57,6 @@ class StationLayer(Shumate.Layer):
         self._stations = list(stations)
         self.queue_draw()
 
-    def _text(self, station):
-        if self._kind == "wind":
-            force = wind.beaufort(station.value)
-            return f"{force}"
-        return f"{station.value:.{self._decimals}f}{self._unit}"
-
     def do_snapshot(self, snapshot):
         viewport = self.get_viewport()
         width, height = self.get_width(), self.get_height()
@@ -75,13 +65,11 @@ class StationLayer(Shumate.Layer):
             x, y = viewport.location_to_widget_coords(self, station.latitude, station.longitude)
             if not (-20 <= x <= width + 20 and -20 <= y <= height + 20):
                 continue
-            layout = self.create_pango_layout(self._text(station))
+            layout = self.create_pango_layout(self._value.label(station))
             tw, th = layout.get_pixel_size()
-            arrow = (
-                self._kind == "wind"
-                and station.direction is not None
-                and wind.beaufort(station.value) > 0
-            )
+            # 0 is an arrow too: wind from the north.
+            direction = self._value.arrow(station)
+            arrow = direction is not None
             w = tw + 2 * PAD + (2 * ARROW + 2 if arrow else 0)
             h = max(th, 2 * ARROW if arrow else 0) + 2 * PAD
             box = (x - w / 2, y - h / 2, w, h)
@@ -96,7 +84,7 @@ class StationLayer(Shumate.Layer):
             snapshot.pop()
             left = box[0] + PAD
             if arrow:
-                self._arrow(snapshot, left + ARROW, y, station.direction)
+                self._arrow(snapshot, left + ARROW, y, direction)
                 left += 2 * ARROW + 2
             snapshot.save()
             snapshot.translate(Graphene.Point().init(left, y - th / 2))
