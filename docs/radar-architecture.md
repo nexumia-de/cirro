@@ -349,14 +349,21 @@ the line with sun and wind go as well, so that at 360×294, the smallest
 window, the time bar is not below the window's edge. What lies on the
 map depends on the map's own height, which the banner, the chart, the
 warnings and a legend change too, so `cirro/map_area.py` is an
-`AdwBreakpointBin` around the map: below 241 px the zoom buttons are
+`AdwBreakpointBin` around the map: below 195 px the zoom buttons are
 hidden (pinching still zooms), because Search lay on top of them; below
-152 px Search and Show My Location are side by side; below 96 px, which
-only the smallest window with warnings has, they are hidden too (Search
-is also in the list's Add Place menu). The map gives way down to 52 px.
-The attribution ends left of the buttons and wraps there, so a long one
-(DMI's radar, credits of map layers) is never under them
-([decision](decisions/thumb-reach.md)).
+106 px, which only the smallest window with warnings has, Search and
+Show My Location are hidden too, because the source note needs the whole
+width there (Search is also in the list's Add Place menu). The map gives
+way down to 52 px. The source note ends left of the buttons and wraps
+there, so the buttons sit in the corner, however long it is
+([decision](decisions/thumb-reach.md)). It is one text with the base
+map's credit first, and at 360×294 with text size 1.3 complete for every
+note in Germany, with warnings and all layer credits (issue #215). Its
+margin past the map scale follows the map's own width (above 600 sp), so
+a wide window that becomes narrow in one step gives no GTK warning.
+Still cut there: several credits with text size 1.5, and from 1.3 on
+DMI's radar with a layer's credits and warnings together, which only the
+north of Sylt can have.
 `tests/test_map_area.py` and `tests/test_window_states.py` pin the
 heights 294, 400, 480, 500 and 720 at 360 px with two warnings, without
 the banner; with the banner ("No radar data") a window of 294 px is

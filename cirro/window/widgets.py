@@ -15,7 +15,7 @@ from gi.repository import Adw, Gio, Gtk, Shumate  # noqa: E402
 from cirro.add_place_bar import add_place_bar  # noqa: E402
 from cirro.banner_box import banner_box  # noqa: E402
 from cirro.legend import Legend  # noqa: E402
-from cirro.map_area import MapArea  # noqa: E402
+from cirro.map_area import SCALE_MAX_WIDTH, MapArea  # noqa: E402
 from cirro.map_buttons import MapButtons  # noqa: E402
 from cirro.pins import PinLayer  # noqa: E402
 from cirro.place_zoom import PlaceZoom  # noqa: E402
@@ -23,7 +23,7 @@ from cirro.places_view import PlacesView  # noqa: E402
 from cirro.radar_layer import RadarLayer  # noqa: E402
 from cirro.side_panel import SidePanel  # noqa: E402
 from cirro.timebar import TimeBar  # noqa: E402
-from cirro.window import breakpoints, place_pick  # noqa: E402
+from cirro.window import place_pick  # noqa: E402
 from cirro.window.place_panel import PlacePanel  # noqa: E402
 
 # Initial view: all of Germany on a 360 px wide phone screen.
@@ -80,7 +80,14 @@ def _map(places):
     """The map with the radar and the pins."""
     simple_map = Shumate.SimpleMap()
     registry = Shumate.MapSourceRegistry.new_with_defaults()
-    simple_map.set_map_source(registry.get_by_id(Shumate.MAP_SOURCE_OSM_MAPNIK))
+    source = registry.get_by_id(Shumate.MAP_SOURCE_OSM_MAPNIK)
+    simple_map.set_map_source(source)
+    # Its credit is in the one source note (cirro/attribution.py).
+    # libshumate's own label for it, the first of its two, would stay as
+    # an empty line.
+    note = simple_map.get_license()
+    note.remove_map_source(source)
+    note.get_first_child().set_visible(False)
     # Kilometres only (Germany). Narrow maps have no room for the scale
     # next to the attribution, which has to stay readable, so it is
     # hidden there (cirro/window/breakpoints.py).
@@ -88,8 +95,8 @@ def _map(places):
     scale.set_unit(Shumate.Unit.METRIC)
     # libshumate's default, set all the same: a long attribution ends
     # SCALE_ROOM from the edge, which follows from this width
-    # (cirro/window/breakpoints.py), also if the default changes.
-    scale.set_max_width(breakpoints.SCALE_MAX_WIDTH)
+    # (cirro/map_area.py), also if the default changes.
+    scale.set_max_width(SCALE_MAX_WIDTH)
     viewport = simple_map.get_viewport()
     viewport.set_min_zoom_level(4)
     viewport.set_max_zoom_level(12)

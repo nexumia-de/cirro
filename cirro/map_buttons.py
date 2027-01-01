@@ -23,7 +23,7 @@ ICON_SIZE = 16
 
 
 class MapButtons(Gtk.Box):
-    """A column of buttons for the map's overlay; a row on a low map.
+    """A column of buttons for the map's overlay.
     cirro/map_area.py places it. Search activates `win.search`.
 
     Rounded squares like the map's zoom buttons, not `circular`: the

@@ -2,7 +2,7 @@
 the radar's provider and the map layers changed last."""
 
 from cirro import attribution
-from cirro.attribution import DMI, DWD, MapAttribution
+from cirro.attribution import DMI, DWD, OSM, MapAttribution
 from cirro.layers.catalogue import BKG
 
 
@@ -12,21 +12,21 @@ class License:
 
 
 def test_the_note_names_the_radar_and_the_layers():
-    assert attribution.text("dwd", False, ()) == DWD
-    assert attribution.text("dwd", True, (BKG,)) == f"{DWD} · {BKG}"
-    assert attribution.text("dmi", False, ()) == DMI
-    assert attribution.text("dmi", True, (BKG, BKG)) == f"{DMI} · {DWD} · {BKG}"
+    assert attribution.text("dwd", False, ()) == f"{OSM} · {DWD}"
+    assert attribution.text("dwd", True, (BKG,)) == f"{OSM} · {DWD} · {BKG}"
+    assert attribution.text("dmi", False, ()) == f"{OSM} · {DMI}"
+    assert attribution.text("dmi", True, (BKG, BKG)) == f"{OSM} · {DMI} · {DWD} · {BKG}"
 
 
 def test_a_layer_keeps_the_radar_of_denmark_named():
     note = License()
     owner = MapAttribution(note)
-    assert note.text == DWD
+    assert note.text == f"{OSM} · {DWD}"
     owner.set_provider("dmi")
     owner.set_layers(True, (BKG,))
-    assert note.text == f"{DMI} · {DWD} · {BKG}"
+    assert note.text == f"{OSM} · {DMI} · {DWD} · {BKG}"
     owner.set_layers(False)
-    assert note.text == DMI
+    assert note.text == f"{OSM} · {DMI}"
 
 
 def test_another_radar_keeps_the_credits_of_the_layers():
@@ -36,4 +36,4 @@ def test_another_radar_keeps_the_credits_of_the_layers():
     owner.set_provider("dmi")
     assert BKG in note.text and DMI in note.text
     owner.set_provider("dwd")
-    assert note.text == f"{DWD} · {BKG}"
+    assert note.text == f"{OSM} · {DWD} · {BKG}"

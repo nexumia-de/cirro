@@ -105,7 +105,6 @@ class Window(Adw.ApplicationWindow):
         breakpoints.install(
             self,
             self.map.get_scale(),
-            self.map.get_license(),
             self.nowcast.chart,
             self.split,
             built.to_map,
