@@ -8,7 +8,7 @@ import tempfile
 
 import pytest
 
-from tests import offline
+from tests import log_records, offline
 
 # The tests' own user directories. Set here and not in a fixture: GLib
 # reads them once, and the modules of cirro build their paths from them on
@@ -19,6 +19,9 @@ for kind in ("CACHE", "CONFIG", "DATA", "STATE"):
 
 # No test reaches the network; after the directories, as it loads GTK.
 offline.block()
+
+# What pytest keeps of a test's log must not hold its dialogs and windows.
+log_records.keep_text_only()
 
 
 def pytest_unconfigure():
