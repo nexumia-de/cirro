@@ -65,8 +65,10 @@ map, or the nowcast row.
   #151). So the attribution ends left of the buttons instead
   (`margin-end` of libshumate's licence widget: 56 px beside the column,
   106 px beside the row, none once the buttons are hidden) and wraps
-  there, whatever its length. On a wide window it ends before the map
-  scale in the same way (`SCALE_ROOM`). The price: a long note is one or
+  there, whatever its length. On a wide window it ends 116 px from the
+  left edge (`SCALE_ROOM`), and the map scale is at most 100 px wide
+  instead of libshumate's 150 (`SCALE_MAX_WIDTH`), so the two do not
+  meet. The price: a long note is one or
   two lines higher at 360 px, and on a map of 100 px it covers most of
   the map.
 

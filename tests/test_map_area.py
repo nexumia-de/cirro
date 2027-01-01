@@ -38,6 +38,9 @@ def make():
 
     def build(height):
         simple_map, buttons = Shumate.SimpleMap(), MapButtons()
+        # As in the window: the note starts with the map's own two lines.
+        registry = Shumate.MapSourceRegistry.new_with_defaults()
+        simple_map.set_map_source(registry.get_by_id(Shumate.MAP_SOURCE_OSM_MAPNIK))
         area = map_area.MapArea(simple_map, Adw.Bin(visible=False), buttons)
         # Gives the area exactly this height.
         paned = Gtk.Paned(

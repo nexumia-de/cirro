@@ -15,9 +15,10 @@ SIDEBAR_MIN_WIDTH = 600
 # Below this width the map scale would overlap the attribution, also
 # next to the sidebar.
 SCALE_MIN_WIDTH = 860
-# The scale is at most 100 px wide (libshumate's default) and has a
-# margin: a long attribution ends before it.
-SCALE_ROOM = 116
+# The scale is at most this wide (libshumate's own default is 150 px) and
+# has a margin: a long attribution ends before it.
+SCALE_MAX_WIDTH = 100
+SCALE_ROOM = SCALE_MAX_WIDTH + 16
 # Below this height the nowcast chart leaves too little map; the
 # sentence stays.
 CHART_MIN_HEIGHT = 560

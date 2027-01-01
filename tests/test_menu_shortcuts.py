@@ -50,3 +50,9 @@ def test_the_window_sets_no_shortcuts_itself(make, fresh):
     assert [fresh.get_accels_for_action(action) for action in main.SHORTCUTS] == [[]] * len(
         main.SHORTCUTS
     )
+
+
+def test_a_new_application_has_the_shortcuts():
+    fresh = main.Application()
+    for action, keys in main.SHORTCUTS.items():
+        assert fresh.get_accels_for_action(action) == keys

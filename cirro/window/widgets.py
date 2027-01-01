@@ -23,7 +23,7 @@ from cirro.places_view import PlacesView  # noqa: E402
 from cirro.radar_layer import RadarLayer  # noqa: E402
 from cirro.side_panel import SidePanel  # noqa: E402
 from cirro.timebar import TimeBar  # noqa: E402
-from cirro.window import place_pick  # noqa: E402
+from cirro.window import breakpoints, place_pick  # noqa: E402
 from cirro.window.place_panel import PlacePanel  # noqa: E402
 
 # Initial view: all of Germany on a 360 px wide phone screen.
@@ -84,7 +84,11 @@ def _map(places):
     # Kilometres only (Germany). Narrow maps have no room for the scale
     # next to the attribution, which has to stay readable, so it is
     # hidden there (cirro/window/breakpoints.py).
-    simple_map.get_scale().set_unit(Shumate.Unit.METRIC)
+    scale = simple_map.get_scale()
+    scale.set_unit(Shumate.Unit.METRIC)
+    # libshumate's 150 px would reach into a long attribution, which
+    # ends SCALE_ROOM from the edge (cirro/window/breakpoints.py).
+    scale.set_max_width(breakpoints.SCALE_MAX_WIDTH)
     viewport = simple_map.get_viewport()
     viewport.set_min_zoom_level(4)
     viewport.set_max_zoom_level(12)
