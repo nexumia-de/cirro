@@ -1,0 +1,1 @@
+* **Fix**: [Places](../places.md#data-model-cirroplacespy) and [notifications](../notifications.md#how-it-works) (issue #188): a `places.json` or `notified.json` of the wrong shape no longer stops the app from starting. Good places are kept, the file as it was stays as `.bad`. The notified warnings are forgotten by age, no longer by the order of their identifiers.
