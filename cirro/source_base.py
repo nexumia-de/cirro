@@ -34,8 +34,7 @@ class Source(GObject.Object):
         raise NotImplementedError
 
     def set_metered(self, metered):
-        """Fetch less often on a metered connection, where the source
-        fetches on its own at all."""
+        """Fetch less often on a metered connection."""
 
     def set_provider(self, name):
         """Show the radar of `name`, where the source has a choice."""

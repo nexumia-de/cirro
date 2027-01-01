@@ -1,0 +1,243 @@
+"""DmiSource's refresh cycle (issue #190) with DMI's recorded scans, a
+fake clock and a fake timer: no network, no waiting. It does not prove
+how often GLib really runs the timer on a phone."""
+
+import json
+import time
+import urllib.error
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+
+import pytest
+from gi.repository import GLib
+
+from cirro import dmi_source
+from cirro.frames import FrameStore
+
+DATA = Path(__file__).parent / "data" / "dmi"
+T0 = datetime(2026, 11, 22, 5, 30, tzinfo=UTC)
+FIRST = "dk.com.202611220530.500_max.h5"
+# A Doppler scan, listed as full-range here: the next scan to arrive.
+SECOND = "dk.com.202611220535.500_max.h5"
+MINUTE = timedelta(minutes=1)
+
+
+class Dmi:
+    """DMI's service, the clock and the timer of one DmiSource."""
+
+    def __init__(self, cache):
+        self.now = T0 + 10 * MINUTE
+        self.names = [FIRST]
+        self.online = True
+        self.calls = []
+        self.timers = {}
+        self.source = dmi_source.DmiSource(
+            FrameStore(cache, names=dmi_source.NAMES), now=lambda: self.now, get=self.get
+        )
+        self.changed, self.failures = [], []
+        self.source.connect("changed", lambda *_: self.changed.append(True))
+        self.source.connect("failed", lambda _source, _error, show: self.failures.append(show))
+
+    def get(self, url):
+        name = url.rpartition("/")[2]
+        listing = not dmi_source.NAMES.fullmatch(name)
+        self.calls.append("items" if listing else name)
+        if not self.online:
+            raise urllib.error.URLError("no network")
+        if not listing:
+            return (DATA / name).read_bytes()
+        features = [
+            {
+                "id": name,
+                "properties": {
+                    "scanType": "fullRange",
+                    "datetime": datetime.strptime(name[7:19], "%Y%m%d%H%M").isoformat() + "Z",
+                },
+            }
+            for name in self.names
+        ]
+        return json.dumps({"features": features}).encode()
+
+    def add_timer(self, _seconds, callback):
+        number = len(self.timers) + 1
+        self.timers[number] = callback
+        return number
+
+    def remove_timer(self, number):
+        self.timers[number] = None
+        return True
+
+    @property
+    def running(self):
+        return [callback for callback in self.timers.values() if callback]
+
+    def settle(self):
+        """Run the main loop until the worker's results are in."""
+        context = GLib.MainContext.default()
+        deadline = time.monotonic() + 10
+        while self.source.loading:
+            assert time.monotonic() < deadline, "the worker did not finish"
+            if not context.iteration(False):
+                time.sleep(0.001)
+
+    def wait(self, minutes):
+        """Let time pass with the timer running every CHECK_EVERY."""
+        end = self.now + minutes * MINUTE
+        while self.now < end:
+            self.now += timedelta(seconds=dmi_source.CHECK_EVERY)
+            for callback in self.running:
+                assert callback() == GLib.SOURCE_CONTINUE
+            self.settle()
+
+    def open(self):
+        """As the window does: start, then show."""
+        self.source.start()
+        self.source.set_active(True)
+        self.settle()
+        self.calls.clear()
+
+
+@pytest.fixture
+def service(tmp_path, monkeypatch):
+    service = Dmi(tmp_path)
+    monkeypatch.setattr(dmi_source.GLib, "timeout_add_seconds", service.add_timer)
+    monkeypatch.setattr(dmi_source.GLib, "source_remove", service.remove_timer)
+    return service
+
+
+def test_start_fetches_once(service):
+    service.source.start()
+    service.source.set_active(True)
+    service.settle()
+    assert service.calls == ["items", FIRST]
+    assert service.source.store.analysis_time == T0
+    assert service.changed and not service.failures and not service.source.stale
+
+
+def test_goes_out_of_date_while_the_window_stays_open(service):
+    service.open()
+    service.online = False
+    notified = []
+    service.source.connect("notify::stale", lambda *_: notified.append(service.source.stale))
+    service.wait(30)  # the scan is 40 min old
+    assert not service.source.stale and not notified
+    service.wait(1)
+    assert service.source.stale and notified == [True]
+    # Failures in the background show only as the banner.
+    assert service.failures and not any(service.failures)
+
+
+def test_age_is_checked_without_the_network(service):
+    """Between two fetches, not only when one finishes."""
+    service.now = T0 + 35 * MINUTE
+    service.open()
+    assert not service.source.stale
+    service.wait(6)
+    assert service.source.stale and service.calls == []
+
+
+def test_refreshes_while_the_window_stays_open(service):
+    service.open()
+    service.names.append(SECOND)
+    service.changed.clear()
+    service.wait(10)
+    assert service.calls == []  # DMI's terms: not within 10 min
+    service.wait(1)
+    assert service.calls == ["items", SECOND]
+    assert service.changed and service.source.store.analysis_time == T0 + 5 * MINUTE
+    service.calls.clear()
+    service.wait(10)
+    assert service.calls == []
+    service.wait(1)
+    assert service.calls == ["items"]
+
+
+def test_a_new_scan_ends_out_of_date(service):
+    service.now = T0 + 41 * MINUTE
+    service.open()
+    assert service.source.stale
+    service.now = T0 + 44 * MINUTE
+    service.names.append(SECOND)
+    service.source.refresh()
+    service.settle()
+    assert not service.source.stale
+
+
+def test_failed_fetches_wait_as_long(service):
+    service.open()
+    service.online = False
+    service.wait(33)
+    assert service.calls == ["items"] * 3
+
+
+def test_saving_mobile_data_fetches_every_15_minutes(service):
+    service.source.set_metered(True)
+    service.open()
+    service.wait(15)
+    assert service.calls == []
+    service.wait(1)
+    assert service.calls == ["items"]
+    service.calls.clear()
+    service.wait(11)
+    assert service.calls == []
+    service.source.set_metered(False)
+    service.wait(1)
+    assert service.calls == ["items"]
+
+
+def test_nothing_runs_while_the_window_is_hidden(service):
+    service.open()
+    assert len(service.running) == 1
+    service.source.set_active(False)
+    assert not service.running
+    service.wait(60)
+    assert service.calls == []
+
+
+def test_coming_back(service):
+    service.open()
+    service.source.set_active(False)
+    service.wait(9)
+    service.source.set_active(True)
+    assert not service.source.loading and len(service.running) == 1
+    service.source.set_active(False)
+    service.wait(2)
+    service.source.set_active(True)
+    service.settle()
+    assert service.calls == ["items"] and len(service.running) == 1
+
+
+def test_coming_back_soon_to_data_that_went_out_of_date(service):
+    """Too early for a fetch, but the age is known at once."""
+    service.now = T0 + 35 * MINUTE
+    service.open()
+    service.source.set_active(False)
+    service.wait(8)
+    service.source.set_active(True)
+    assert service.source.stale and service.calls == []
+
+
+def test_reload_fetches_at_once_and_shows_its_failure(service):
+    service.open()
+    service.online = False
+    service.source.refresh()
+    service.settle()
+    assert service.calls == ["items"] and service.failures == [True]
+
+
+def test_no_data_at_all(service):
+    service.online = False
+    service.open()
+    assert service.source.stale and service.failures == [True]
+    service.online = True
+    service.wait(11)
+    assert service.source.store.analysis_time == T0 and not service.source.stale
+
+
+def test_starts_with_the_disk_cache(service, tmp_path):
+    (tmp_path / FIRST).write_bytes((DATA / FIRST).read_bytes())
+    service.online = False
+    service.source.start()
+    service.settle()
+    assert service.changed and service.source.store.analysis_time == T0
+    assert service.failures == [False]
