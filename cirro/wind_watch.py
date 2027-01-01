@@ -2,18 +2,16 @@
 kept for the line below the nowcast (cirro/place_details.py, issue #59).
 
 The worker holds no widget (docs/radar-architecture.md, closed windows):
-it knows the watch only through a weak reference, and the answer finds
-the widget on the main thread while that lives."""
+the Job knows the watch only through a weak reference, and the answer
+finds the widget on the main thread while that lives."""
 
 import logging
-import threading
-import weakref
 from datetime import UTC, datetime, timedelta
 
-from gi.repository import GLib
 from phosh_toolkit.widgets import weakly
 
 from cirro.geoserver import wfs, wms
+from cirro.polling import Job
 
 log = logging.getLogger(__name__)
 
@@ -39,7 +37,7 @@ class WindWatch:
         self._live = live
         self._fetch = fetch
         self.wind = None  # (stations, measured, fetched at)
-        self._loading = False
+        self._loading = Job("wind", self._loaded)
         self._tried = None  # start of the last fetch
         self._stopped = False
 
@@ -65,31 +63,21 @@ class WindWatch:
         self._stopped = True
 
     def _load(self):
-        self._loading = True
         self._tried = datetime.now(UTC)
-        threading.Thread(
-            target=_work, args=(weakref.ref(self), self._fetch), name="wind", daemon=True
-        ).start()
+        self._loading.start(_work, self._fetch)
 
     def _loaded(self, result):
-        self._loading = False
+        if self._stopped:
+            return
         if result is not None:
             self.wind = result
         self._changed()
 
 
-def _work(watch, fetch):
+def _work(fetch):
     try:
         stations, measured = fetch()
-        result = (stations, measured, datetime.now(UTC))
     except Exception as error:  # network, server
         log.warning("wind: %s", error)
-        result = None
-    GLib.idle_add(_deliver, watch, result, priority=GLib.PRIORITY_DEFAULT)
-
-
-def _deliver(watch, result):
-    alive = watch()
-    if alive is not None and not alive._stopped:
-        alive._loaded(result)
-    return GLib.SOURCE_REMOVE
+        return None
+    return stations, measured, datetime.now(UTC)

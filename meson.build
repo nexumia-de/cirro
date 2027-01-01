@@ -48,6 +48,7 @@ python.install_sources(
   'cirro/places_view.py',
   'cirro/playback.py',
   'cirro/playback_speed.py',
+  'cirro/polling.py',
   'cirro/preferences.py',
   'cirro/projection.py',
   'cirro/provider.py',
