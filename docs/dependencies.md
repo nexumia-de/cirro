@@ -53,7 +53,7 @@ from its source archive, as Flathub requires for bundled dependencies
 |--------|---------|---------|----------------|--------------|
 | `protobuf-c` | 1.5.2 | BSD-2-Clause[^protobuf-c] | – (from `toolkit/flatpak/libshumate.yml`) | in phosh-toolkit |
 | `libshumate` | 1.7.1 | LGPL-2.1-or-later[^libshumate] | – (from `toolkit/flatpak/libshumate.yml`) | in phosh-toolkit |
-| `phosh-toolkit` | v0.32.0 (f6b4e2d) | GPL-3.0-or-later | – (`lib/phosh_toolkit/*.py`; Cirro uses `closing`, `location`, `feedback`, `geocode`, `http`, `place_search`, `release_notes`, `services`, `style`, `whats_new` and `widgets`) | git tags |
+| `phosh-toolkit` | v0.33.0 (6d8db82) | GPL-3.0-or-later | – (`lib/phosh_toolkit/*.py`; Cirro uses `closing`, `location`, `feedback`, `geocode`, `http`, `place_search`, `release_notes`, `services`, `style`, `whats_new` and `widgets`) | git tags |
 | `python3-build-tools` | meson-python 0.22.1, pyproject-metadata 0.12.1, pkgconfig 1.6.0 | MIT; MIT; MIT[^build-tools] | – (build only: pure-Python wheels, removed by `cleanup`, only the licence texts ship; Cython and packaging come from the GNOME SDK) | PyPI, one per wheel |
 | `python3-numpy` | 2.5.5 | BSD-3-Clause AND 0BSD AND MIT AND Zlib AND CC0-1.0[^numpy] | – (built without BLAS/LAPACK) | PyPI sdist |
 | `hdf5` | 2.3.0 | BSD-3-Clause[^hdf5] | – (zlib from the runtime; no szip) | GitHub releases (JSON checker) |
@@ -68,12 +68,13 @@ set in `cirro/window/__init__.py`); `cirro/location.py` is gone. Since issue #13
 the place search, geocoder and service switch come from it as well
 (`cirro/nominatim.py`, [places](places.md)). The submodule, the
 `phosh-toolkit` module and the three reusable workflows in
-`.github/workflows/` (`@<commit> # <tag>`) pin the same tag, **v0.32.0**
-(commit f6b4e2d); move all five places together in one pull request, and
+`.github/workflows/` (`@<commit> # <tag>`) pin the same tag, **v0.33.0**
+(commit 6d8db82); move all five places together in one pull request, and
 `python3 ../phosh-toolkit/scripts/check_pins.py --strict de.nexumia.Cirro.yml`
-finds one that was left behind. Never pin a tag before v0.29.0: the
-manifest installs the package with the toolkit's `scripts/install-lib.sh`,
-which older tags do not have.
+finds one that was left behind. Never pin a tag before v0.33.0: older
+ones do not have the workflow input `runtime-tests`
+([tests in the runtime](dev-environment.md#tests-in-the-shipped-runtime)),
+and GitHub refuses a workflow with an unknown input.
 
 Two bots propose a new tag, each only for its part: the update check for
 the module, Dependabot for the workflows. Dependabot runs weekly and by
