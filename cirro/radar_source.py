@@ -12,7 +12,7 @@ from pathlib import Path
 
 from gi.repository import GLib, GObject
 
-from cirro import source
+from cirro import fetch, source
 from cirro.back_to_now import boot_seconds
 from cirro.frames import FrameStore
 
@@ -166,7 +166,7 @@ class RadarSource(GObject.Object):
             log.debug(
                 "%d frames; %.1f MB received, RSS %.0f MB, CPU %.1f s",
                 len(self.store.timeline()),
-                source.received_bytes() / 1e6,
+                fetch.received_bytes() / 1e6,
                 _rss_mb(),
                 time.process_time(),
             )

@@ -4,6 +4,7 @@ from the recorded RV member, and the refresh policy."""
 import io
 import tarfile
 import threading
+import urllib.error
 from datetime import UTC, datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -107,7 +108,7 @@ def test_fetch_tar(server):
 
 def test_fetch_missing_analysis(server):
     base_url, _ = server
-    with pytest.raises(source.urllib.error.HTTPError) as error:
+    with pytest.raises(urllib.error.HTTPError) as error:
         source.fetch_analysis(T0 - timedelta(minutes=5), base_url)
     assert error.value.code == 404
 

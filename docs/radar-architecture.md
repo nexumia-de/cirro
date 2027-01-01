@@ -98,6 +98,7 @@ M2 animates the whole timeline:
 
 | Module | Step |
 |---|---|
+| `cirro/fetch.py` | The one HTTP GET of the app, with the `User-Agent`: conditional requests (`304` → `None`), byte ranges (cut locally when the server ignores them, as `file:` URLs do), gzip, and the count of received bytes. `source.py`, `dmi_source.py`, `warnings/source.py` and `layers/wms.py` each had their own. The retry of a dropped connection stays in `layers/wms.py`: it is GeoServer's quirk. |
 | `cirro/source.py` | `poll_latest()` (conditional range request, `304` → nothing new), `fetch_tar()` (whole timestamped tar), `fetch_analysis()` (a past `_000` member by two range requests), and the refresh policy `next_poll()` / `is_stale()`. |
 | `cirro/frames.py` | `FrameStore`: entries keyed by valid time, newer analysis wins; `timeline()` = analyses from −60 min to *t0* plus *t0*'s forecasts; `missing_past()`; disk cache with atomic writes; `radar.peek()` reads the times from the HDF5 attributes in 5 ms without decompressing the data. |
 | `cirro/radar_source.py` | `RadarSource` (GObject): loads the cache, then polls in a worker thread; fetches missing past analyses newest first (a `404` is remembered, other errors abort the round); signals `changed` and `failed`; `stale` property. |
@@ -536,7 +537,9 @@ Conclusions:
 
 To repeat: `CIRRO_DEBUG=1 flatpak run de.nexumia.Cirro` logs every
 download (status, bytes, seconds), the decode and colour time of every
-frame, and after every refresh the frame count, total bytes received,
+frame, and after every refresh the frame count, total bytes received
+(since the audit of 2027-01-01 by all sources, through `cirro/fetch.py`:
+radar, DMI, warnings and map layers; before that the DWD radar only),
 RSS and CPU time; starting playback logs the GSK renderer in use and
 the update rate chosen for it ("playing at up to 30 updates/s
 (VulkanRenderer)").

@@ -24,6 +24,7 @@ python.install_sources(
   'cirro/decoding.py',
   'cirro/dmi.py',
   'cirro/dmi_source.py',
+  'cirro/fetch.py',
   'cirro/forward_swipe.py',
   'cirro/frames.py',
   'cirro/legend.py',

@@ -4,17 +4,15 @@ No GTK, so it runs in worker threads. Every request sends the
 `User-Agent`; capabilities are fetched per layer (≈ 11 KB, 3 KB
 gzipped), not for the whole server (975 KB)."""
 
-import gzip
 import json
 import logging
 import time
 import urllib.error
 import urllib.parse
-import urllib.request
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
-from cirro import USER_AGENT
+from cirro import fetch
 from cirro.layers import demo
 from cirro.layers.timeaxis import TimeAxis, format_time, parse_time
 
@@ -44,17 +42,8 @@ def get(url, timeout=30):
 
 
 def _get(url, timeout):
-    request = urllib.request.Request(
-        url, headers={"User-Agent": USER_AGENT, "Accept-Encoding": "gzip"}
-    )
-    started = time.monotonic()
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        body = response.read()
-        if response.headers.get("Content-Encoding") == "gzip":
-            body = gzip.decompress(body)
-        kind = response.headers.get("Content-Type", "")
-    log.debug("%s: %d bytes in %.2f s", url[:160], len(body), time.monotonic() - started)
-    return body, kind
+    answer = fetch.get(url, gzip=True, timeout=timeout)
+    return answer.body, answer.kind
 
 
 class ServiceError(Exception):

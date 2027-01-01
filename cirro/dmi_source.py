@@ -13,13 +13,12 @@ import logging
 import re
 import threading
 import urllib.parse
-import urllib.request
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from gi.repository import GLib, GObject
 
-from cirro import USER_AGENT
+from cirro import fetch
 from cirro.frames import PAST, FrameStore
 
 log = logging.getLogger(__name__)
@@ -40,10 +39,8 @@ def _now():
     return datetime.now(UTC)
 
 
-def _get(url, timeout=30):
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        return response.read()
+def _get(url):
+    return fetch.get(url).body
 
 
 def items_url(now):
