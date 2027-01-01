@@ -3,7 +3,6 @@ fake clock and a fake timer: no network, no waiting. It does not prove
 how often GLib really runs the timer on a phone."""
 
 import json
-import time
 import urllib.error
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -13,6 +12,7 @@ from gi.repository import GLib
 
 from cirro import dmi_source
 from cirro.frames import FrameStore
+from tests.main_loop import run_until
 
 DATA = Path(__file__).parent / "data" / "dmi"
 T0 = datetime(2026, 11, 22, 5, 30, tzinfo=UTC)
@@ -73,12 +73,7 @@ class Dmi:
 
     def settle(self):
         """Run the main loop until the worker's results are in."""
-        context = GLib.MainContext.default()
-        deadline = time.monotonic() + 10
-        while self.source.loading:
-            assert time.monotonic() < deadline, "the worker did not finish"
-            if not context.iteration(False):
-                time.sleep(0.001)
+        run_until(lambda: not self.source.loading)
 
     def wait(self, minutes):
         """Let time pass with the timer running every CHECK_EVERY."""
