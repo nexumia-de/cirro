@@ -1,6 +1,7 @@
 """Polling and downloads against a local server that serves tars built
 from the recorded RV member, and the refresh policy."""
 
+import gzip
 import io
 import tarfile
 import threading
@@ -12,6 +13,7 @@ from pathlib import Path
 import pytest
 
 from cirro import USER_AGENT, source
+from cirro.fetch import Answer, TooLarge
 
 SAMPLE = Path(__file__).parent / "data" / "composite_rv_20261024_2110_000-hd5"
 T0 = datetime(2026, 10, 24, 21, 10, tzinfo=UTC)
@@ -104,6 +106,25 @@ def test_fetch_tar(server):
     ]
     assert all(data == SAMPLE.read_bytes() for _, data in members)
     assert log == [("/" + TAR_NAME, None, USER_AGENT)]
+
+
+def test_a_tar_that_unpacks_over_the_limit_is_refused(monkeypatch):
+    """A sparse member can be larger than what the tar holds of it."""
+    tar = _tar()
+    monkeypatch.setattr(source.fetch, "get", lambda *_, **__: Answer(tar, None, ""))
+    monkeypatch.setattr(source.fetch, "LIMIT", 2 * SAMPLE.stat().st_size)
+    assert len(source.fetch_tar(T0)) == 2
+    monkeypatch.setattr(source.fetch, "LIMIT", 2 * SAMPLE.stat().st_size - 1)
+    with pytest.raises(TooLarge):
+        source.fetch_tar(T0)
+
+
+def test_a_compressed_tar_is_refused(monkeypatch):
+    """DWD's are not, and unpacking one has no limit."""
+    packed = gzip.compress(_tar())
+    monkeypatch.setattr(source.fetch, "get", lambda *_, **__: Answer(packed, None, ""))
+    with pytest.raises(tarfile.TarError):
+        source.fetch_tar(T0)
 
 
 def test_fetch_missing_analysis(server):

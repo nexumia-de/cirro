@@ -75,25 +75,34 @@ class ImageCache:
                 self._prune()
 
     def _files(self):
-        return [p for p in self._dir.glob("*/*.png") if p.is_file()]
+        return list(self._dir.glob("*/*.png"))
+
+    def _stats(self):
+        """[(path, its stat)]. A file that is gone by now is left out:
+        another window's cache may prune the same directory."""
+        found = []
+        for path in self._files():
+            with contextlib.suppress(OSError):
+                found.append((path, path.stat()))
+        return found
 
     def _measure(self):
-        return sum(p.stat().st_size for p in self._files())
+        return sum(stat.st_size for _, stat in self._stats())
 
     def _prune(self):
         # Images not used in this session first, by file time.
         files = sorted(
-            self._files(),
-            key=lambda p: (self._used.get(p, 0), p.stat().st_mtime_ns),
+            self._stats(),
+            key=lambda file: (self._used.get(file[0], 0), file[1].st_mtime_ns),
         )
-        size = sum(p.stat().st_size for p in files)
+        size = sum(stat.st_size for _, stat in files)
         # Down to 80 % so that pruning does not run on every write.
         while files and size > self._limit * 0.8:
-            path = files.pop(0)
+            path, stat = files.pop(0)
             try:
-                size -= path.stat().st_size
-                path.unlink()
-                self._used.pop(path, None)
+                path.unlink(missing_ok=True)
             except OSError:
-                pass
+                continue
+            size -= stat.st_size
+            self._used.pop(path, None)
         self._size = size
