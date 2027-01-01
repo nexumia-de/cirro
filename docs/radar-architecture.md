@@ -90,8 +90,8 @@ M1 showed one static frame, the newest analysis (`_000`). Its modules:
 | `cirro/source.py` | Download: `Range: bytes=0-511` on `composite_rv_LATEST.tar` gives the first member's name and size; the member itself is then fetched from the timestamped tar named in it (immutable, so LATEST being replaced between the two requests does no harm). Falls back to slicing if a server ignores ranges. M2: see below. |
 | `cirro/radar.py` | Decoder → `Frame` (`uint16` raw, gain/offset, times, forecast flag) and `Grid` (projdef, size, outer edges from the `UL` corner). |
 | `cirro/radar_frame.py` | `Frame` and `Grid`, the `NODATA` marker and `cell()` (the grid cell of a point): what the decoders of DWD and DMI share. It imports only `cirro/projection.py`, which also reads the `projdef` string (`parse_projdef()`), so `radar` → `dmi` → `radar_frame` → `projection` has no cycle. |
-| `cirro/projection.py` | Polar stereographic forward/inverse and Web Mercator in numpy (pyproj is not in the Flatpak); agrees with pyproj to < 1 mm. `reproject_grid()` builds the index table for a 1400-px-wide Mercator image (1400×1364, ≈ 1.2 km per pixel), cached per `Grid`. |
-| `cirro/colors.py` | 65 536-entry RGBA lookup table on the raw value ([colour scale](decisions/colour-scale.md)). |
+| `cirro/projection.py` | Polar stereographic forward/inverse and Web Mercator in numpy (pyproj is not in the Flatpak); agrees with pyproj to < 1 mm. `reproject_grid()` builds the index table for a 1400-px-wide Mercator image (1400×1364, ≈ 1.2 km per pixel); the renderer keeps the tables of the last two grids. |
+| `cirro/colors.py` | 65 536-entry RGBA lookup table on the raw value ([colour scale](decisions/colour-scale.md)), kept per gain, offset and undetect value. |
 | `cirro/radar_layer.py` | `RadarLayer` computes the texture rectangle with `MapSource.get_x/get_y` like `shumate_viewport_location_to_widget_coords()` and applies the map rotation to the snapshot. Linear filtering below zoom 9, nearest from zoom 9. |
 
 M2 animates the whole timeline:
@@ -105,7 +105,7 @@ M2 animates the whole timeline:
 | `cirro/source_base.py` | `Source`: the contract of a source of radar frames (signals `changed` and `failed`, `loading`, `stale`, `provider`, `start()`, `set_active()`, `refresh()`, `set_metered()`, `set_provider()`, `stop()`). `RadarSource`, `DmiSource` and `SourceSwitch` derive from it, so the window treats the recorded source and the switch alike. |
 | `cirro/radar_source.py` | `RadarSource` (GObject): loads the cache, then polls in a worker thread; fetches missing past analyses newest first (a `404` is remembered, other errors abort the round); signals `changed` and `failed`; `stale` property. |
 | `cirro/decoding.py` | `guarded` marks the functions that use h5py, `stop()` ends decoding before the process exits (section "Quitting"). |
-| `cirro/renderer.py` | `FrameRenderer`: worker thread that decodes, reprojects and colours the requested frames (selected one first) into an LRU of 8 textures. |
+| `cirro/renderer.py` | `FrameRenderer`: worker thread that decodes, reprojects and colours the requested frames (selected one first) into an LRU of 8 textures; keeps the index tables of both providers' grids (`GRIDS`). |
 | `cirro/timebar.py` | `TimeBar` widget (step 7), and nothing else. |
 | `cirro/playback.py` | The playback timing in pure functions (`advance()`, `blend()`, `due()`, `step_frames()`, `fps_override()`), tested in `tests/test_timebar.py`. No GTK. |
 | `cirro/playback_speed.py` | `SPEEDS`, `load_speed()` / `save_speed()` for the speed setting. |
@@ -453,6 +453,11 @@ hours". No extra download. Details: [point nowcast](nowcast.md).
   BLAS (2026-10-25, see [dependencies](dependencies.md)) the sandboxed
   app takes 0.17 s for the table and 0.11 s to decode one member: BLAS
   is not used on this path.
+- The renderer keeps the index tables of two grids, one per provider
+  (`int32` per target pixel: 7.6 MB for DWD, 6.4 MB for DMI), so a switch
+  between the providers builds none again (issue #210). That is at most
+  7.6 MB more than one table, about one texture, and only after both
+  providers were shown.
 - Bandwidth: a new analysis costs one tar of 1.9–11.6 MB, i.e. up to
   ~140 MB per hour while the window is visible in wide rain; a poll
   without news costs one `304`. A start with an empty cache adds 12 past
@@ -530,6 +535,36 @@ The container reaches the server through a proxy, which makes each new
 connection dearer than a direct one; a phone on a mobile network was not
 measured. `test_filling_the_past_hour_takes_one_connection`
 (`tests/test_radar_source.py`) counts the connections.
+
+### Rendering a frame (2027-01-01, issue #210)
+
+x86_64 dev container, 4 cores, Python 3.12, numpy 1.26.4, PyGObject
+3.48.2; the recorded DWD member and DMI scan of `tests/data`, 1400 px
+wide, medians of 40 runs (switch: 20), decoding excluded. Before and
+after give the same bytes (SHA-256 of both pictures).
+
+| What | Before | After |
+|---|---|---|
+| Colour one frame, DWD / DMI | 36 / 35 ms | 12 / 11 ms |
+| … with its texture | 41 / 40 ms | 18 / 15 ms |
+| First frame after switching the provider back | 225 ms | 18 ms |
+
+Where it came from, and what gained nothing:
+
+- Colour table kept instead of built per frame: 7.8 ms. All members of a
+  recorded tar share one scaling.
+- Colours looked up as one `uint32` per pixel instead of a row of four
+  bytes: 21 → 5.3 ms.
+- **Not changed:** `np.append` in `Reprojection.apply` takes 0.2 ms (DWD)
+  or 0.5 ms (DMI); gathering with `take(mode="clip")` and filling the
+  outside pixels afterwards needs no copy but is slower (9.6 instead of
+  6.0 ms).
+- **Not changed:** `image.tobytes()` takes 0.6 ms. `GLib.Bytes.new()`
+  copies `bytes` in one go, but reads a `memoryview`, `bytearray` or
+  array item by item: 190–410 ms. So the short peak of three copies of
+  a picture (array, `bytes`, `GLib.Bytes`) stays.
+
+Not measured: the phone and the numpy of the Flatpak.
 
 ### Smooth playback (2026-10-26)
 
