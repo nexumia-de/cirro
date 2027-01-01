@@ -97,10 +97,16 @@ There is no GTK in the model, so it is tested without a display
   (in the Flatpak: `~/.var/app/<app id>/data/cirro/places.json`). The
   file is first written to a `.tmp` file and then renamed
   (`os.replace`), so a crash never leaves half a file. It has a
-  `version` field (1). A missing file means no places yet. An
-  unreadable file or an unknown version is renamed to
-  `places.json.bad` and the app starts empty. A broken entry is
-  skipped.
+  `version` field (1). A missing file means no places yet. A
+  file that is no JSON object or has an unknown version is renamed to
+  `places.json.bad` and the app starts empty. In one that is only
+  partly wrong (issue #188) every good place is kept, a broken entry
+  (no id, coordinates that are no numbers or not on the globe) is
+  skipped, and the file is first copied to `places.json.bad`
+  (`cirro/set_aside.py`), because the next save writes only what could
+  be read. A newer `.bad` replaces an older one. While the file cannot
+  be kept as `.bad` (a full disk), nothing is saved over it; every save
+  tries again.
 - The file also holds the default place (`default`, an id) and
   `location_enabled`.
 
