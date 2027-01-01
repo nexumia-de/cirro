@@ -52,26 +52,44 @@ class WarningsButton(Gtk.Button):
         self.set_child(box)
         self._warnings = []
         self._position = None
+        self._as_of = ""
         self.connect("clicked", self._on_clicked)
 
-    def set_warnings(self, warnings, position):
+    def set_warnings(self, warnings, position, as_of=""):
+        """`as_of`: the age of an outdated status ("as of 14:05")."""
         self._warnings = list(warnings)
         self._position = position
+        self._as_of = as_of
         line = cap.short(self._warnings)
+        if as_of:
+            line = f"{line} · {as_of}"
         self._label.set_label(line)
         self.update_property([Gtk.AccessibleProperty.LABEL], [line])
         self.set_visible(bool(self._warnings))
 
     def _on_clicked(self, _):
         if self._warnings:
-            WarningsDialog(self._warnings, self._position).present(self)
+            WarningsDialog(self._warnings, self._position, self._as_of).present(self)
+
+
+class UnknownLine(Gtk.Label):
+    """In place of the WarningsButton while the status is outdated and has
+    no warning for the place: "No warnings as of 14:05" (issue #189)."""
+
+    def __init__(self):
+        super().__init__(xalign=0, wrap=True, visible=False, css_classes=["dimmed"])
+
+    def set_text_or_hide(self, line):
+        self.set_label(line)
+        self.set_visible(bool(line))
 
 
 class WarningsDialog(Adw.Dialog):
-    def __init__(self, warnings, position=None):
+    def __init__(self, warnings, position=None, as_of=""):
         super().__init__(title="Warnings", content_width=460, content_height=560)
         self._now = text.now()
         self._position = position
+        self._source_note = f"{SOURCE_NOTE}, {as_of}" if as_of else SOURCE_NOTE
         self._nav = Adw.NavigationView()
         self._nav.add(self._list_page(warnings))
         self.set_child(self._nav)
@@ -106,7 +124,7 @@ class WarningsDialog(Adw.Dialog):
             margin_end=12,
         )
         box.append(rows)
-        box.append(_label(SOURCE_NOTE, ["caption", "dimmed"]))
+        box.append(_label(self._source_note, ["caption", "dimmed"]))
         return self._page(
             "Warnings",
             Gtk.ScrolledWindow(
@@ -143,7 +161,7 @@ class WarningsDialog(Adw.Dialog):
             advice.append(_label(INSTRUCTION_HEADING, ["heading"]))
             advice.append(_label(warning.instruction))
             box.append(advice)
-        note = SOURCE_NOTE
+        note = self._source_note
         if warning.sender and warning.sender != "Deutscher Wetterdienst":
             note = f"{warning.sender}\n{note}"
         box.append(_label(note, ["caption", "dimmed"]))
