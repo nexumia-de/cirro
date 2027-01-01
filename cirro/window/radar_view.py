@@ -10,11 +10,21 @@ from cirro.time_text import clock
 
 class RadarView:
     def __init__(
-        self, source, timebar, radar_layer, nowcast, places_rain, details, banner, show_toast
+        self,
+        source,
+        timebar,
+        radar_layer,
+        nowcast,
+        places_rain,
+        details,
+        banner,
+        reload,
+        show_toast,
     ):
-        """`show_toast(title)` for a reload that failed with data on the
-        map. `changed()`, set by the owner of the header, is called when
-        the time of the data may have changed."""
+        """`reload()` for the banner's button; `show_toast(title)` for a
+        reload that failed with data on the map. `changed()`, set by the
+        owner of the header, is called when the time of the data may have
+        changed."""
         self.entries = []  # the timeline on the time bar and the map
         self.failed = False  # the last load failed and there is nothing to show
         # Whether the radar is the base layer: then the time bar is its.
@@ -27,6 +37,7 @@ class RadarView:
         self._places_rain = places_rain
         self._details = details
         self._banner = banner
+        self._reload = reload
         self._show_toast = show_toast
         self.renderer = FrameRenderer(self._on_rendered)
         self._handlers = [
@@ -121,7 +132,7 @@ class RadarView:
     def _on_banner_clicked(self, *_):
         # Retry without data: back to "Loading" until the answer is in.
         self._set_failed(False)
-        self._source.refresh()
+        self._reload()
 
     def _set_failed(self, failed):
         no_data = self._source.store.analysis_time is None

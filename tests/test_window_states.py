@@ -1,5 +1,6 @@
 """The real window without radar data and when it is short (issue #151)."""
 
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -16,6 +17,7 @@ from cirro import attribution  # noqa: E402
 from cirro.layers import catalogue  # noqa: E402
 from cirro.radar_status import NO_DATA  # noqa: E402
 from cirro.warnings import cap  # noqa: E402
+from cirro.warnings import text as warning_text  # noqa: E402
 from cirro.window.breakpoints import LEGEND_MIN_HEIGHT  # noqa: E402
 from tests.widgets import descendants  # noqa: E402
 
@@ -110,6 +112,85 @@ def test_the_window_fits_its_content(make, warnings, height):
         assert ok and bottom(zoom_out, window) < search.get_y()
     else:
         assert height < 720
+
+
+@pytest.fixture
+def status(app, monkeypatch):
+    """The application's warnings as after a failed poll: the recorded
+    list, confirmed at `checked` or never."""
+    app._shared()
+    now = datetime(2026, 11, 22, 5, 0, tzinfo=UTC).astimezone()
+    monkeypatch.setattr(warning_text, "now", lambda: now)
+    source = app.warnings
+
+    def set_status(checked, found=()):
+        source.warnings, source.checked, source.outdated = list(found), checked, True
+
+    yield set_status
+    source.warnings, source.checked, source.outdated = [], None, False
+
+
+CHECKED = datetime(2026, 11, 22, 3, 0, tzinfo=UTC)
+FREIBURG = {"id": "freiburg", "latitude": 47.99, "longitude": 7.85, "name": "Freiburg"}
+
+
+def line(widget):
+    return widget.get_label() if widget.get_visible() else None
+
+
+def test_outdated_warnings_say_their_age(make, status, monkeypatch):
+    """Issue #189: without a connection "no warnings" is not a fact."""
+    window, _ = make(places=[BERLIN, FREIBURG], default="berlin")
+    as_of = warning_text.as_of(CHECKED, warning_text.now())
+    assert line(window.unknown_line) is None
+    status(None)
+    assert line(window.unknown_line) == "Warnings not available"
+    window.warnings.outdated = False
+    assert line(window.unknown_line) is None
+    status(CHECKED, cap.parse_zip(CAP.read_bytes()))
+    assert line(window.unknown_line) == f"No warnings {as_of}"
+    assert not window.warning_line.get_visible()
+    window.selection.select("freiburg")
+    assert line(window.unknown_line) is None
+    assert line(window.warning_line._label) == f"3 warnings: Fog, frost, icy surfaces · {as_of}"
+    window.warning_line.emit("clicked")
+    notes = [label.get_label() for label in descendants(window.get_visible_dialog(), Gtk.Label)]
+    assert f"Source: Deutscher Wetterdienst, {as_of}" in notes
+    # Expired since: there was a warning at CHECKED, so not "No warnings".
+    later = warning_text.now() + timedelta(days=3)
+    monkeypatch.setattr(warning_text, "now", lambda: later)
+    window.warnings.notify("outdated")  # the next failed poll
+    assert not window.warning_line.get_visible()
+    assert line(window.unknown_line).startswith("Warnings not available since Sun ")
+    # Aarhus: DWD does not warn there.
+    window.selection.show_point(None, 56.16, 10.2)
+    assert line(window.unknown_line) is None
+
+
+def test_reload_asks_for_warnings_too(make, monkeypatch):
+    window, _ = make(places=[BERLIN], default="berlin")
+    settle()
+    asked = []
+    monkeypatch.setattr(window.warnings, "refresh", lambda: asked.append("warnings"))
+    window._banner.emit("button-clicked")
+    settle()
+    window.lookup_action("reload").activate(None)
+    assert asked == ["warnings", "warnings"]
+    settle()
+
+
+@pytest.mark.parametrize("height", [294, 400, 480, 720])
+def test_the_window_fits_the_age_of_the_warnings(make, status, height):
+    window, _ = make(places=[BERLIN], default="berlin")
+    window.set_default_size(360 + BORDER, height + BORDER)
+    window.present()
+    settle()
+    window._banner.set_revealed(False)
+    status(CHECKED)
+    settle()
+    assert window.unknown_line.get_mapped()
+    assert window.get_height() == height
+    assert bottom(window.timebar.get_parent(), window) <= height
 
 
 @pytest.mark.parametrize("name", ["Berlin", "Garmisch-Partenkirchen, Zugspitze"])

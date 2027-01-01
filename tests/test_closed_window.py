@@ -327,11 +327,34 @@ def test_late_answers_find_no_widgets(open_window, app, capfd):
     source.emit("failed", "offline", True)
     source.notify("stale")
     app.warnings.emit("changed")
+    app.warnings.notify("outdated")
     app.data_saver.notify("saving")
     renderer._ready("frame")
     window.notify("suspended")
     window.show_toast("Late")
     assert "Traceback" not in capfd.readouterr().err
+
+
+def test_closing_lets_go_of_every_signal_of_the_warnings(open_window, app, monkeypatch):
+    """One method listens to two of them."""
+    asked = []
+    original = window_module.Window._update_warnings
+    monkeypatch.setattr(
+        window_module.Window,
+        "_update_warnings",
+        lambda self, *args: (asked.append(args), original(self, *args)),
+    )
+    window = open_window()
+    asked.clear()
+    app.warnings.emit("changed")
+    app.warnings.notify("outdated")
+    assert len(asked) == 2
+    window.close()
+    run_until(lambda: not hasattr(window, "layers"))
+    asked.clear()
+    app.warnings.emit("changed")
+    app.warnings.notify("outdated")
+    assert not asked
 
 
 def test_closing_a_window_leaves_the_next_one_working(open_window, app):

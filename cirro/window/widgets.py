@@ -58,7 +58,7 @@ class Widgets:
 def _header():
     menu = Gio.Menu()
     menu.append("_Map Layers", "win.layers")
-    menu.append("_Reload Radar", "win.reload")
+    menu.append("_Reload", "win.reload")
     menu.append("_Preferences", "app.preferences")
     menu.append("_Report a Problem…", "app.report-problem")
     menu.append("_What's New", "app.whats-new")

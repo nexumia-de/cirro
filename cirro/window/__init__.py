@@ -123,7 +123,10 @@ class Window(Adw.ApplicationWindow):
             "enabled",
             GObject.BindingFlags.SYNC_CREATE | GObject.BindingFlags.INVERT_BOOLEAN,
         )
-        self.warnings.connect("changed", self._update_warnings)
+        self._warning_handlers = [
+            self.warnings.connect(signal, self._update_warnings)
+            for signal in ("changed", "notify::outdated")
+        ]
         # Poll less often on a metered connection (issue #34).
         self.data_saver.connect("notify::saving", self._on_data_saver)
         self._on_data_saver()
@@ -166,6 +169,7 @@ class Window(Adw.ApplicationWindow):
         self.nowcast = widgets.place_panel.nowcast
         self.details = widgets.place_panel.details
         self.warning_line = widgets.place_panel.warning_line
+        self.unknown_line = widgets.place_panel.unknown_line
         self._view = widgets.view
         self._side = widgets.side
         self.sidebar = widgets.sidebar
@@ -218,6 +222,7 @@ class Window(Adw.ApplicationWindow):
             self.places_rain,
             self.details,
             self._banner,
+            weakly(self.reload),
             weakly(self.show_toast),
         )
         self.timeline = Timeline(
@@ -271,6 +276,11 @@ class Window(Adw.ApplicationWindow):
         self._press.connect("show", lambda _, lat, lon: selection.show_point(None, lat, lon))
 
     # What the application asks for
+
+    def reload(self, _=None):
+        """The radar and the warnings, now."""
+        self.source.refresh()
+        self.warnings.refresh()
 
     def set_speed(self, speed):
         """The radar's playback speed factor."""
@@ -330,7 +340,8 @@ class Window(Adw.ApplicationWindow):
             return GLib.SOURCE_REMOVE
         # No warnings.hold(): "unmap" did it, and the next window may
         # already want them.
-        self.warnings.disconnect_by_func(self._update_warnings)
+        for handler in self._warning_handlers:
+            self.warnings.disconnect(handler)
         self.data_saver.disconnect_by_func(self._on_data_saver)
         self.source.set_active(False)
         self.source.disconnect_by_func(self._on_provider)
@@ -382,4 +393,4 @@ class Window(Adw.ApplicationWindow):
 
     def _update_warnings(self, *_):
         """Warnings at the selected position and in the places list."""
-        self._place_panel.show_warnings(self.warnings.warnings, self.sidebar)
+        self._place_panel.show_warnings(self.warnings, self.sidebar)

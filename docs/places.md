@@ -245,7 +245,7 @@ Preferences (main menu, Ctrl+,) is an `AdwPreferencesDialog` with:
 - "Style" in the group Appearance: Follow System, Light or Dark
   ([visual design](design.md)).
 
-"Reload Radar" is in the main menu (Ctrl+R, F5), not in the header.
+"Reload" (radar and warnings) is in the main menu (Ctrl+R, F5), not in the header.
 
 # Thumb reach (issue #89)
 

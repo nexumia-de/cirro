@@ -41,7 +41,7 @@ def test_the_main_menu_shows_its_shortcuts(make, fresh):
     window, _ = make()
     entries = shown(window)
     assert entries["_Map Layers"] == "Ctrl+L"
-    assert entries["_Reload Radar"] == "Ctrl+R"
+    assert entries["_Reload"] == "Ctrl+R"
     assert entries["_Preferences"] == "Ctrl+,"
 
 

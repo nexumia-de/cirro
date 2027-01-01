@@ -14,7 +14,6 @@ def install(window):
         window.add_action(action)
 
     places = window.place_actions
-    source = window.source
     add("select-place", window.open_place)
     add("rename-place", places.rename)
     add("delete-place", places.delete)
@@ -27,4 +26,4 @@ def install(window):
     add("add-place-search", places.add_from_search, None)
     add("add-current-location", window.own_location.add_current, None)
     add("add-place-on-map", window.pick.start, None)
-    add("reload", lambda _: source.refresh(), None)
+    add("reload", window.reload, None)

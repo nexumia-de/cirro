@@ -7,17 +7,18 @@ import gi
 gi.require_version("Gtk", "4.0")
 from gi.repository import Gio, GLib, Gtk  # noqa: E402
 
+from cirro import provider  # noqa: E402
 from cirro.nowcast_view import NowcastView  # noqa: E402
 from cirro.place_details import PlaceDetails  # noqa: E402
 from cirro.warnings import cap  # noqa: E402
-from cirro.warnings.text import now as local_now  # noqa: E402
-from cirro.warnings.view import WarningsButton  # noqa: E402
+from cirro.warnings import text as warning_text  # noqa: E402
+from cirro.warnings.view import UnknownLine, WarningsButton  # noqa: E402
 
 
 class PlacePanel:
     def __init__(self, places, live):
         """`live`: fetch the wind (not with recorded data). The window
-        places `self.nowcast`, which holds the other two."""
+        places `self.nowcast`, which holds the others."""
         self._places = places
         self._position: tuple[float, float] | None = None
         self._menu = Gio.Menu()
@@ -34,6 +35,8 @@ class PlacePanel:
         self.nowcast.append(self.details)
         self.warning_line = WarningsButton()
         self.nowcast.append(self.warning_line)
+        self.unknown_line = UnknownLine()
+        self.nowcast.append(self.unknown_line)
 
     def show(self, shown):
         """`shown`: the selection's `Shown`."""
@@ -55,10 +58,21 @@ class PlacePanel:
         self.details.set_place(shown.position)
         self._position = shown.position
 
-    def show_warnings(self, warnings, sidebar):
-        """`warnings`: all of them; those at the selected position here,
-        those of every place in the list `sidebar`."""
-        now = local_now()
-        found = cap.at_point(warnings, *self._position, now) if self._position else []
-        self.warning_line.set_warnings(found, self._position)
-        sidebar.set_warnings(cap.per_place(warnings, self._places, now))
+    def show_warnings(self, source, sidebar):
+        """`source`: the WarningSource; its warnings at the selected
+        position here, those of every place in the list `sidebar`."""
+        now = warning_text.now()
+        found = cap.at_point(source.warnings, *self._position, now) if self._position else []
+        as_of = unknown = ""
+        if source.outdated:
+            if source.checked:
+                as_of = warning_text.as_of(source.checked, now)
+            # DWD warns for Germany: nothing is missing in Denmark.
+            if self._position and not found and provider.for_point(*self._position) == "dwd":
+                lat, lon = self._position
+                checked = source.checked
+                expired = bool(checked and cap.at_point(source.warnings, lat, lon, checked))
+                unknown = warning_text.none_known(checked, now, expired)
+        self.warning_line.set_warnings(found, self._position, as_of)
+        self.unknown_line.set_text_or_hide(unknown)
+        sidebar.set_warnings(cap.per_place(source.warnings, self._places, now))
