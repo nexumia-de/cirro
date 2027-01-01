@@ -26,9 +26,16 @@ DMI hosts; the facts are verified live in
   oblique stereographic projection, checked against pyproj.
 - `cirro/dmi_source.py` uses the full-range scans only (10-min step).
   DMI's terms ask mobile apps not to update continuously and not while
-  inactive, so it fetches at start, when the window shows again after
-  10 min, and on Reload; there is no timer. A banner says when the
-  newest scan is over 40 min old.
+  inactive, so it fetches at start, on Reload and, only while the window
+  shows, when the last fetch is more than 10 min ago: at most one item
+  list and the new scans (about 45 KB each) per 10 min, the scans' own
+  step. A local timer checks every minute whether that is due and how old
+  the newest scan is; it stops while the window is hidden. A banner says
+  when the newest scan is over 40 min old. Until issue
+  [#190](https://github.com/nexumia-de/cirro/issues/190) there was no
+  timer: with the window left open the data was never fetched again and
+  never called out of date. "Save Mobile Data" changes nothing here:
+  fetching later downloads the same scans.
 - Denmark gets past frames only: the time bar ends at "Now" and the
   sentence says "Raining now" or "No rain now". Notifications use DWD's
   WMS and send no rain notice there.

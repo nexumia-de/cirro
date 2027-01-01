@@ -3,10 +3,13 @@ docs/decisions/dmi-radar.md): the full-range scans of the last hour from
 DMI's STAC API, kept in a FrameStore with a disk cache.
 
 DMI's terms ask mobile apps not to update continuously and never while
-not active, so this source fetches only at start, when the window shows
-again with data older than REFRESH_AFTER, and on Reload; there is no
-timer. Same signals and properties as RadarSource, so the window can use
-either (docs/data-sources.md, section 8)."""
+not active, so this source fetches at start, on Reload, and only while
+the window shows when the last fetch is more than REFRESH_AFTER ago. A
+local timer looks at the clock for that and for the age of the newest
+scan (issue #190); it stops with the window.
+
+Same signals and properties as RadarSource, so the window can use either
+(docs/data-sources.md, section 8)."""
 
 import json
 import logging
@@ -31,6 +34,7 @@ NAMES = re.compile(r"dk\.com\.\d{12}\.500_max\.h5")
 # cover only 120 km around each radar.
 SCAN_TYPE = "fullRange"
 REFRESH_AFTER = timedelta(minutes=10)
+CHECK_EVERY = 60  # seconds
 # Scans appear 8–13 min after their time; older than this is out of date.
 STALE_AFTER = timedelta(minutes=40)
 CACHE = Path(GLib.get_user_cache_dir()) / "cirro" / "dmi"
@@ -81,6 +85,7 @@ class DmiSource(GObject.Object):
         self._get = get
         self._active = False
         self._fetched = None  # when the last fetch finished
+        self._timer = 0  # runs while active
 
     def start(self):
         self._run(manual=False, load_cache=True)
@@ -89,15 +94,36 @@ class DmiSource(GObject.Object):
         if active == self._active:
             return
         self._active = active
-        if (
-            active
-            and not self.loading
-            and (self._fetched is None or self._now() - self._fetched > REFRESH_AFTER)
-        ):
+        if active:
+            self._timer = GLib.timeout_add_seconds(CHECK_EVERY, self._on_timer)
+            self._check()
+        else:
+            GLib.source_remove(self._timer)
+            self._timer = 0
+
+    def _on_timer(self):
+        self._check()
+        return GLib.SOURCE_CONTINUE
+
+    def _check(self):
+        """Fetch when it is time, otherwise only look at the data's age.
+        A running fetch does that itself when it finishes."""
+        if self.loading:
+            return
+        if self._fetched is None or self._now() - self._fetched > REFRESH_AFTER:
             self._run(manual=False)
+        else:
+            self._update_stale()
+
+    def _update_stale(self):
+        t0 = self.store.analysis_time
+        stale = t0 is None or self._now() - t0 > STALE_AFTER
+        if stale != self.stale:
+            self.stale = stale
 
     def set_metered(self, metered):
-        """Nothing to slow down: DMI is fetched on demand only."""
+        """Nothing to slow down: a scan every 10 min is about 50 KB, and
+        one fetched later is the same download."""
 
     def refresh(self):
         self._run(manual=True)
@@ -137,8 +163,7 @@ class DmiSource(GObject.Object):
     def _finished(self, error, manual):
         self.loading = False
         self._fetched = self._now()
-        t0 = self.store.analysis_time
-        self.stale = t0 is None or self._now() - t0 > STALE_AFTER
+        self._update_stale()
         if error:
-            self.emit("failed", error, manual or t0 is None)
+            self.emit("failed", error, manual or self.store.analysis_time is None)
         return GLib.SOURCE_REMOVE
