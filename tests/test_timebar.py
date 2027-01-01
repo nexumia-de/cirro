@@ -11,16 +11,16 @@ from gi.repository import Gtk  # noqa: E402
 from test_frames import T0  # noqa: E402
 
 from cirro.frames import Entry  # noqa: E402
-from cirro.timebar import (  # noqa: E402
+from cirro.playback import (  # noqa: E402
     END_PAUSE_FRAMES,
     MAX_TICK_SECONDS,
     STEP_SECONDS,
     advance,
     blend,
-    describe,
     due,
     step_frames,
 )
+from cirro.time_text import describe  # noqa: E402
 
 
 def entry(minutes, forecast):
@@ -132,7 +132,7 @@ def test_describe_daily(days, forecast, text):
 
 
 def test_when_shows_the_weekday_on_other_days():
-    from cirro.timebar import clock, day, when
+    from cirro.time_text import clock, day, when
 
     assert when(T0, T0) == clock(T0)
     later = T0 + timedelta(days=2)
@@ -141,12 +141,12 @@ def test_when_shows_the_weekday_on_other_days():
 
 
 def test_when_adds_the_day_of_the_month_a_week_away():
-    from cirro.timebar import _local, clock, when
+    from cirro.time_text import clock, local_time, when
 
     week = T0 + timedelta(days=7)
-    assert when(week, T0) == f"{_local(week).format('%a %-d')} {clock(week)}"
+    assert when(week, T0) == f"{local_time(week).format('%a %-d')} {clock(week)}"
     near = T0 + timedelta(days=5)
-    assert when(near, T0) == f"{_local(near).format('%a')} {clock(near)}"
+    assert when(near, T0) == f"{local_time(near).format('%a')} {clock(near)}"
 
 
 def _labels(bar):
@@ -156,7 +156,8 @@ def _labels(bar):
 def test_layer_steps_are_labelled_from_the_clock():
     """A layer's analysis step is not "today": a step on another day
     gets its weekday, measured from the clock (2026-12-17)."""
-    from cirro.timebar import TimeBar, _local, clock
+    from cirro.time_text import clock, local_time
+    from cirro.timebar import TimeBar
 
     if not Gtk.init_check():
         pytest.skip("no display")
@@ -164,7 +165,7 @@ def test_layer_steps_are_labelled_from_the_clock():
     now = T0 + timedelta(days=1)
     steps = [Entry("x", T0, T0 + timedelta(hours=h), h > 0, b"") for h in (0, 1)]
     bar.set_frames(steps, T0, now=now)
-    assert _labels(bar) == (f"{_local(T0).format('%a')} {clock(T0)}", "Now")
+    assert _labels(bar) == (f"{local_time(T0).format('%a')} {clock(T0)}", "Now")
 
 
 def test_only_future_steps_start_at_their_distance_from_now():
@@ -183,16 +184,16 @@ def test_only_future_steps_start_at_their_distance_from_now():
 
 
 def test_updated_has_the_weekday_when_not_today():
-    from cirro.timebar import _local, clock, day, updated
+    from cirro.time_text import clock, day, local_time, updated
 
     assert updated(T0, T0) == f"Updated {clock(T0)}"
     earlier = T0 - timedelta(days=2)
-    assert updated(earlier, T0) == f"Updated {_local(earlier).format('%a')} {clock(earlier)}"
+    assert updated(earlier, T0) == f"Updated {local_time(earlier).format('%a')} {clock(earlier)}"
     assert updated(earlier, T0, daily=True) == f"Updated {day(earlier)}"
 
 
 def test_marks():
-    from cirro.timebar import mark
+    from cirro.time_text import mark
 
     hourly = [entry(60 * h, True) for h in range(30)]
     marked = [i for i, e in enumerate(hourly) if mark(e, hourly[i - 1] if i else None, 60)]
@@ -201,7 +202,7 @@ def test_marks():
 
 
 def test_fps_override():
-    from cirro.timebar import fps_override
+    from cirro.playback import fps_override
 
     assert fps_override({}) is None
     assert fps_override({"CIRRO_FPS": "20"}) == 20

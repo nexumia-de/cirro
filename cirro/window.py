@@ -38,7 +38,8 @@ from cirro.radar_source import RadarSource  # noqa: E402
 from cirro.renderer import CAPACITY, FrameRenderer  # noqa: E402
 from cirro.side_panel import LANDSCAPE_MAX_HEIGHT, SidePanel  # noqa: E402
 from cirro.source_switch import SourceSwitch  # noqa: E402
-from cirro.timebar import TimeBar, clock  # noqa: E402
+from cirro.time_text import clock  # noqa: E402
+from cirro.timebar import TimeBar  # noqa: E402
 from cirro.toasts import CHARS_WITH_BUTTON, PageToasts, set_text  # noqa: E402
 from cirro.warnings import cap  # noqa: E402
 from cirro.warnings.text import now as local_now  # noqa: E402

@@ -25,9 +25,9 @@ from cirro import (  # noqa: E402
 from cirro.data_saver import DataSaver, load_enabled, save_enabled  # noqa: E402
 from cirro.notify import background  # noqa: E402
 from cirro.notify.watcher import Watcher  # noqa: E402
+from cirro.playback_speed import load_speed, save_speed  # noqa: E402
 from cirro.preferences import STYLE_KEY, PreferencesDialog  # noqa: E402
 from cirro.settings_file import load_bool, load_string, save_bool  # noqa: E402
-from cirro.timebar import load_speed, save_speed  # noqa: E402
 from cirro.warnings.source import WarningSource  # noqa: E402
 from cirro.window import Window  # noqa: E402
 
@@ -66,7 +66,7 @@ class Application(Adw.Application):
         step = Gio.SimpleAction.new("step-time", GLib.VariantType("i"))
         step.connect("activate", self._on_step_time)
         self.add_action(step)
-        # app.playback-speed(f): radar playback speed factor (timebar.SPEEDS),
+        # app.playback-speed(f): radar playback speed factor (playback_speed.SPEEDS),
         # set in the preferences, kept across starts.
         speed = Gio.SimpleAction.new_stateful(
             "playback-speed", GLib.VariantType("d"), GLib.Variant("d", load_speed())

@@ -234,7 +234,7 @@ Preferences (main menu, Ctrl+,) is an `AdwPreferencesDialog` with:
   being cut to "…"; the hint "Weather Radar starts at the default
   place" is the group's description (issue #130).
 - "Playback Speed": moved here from the main menu. The setting stays in
-  `settings.ini` (`cirro/timebar.py`) through the action
+  `settings.ini` (`cirro/settings_file.py`) through the action
   `app.playback-speed`.
 - "Style" in the group Appearance: Follow System, Light or Dark
   ([visual design](design.md)).

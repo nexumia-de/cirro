@@ -12,7 +12,7 @@ from gi.repository import GObject, Gtk, Pango  # noqa: E402
 
 from cirro import sun, wind  # noqa: E402
 from cirro.layers import wfs  # noqa: E402
-from cirro.timebar import clock  # noqa: E402
+from cirro.time_text import clock  # noqa: E402
 from cirro.wind_watch import WindWatch  # noqa: E402
 
 WITHIN_KM = 50

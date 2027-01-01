@@ -18,7 +18,7 @@ from cirro.layers import catalogue, demo, geometry, info, legend_data, settings,
 from cirro.layers.cache import ImageCache
 from cirro.layers.station_view import StationView
 from cirro.layers.view import LayerView
-from cirro.timebar import clock
+from cirro.time_text import clock
 
 log = logging.getLogger(__name__)
 

@@ -5,12 +5,8 @@ Playback moves a fractional playhead at the display's frame rate; the
 map crossfades between the two frames on either side of it
 (docs/decisions/smooth-playback.md)."""
 
-import contextlib
 import logging
 import math
-import os
-from datetime import date
-from pathlib import Path
 
 import gi
 
@@ -20,179 +16,21 @@ from gi.repository import Gdk, GLib, GObject, Graphene, Gsk, Gtk, Pango  # noqa:
 from phosh_toolkit.widgets import weakly  # noqa: E402
 
 from cirro.back_to_now import now_index, snap  # noqa: E402
+from cirro.playback import (  # noqa: E402
+    FPS,
+    SOFTWARE_FPS,
+    advance,
+    blend,
+    due,
+    fps_override,
+    step_frames,
+)
 from cirro.time_axis import Axis, between, track  # noqa: E402
+from cirro.time_text import describe, mark, when  # noqa: E402
 
 log = logging.getLogger(__name__)
 
-# Seconds per 5-min step at normal speed, and the pause at the end (in
-# steps) before playback loops.
-STEP_SECONDS = 0.4
-END_PAUSE_FRAMES = 3
-# Playback speeds offered in the main menu: (label, factor).
-SPEEDS = (("Slow", 0.5), ("Normal", 1.0), ("Fast", 2.0))
-# Playback redraws the radar at most this often. 30 per second looks
-# smooth for a crossfade and halves the drawing work of a 60 Hz display.
-FPS = 30
-# With GTK's software renderer (cairo: no usable GPU) every crossfade is
-# blended by the CPU, so update less often (docs/radar-architecture.md,
-# measurements).
-SOFTWARE_FPS = 10
-
-
-def fps_override(environ=os.environ):
-    """`CIRRO_FPS=<n>` (1–60) sets the update rate for measurements on
-    the phone (issue #33); None without a valid value."""
-    try:
-        value = int(environ.get("CIRRO_FPS", ""))
-    except ValueError:
-        return None
-    return value if 1 <= value <= 60 else None
-
-
-# A longer gap between two frame clock ticks (a stall, a hidden window)
-# does not make the playhead jump.
-MAX_TICK_SECONDS = 0.1
 LOADING = "Loading radar…"
-
-
-def advance(position, frames, count, ready, hold=END_PAUSE_FRAMES):
-    """The playhead `frames` (fractional) later on a timeline of `count`
-    frames. Past the last frame it holds that frame for `hold` steps, then
-    loops to 0. It does not move into a frame that `ready(index)` says is
-    not rendered yet: it waits on the frame before it instead."""
-    last = count - 1
-    target = position + frames
-    if target >= last + hold:
-        return 0.0
-    # Showing a position between i and i + 1 needs frame i + 1.
-    for i in range(math.floor(position) + 1, min(math.floor(target) + 1, last) + 1):
-        if not ready(i):
-            return max(position, float(i - 1))
-    return target
-
-
-def blend(position, count):
-    """(index, fraction) to draw for a playhead: frame `index` crossfaded
-    into the next one by `fraction` (0 shows `index` alone)."""
-    last = count - 1
-    index = min(math.floor(position), last)
-    return index, (position - index if index < last else 0.0)
-
-
-def due(elapsed_us, fps=FPS):
-    """Whether a frame clock tick `elapsed_us` µs after the last update
-    should update again. The 20 % tolerance absorbs tick jitter, so a
-    60 Hz clock updates on every second tick, a 120 Hz one on every
-    fourth."""
-    return elapsed_us >= 0.8e6 / fps
-
-
-def step_frames(seconds, speed):
-    """Frames the playhead moves in `seconds` of frame clock time."""
-    return min(seconds, MAX_TICK_SECONDS) * speed / STEP_SECONDS
-
-
-# Small user preferences (playback speed), a key file in the config
-# directory (in the Flatpak: ~/.var/app/<app id>/config/cirro/).
-SETTINGS = Path(GLib.get_user_config_dir()) / "cirro" / "settings.ini"
-
-
-def load_speed(path=SETTINGS):
-    keyfile = GLib.KeyFile()
-    try:
-        keyfile.load_from_file(str(path), GLib.KeyFileFlags.NONE)
-        speed = keyfile.get_double("playback", "speed")
-    except GLib.Error:
-        return 1.0
-    return speed if speed in (factor for _, factor in SPEEDS) else 1.0
-
-
-def save_speed(speed, path=SETTINGS):
-    keyfile = GLib.KeyFile()
-    with contextlib.suppress(GLib.Error):
-        keyfile.load_from_file(str(path), GLib.KeyFileFlags.KEEP_COMMENTS)
-    keyfile.set_double("playback", "speed", speed)
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        keyfile.save_to_file(str(path))
-    except (OSError, GLib.Error) as error:
-        log.warning("cannot save %s: %s", path, error)
-
-
-def _local(time_):
-    return GLib.DateTime.new_from_unix_utc(int(time_.timestamp())).to_local()
-
-
-def _date(time_):
-    local = _local(time_)
-    return date(local.get_year(), local.get_month(), local.get_day_of_month())
-
-
-def clock(time_):
-    return _local(time_).format("%H:%M")
-
-
-def day(time_):
-    """ "Sat 7 Nov", for daily layers."""
-    return _local(time_).format("%a %-d %b")
-
-
-def when(time_, now, daily=False):
-    """First line of the label: the clock time, with the weekday when it
-    is not on the date of `now` (and the day of the month six or more
-    days away); the date alone for daily layers."""
-    if daily:
-        return day(time_)
-    days = abs((_date(time_) - _date(now)).days)
-    if days == 0:
-        return clock(time_)
-    # A week away the weekday alone reads as this week's.
-    return _local(time_).format("%a %-d %H:%M" if days >= 6 else "%a %H:%M")
-
-
-def updated(time_, now, daily=False):
-    """The header's "Updated 09:00"; with the weekday ("Updated Sat 21:00")
-    when the time is not on today's date, so it is not read as today's."""
-    return f"Updated {when(time_, now, daily)}"
-
-
-def _span(minutes):
-    minutes = abs(minutes)
-    if minutes < 180:
-        return f"{minutes // 60} h" if minutes and minutes % 60 == 0 else f"{minutes} min"
-    hours = round(minutes / 60)
-    if hours < 48:
-        return f"{hours} h"
-    return f"{round(hours / 24)} days"
-
-
-def describe(entry, analysis_time, daily=False):
-    """Second line of the label: what the selected frame is."""
-    minutes = round((entry.valid_time - analysis_time).total_seconds() / 60)
-    if daily:
-        days = round(minutes / 1440)
-        names = {0: "Today", 1: "Tomorrow", -1: "Yesterday"}
-        text = names.get(days, f"In {days} days" if days > 0 else f"{-days} days ago")
-        return f"Forecast, {text.lower()}" if entry.forecast and days > 0 else text
-    if entry.forecast:
-        return f"Forecast +{_span(minutes)}"
-    if minutes == 0:
-        return "Now"
-    return f"{_span(minutes)} ago"
-
-
-def mark(entry, previous, step_minutes):
-    """Whether the time bar marks this entry: full hours for steps below
-    an hour, midnight for hourly steps, none for daily ones."""
-    local = _local(entry.valid_time)
-    if step_minutes < 60:
-        return local.get_minute() == 0
-    if step_minutes < 1440:
-        return (
-            previous is not None
-            and _local(previous.valid_time).get_day_of_year() != local.get_day_of_year()
-        )
-    return False
 
 
 class TimeBar(Gtk.Box):

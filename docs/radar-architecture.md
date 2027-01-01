@@ -103,7 +103,11 @@ M2 animates the whole timeline:
 | `cirro/radar_source.py` | `RadarSource` (GObject): loads the cache, then polls in a worker thread; fetches missing past analyses newest first (a `404` is remembered, other errors abort the round); signals `changed` and `failed`; `stale` property. |
 | `cirro/decoding.py` | `guarded` marks the functions that use h5py, `stop()` ends decoding before the process exits (section "Quitting"). |
 | `cirro/renderer.py` | `FrameRenderer`: worker thread that decodes, reprojects and colours the requested frames (selected one first) into an LRU of 8 textures. |
-| `cirro/timebar.py` | `TimeBar` widget (step 7); the playback timing is in pure functions (`advance()`, `blend()`, `due()`, `step_frames()`), tested in `tests/test_timebar.py`; `load_speed()` / `save_speed()` for the speed setting. |
+| `cirro/timebar.py` | `TimeBar` widget (step 7), and nothing else. |
+| `cirro/playback.py` | The playback timing in pure functions (`advance()`, `blend()`, `due()`, `step_frames()`, `fps_override()`), tested in `tests/test_timebar.py`. No GTK. |
+| `cirro/playback_speed.py` | `SPEEDS`, `load_speed()` / `save_speed()` for the speed setting. |
+| `cirro/time_text.py` | Times as text in the user's time zone: `clock()`, `day()`, `when()`, `updated()` and the time bar's label (`describe()`, `mark()`). GLib only, so the status texts, the layers and the settings do not import a widget for them. |
+| `cirro/settings_file.py` | `SETTINGS` and the one implementation that reads and writes `settings.ini` (`read()`, `edit()`, typed getters and setters); the settings' own modules (`playback_speed`, `data_saver`, `layers/settings`, `preferences`) name group and key. |
 | `cirro/back_to_now.py` | The rules of [Back to "Now"](#back-to-now), without GTK. |
 | `cirro/location.py` | Own location through the location portal (below). |
 | `cirro/radar_status.py` | Banner (no data, out of date) and the short failure toast texts. |

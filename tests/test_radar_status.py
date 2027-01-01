@@ -10,7 +10,8 @@ from test_frames import T0  # noqa: E402
 
 from cirro import radar_status  # noqa: E402
 from cirro.frames import Entry  # noqa: E402
-from cirro.timebar import LOADING, TimeBar, clock  # noqa: E402
+from cirro.time_text import clock  # noqa: E402
+from cirro.timebar import LOADING, TimeBar  # noqa: E402
 
 
 def test_no_banner_while_loading_or_fresh():

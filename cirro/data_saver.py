@@ -8,8 +8,7 @@ import logging
 
 from gi.repository import Gio, GObject
 
-from cirro.settings_file import load_bool, save_bool
-from cirro.timebar import SETTINGS
+from cirro.settings_file import SETTINGS, load_bool, save_bool
 
 log = logging.getLogger(__name__)
 

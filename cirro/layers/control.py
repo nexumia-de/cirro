@@ -17,7 +17,7 @@ from cirro.layers.manager import LayerManager  # noqa: E402
 from cirro.layers.overlay_notes import OverlayNotes  # noqa: E402
 from cirro.layers.picker import LayerPicker  # noqa: E402
 from cirro.radar_status import LAYER_FAILED, LAYER_LOADING, LAYER_NO_DATA  # noqa: E402
-from cirro.timebar import updated  # noqa: E402
+from cirro.time_text import updated  # noqa: E402
 
 LAYERS_ICON = "de.nexumia.Cirro-layers-symbolic"
 
