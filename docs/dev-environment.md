@@ -118,6 +118,11 @@ scripts/check.sh test tests/test_places.py -k restore
   `run_until(condition)` fails when it times out, `run_for(seconds)` is
   for animations and layouts without a state to wait for, `run_pending()`
   does not wait.
+- A test that something is freed uses `collect(condition)` from the same
+  file and asserts the condition: it runs all that is ready in the main
+  loop before each run of Python's cycle collector. One event per run was
+  too few where the map loads tiles (issue #207), which the tests still do
+  when `tile.openstreetmap.org` is reachable (issue #208).
 
 Run from the source tree, the app adds `data/icons` to the icon theme
 search path, because the icons are not installed. The folder is laid out
