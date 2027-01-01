@@ -4,9 +4,10 @@ DMI's STAC API, kept in a FrameStore with a disk cache.
 
 DMI's terms ask mobile apps not to update continuously and never while
 not active, so this source fetches at start, on Reload, and only while
-the window shows when the last fetch is more than REFRESH_AFTER ago. A
-local timer looks at the clock for that and for the age of the newest
-scan (issue #190); it stops with the window.
+the window shows when the last fetch is more than REFRESH_AFTER ago
+(METERED_REFRESH_AFTER while saving mobile data). A local timer looks at
+the clock for that and for the age of the newest scan (issue #190); it
+stops with the window.
 
 Same signals and properties as RadarSource, so the window can use either
 (docs/data-sources.md, section 8)."""
@@ -34,6 +35,9 @@ NAMES = re.compile(r"dk\.com\.\d{12}\.500_max\.h5")
 # cover only 120 km around each radar.
 SCAN_TYPE = "fullRange"
 REFRESH_AFTER = timedelta(minutes=10)
+# On a metered connection with "Save Mobile Data" on (issue #34), the
+# interval the preference names.
+METERED_REFRESH_AFTER = timedelta(minutes=15)
 CHECK_EVERY = 60  # seconds
 # Scans appear 8–13 min after their time; older than this is out of date.
 STALE_AFTER = timedelta(minutes=40)
@@ -84,6 +88,7 @@ class DmiSource(GObject.Object):
         self._now = now
         self._get = get
         self._active = False
+        self._metered = False  # fetch less often
         self._fetched = None  # when the last fetch finished
         self._timer = 0  # runs while active
 
@@ -110,7 +115,8 @@ class DmiSource(GObject.Object):
         A running fetch does that itself when it finishes."""
         if self.loading:
             return
-        if self._fetched is None or self._now() - self._fetched > REFRESH_AFTER:
+        wait = METERED_REFRESH_AFTER if self._metered else REFRESH_AFTER
+        if self._fetched is None or self._now() - self._fetched > wait:
             self._run(manual=False)
         else:
             self._update_stale()
@@ -122,8 +128,9 @@ class DmiSource(GObject.Object):
             self.stale = stale
 
     def set_metered(self, metered):
-        """Nothing to slow down: a scan every 10 min is about 50 KB, and
-        one fetched later is the same download."""
+        """Fetch less often on a metered connection; the next check of the
+        timer goes by it."""
+        self._metered = metered
 
     def refresh(self):
         self._run(manual=True)

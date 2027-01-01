@@ -170,6 +170,21 @@ def test_failed_fetches_wait_as_long(service):
     assert service.calls == ["items"] * 3
 
 
+def test_saving_mobile_data_fetches_every_15_minutes(service):
+    service.source.set_metered(True)
+    service.open()
+    service.wait(15)
+    assert service.calls == []
+    service.wait(1)
+    assert service.calls == ["items"]
+    service.calls.clear()
+    service.wait(11)
+    assert service.calls == []
+    service.source.set_metered(False)
+    service.wait(1)
+    assert service.calls == ["items"]
+
+
 def test_nothing_runs_while_the_window_is_hidden(service):
     service.open()
     assert len(service.running) == 1

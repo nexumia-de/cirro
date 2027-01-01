@@ -28,6 +28,9 @@ metered (mobile data, or a hotspot NetworkManager marks as metered).
   warnings poll every 30 min instead of 10. About 40 % of the full
   bandwidth; the forecast is at most 15 min older, which still leaves
   105 of the 120 forecast minutes.
+- Denmark's radar ([DMI](dmi-radar.md#as-built)) fetches every 15 min
+  instead of every 10 (issue
+  [#190](https://github.com/nexumia-de/cirro/issues/190)).
 - Not metered, or the switch off: unchanged (5 min, warnings 10 min).
   Leaving a metered connection polls at the normal rate at once.
 - Reload (Ctrl+R) always fetches at once.

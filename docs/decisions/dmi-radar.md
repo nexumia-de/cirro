@@ -34,8 +34,8 @@ DMI hosts; the facts are verified live in
   when the newest scan is over 40 min old. Until issue
   [#190](https://github.com/nexumia-de/cirro/issues/190) there was no
   timer: with the window left open the data was never fetched again and
-  never called out of date. "Save Mobile Data" changes nothing here:
-  fetching later downloads the same scans.
+  never called out of date. While "Save Mobile Data" applies, the
+  10 min are 15, as its [preference](metered-polling.md) says.
 - Denmark gets past frames only: the time bar ends at "Now" and the
   sentence says "Raining now" or "No rain now". Notifications use DWD's
   WMS and send no rain notice there.
