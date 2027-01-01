@@ -87,3 +87,10 @@ Checked from the source tree with an older version in `whats-new.json`
 # Required check "flatpak / Flatpak OK" (repository settings)
 
 - [ ] Re-import `.github/rulesets/main.json` (Settings → Rules → Rulesets → Import a ruleset, then delete the older ruleset for `main`), so `flatpak / Flatpak OK` replaces the three Flatpak job checks. (owner only: repository settings)
+
+# #187 Memory of the map layers (on device)
+
+Bounded and measured in the dev container only
+([map layer images](radar-architecture.md#map-layer-images-issue-187)).
+
+- [ ] On the phone, show Temperature with Wind Barbs, drag the time bar from end to end, move the map four times; note `VmRSS` of the process (`/proc/<pid>/status`) for 0.9.1 and for the next release in [radar architecture](radar-architecture.md#map-layer-images-issue-187).

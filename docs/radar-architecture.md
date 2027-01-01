@@ -435,6 +435,44 @@ hours". No extra download. Details: [point nowcast](nowcast.md).
   frames (only their first member, ≈ 0.5 MB each in wide rain), so the
   hour costs about 40 % of the full rate.
 
+## Map layer images (issue #187)
+
+An image of another map layer is at most 1280 px per side, up to 6.6 MB
+decoded. `cirro/layers/memory.py` bounds them by bytes, per layer: 48 MiB
+for the base layer (7 images of the largest size), 16 MiB for an overlay,
+which shows one step and fetches none ahead. The image shown and the four
+steps playback needs next (at most 33 MB) are never dropped, because
+playback waits for the next step and would wait for ever.
+
+- A moved map drops the images of the area left and asks for the shown
+  step and the next four of the new one. Requests still queued for
+  another area or step are cancelled; running ones end on the disk.
+- Out of sight (unmapped or `suspended`, `LayerView.set_active()`) only
+  the image shown stays; seen again, the next four come back from the
+  disk cache. The image shown is not asked for again at that moment, even
+  when it is too old (warnings): after a sleep the network is not back
+  yet, and the failure would show "Layer not available".
+- Scrubbing back further than that decodes the PNG on disk again.
+
+Measured on 2027-01-01 in the x86_64 dev container with live DWD images:
+Temperature with Wind Barbs and Weather Warnings, scale 3, cairo
+renderer, 50 to 60 steps forward, then four pans and the window unmapped.
+"Images" counts the decoded textures alive, "before" is `a09d64d`.
+
+| Window, image size | | Before | After |
+|---|---|---|---|
+| 360 px wide, 1050×276 | after 50 steps | 98 images, 114 MB; RSS 294 MB | 52 images, 60 MB; RSS 247 MB |
+| | after four pans | 101 images, 117 MB; RSS 304 MB | 8 images, 9 MB; RSS 200 MB |
+| | unmapped | 101 images, 117 MB; RSS 304 MB | 4 images, 5 MB; RSS 200 MB |
+| 800×600, 1280×477 | after 60 steps | 98 images, 246 MB; RSS 463 MB | 27 images, 66 MB; RSS 321 MB |
+| | after four pans | 102 images, 255 MB; RSS 477 MB | 7 images, 17 MB; RSS 321 MB |
+| | unmapped | 102 images, 255 MB; RSS 477 MB | 3 images, 7 MB; RSS 321 MB |
+
+The RSS does not always fall with the images: the C library keeps freed
+memory for the next ones (`malloc_trim()` gave 37 MB back in the wide
+window). Not measured: the phone, where the GPU holds its own copy of a
+drawn texture ([owner check](owner-checks.md)).
+
 ## Measurements
 
 x86_64 dev container, 4 cores, Python 3.12, 2026-10-25 around 12:00 UTC
