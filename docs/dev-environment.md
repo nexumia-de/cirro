@@ -121,8 +121,24 @@ scripts/check.sh test tests/test_places.py -k restore
 - A test that something is freed uses `collect(condition)` from the same
   file and asserts the condition: it runs all that is ready in the main
   loop before each run of Python's cycle collector. One event per run was
-  too few where the map loads tiles (issue #207), which the tests still do
-  when `tile.openstreetmap.org` is reachable (issue #208).
+  too few where the map loaded tiles (issue #207).
+- No test reaches the network, whatever the order or selection (issue
+  #208). `tests/conftest.py` calls `offline.block()` (`tests/offline.py`):
+  a Python connection to another computer, or the lookup of its name,
+  fails as without a network; servers a test starts on this computer work;
+  proxy variables are removed; the map keeps its source's name and licence
+  but has no tile server, because libshumate downloads through libsoup,
+  which the block does not see. The shared application of the tests is
+  made with warnings that never poll. A test that starts a process with
+  a window or a download calls `offline.block()` in it. A test that needs
+  an answer uses recorded data or a fake fetcher.
+- To see every connection of the tests, also those of C libraries (only
+  `127.0.0.1` may show; on 2027-01-01 the full suite had no other):
+
+```sh
+toolkit/scripts/test-session.sh strace -f -qq -e trace=connect -o /tmp/connect.txt /usr/bin/python3.12 -m pytest -q
+grep AF_INET /tmp/connect.txt
+```
 
 Run from the source tree, the app adds `data/icons` to the icon theme
 search path, because the icons are not installed. The folder is laid out
