@@ -10,6 +10,8 @@ a WMS layer name or a CQL filter. Adding a DWD layer is one entry here.
 from dataclasses import dataclass, field
 from datetime import timedelta
 
+from cirro.layers.value_kinds import Value
+
 RADAR = "radar"
 BASE, OVERLAY = "base", "overlay"
 
@@ -45,25 +47,6 @@ class Variant:
     every: timedelta | None = None
     dims: tuple = ()  # other WMS dimensions: (name, value) pairs
     details: str | None = None  # the model behind it; None: the layer's
-
-
-@dataclass(frozen=True)
-class Value:
-    """How a tap on the map reads this layer (GetFeatureInfo)."""
-
-    kind: str  # "number", "wind", "warning", "pollen", "health"
-    unit: str = ""
-    decimals: int = 0
-
-    @property
-    def fields(self):
-        """Attributes to ask for. Vector layers otherwise send every
-        polygon along: 2.4 MB for pollen instead of 1.4 KB (2026-11-07)."""
-        return {
-            "warning": ("EVENT", "SEVERITY"),
-            "pollen": ("POLLENINT", "GEN"),
-            "health": ("PARAMETER_VALUE", "GEN"),
-        }.get(self.kind, ())
 
 
 @dataclass(frozen=True)
@@ -113,16 +96,7 @@ class Layer:
 H = timedelta(hours=1)
 D = timedelta(days=1)
 
-# Translations of DWD's German legend and value labels.
-POLLEN_LEVELS = (
-    "none",
-    "none to low",
-    "low",
-    "low to moderate",
-    "moderate",
-    "moderate to high",
-    "high",
-)
+# Translations of DWD's German legend labels.
 POLLEN_LEGEND = {
     "keine Belastung": "None",
     "keine bis geringe Belastung": "None to low",
