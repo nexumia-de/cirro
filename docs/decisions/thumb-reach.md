@@ -57,8 +57,18 @@ map, or the nowcast row.
   on the map can overlap them for its few seconds; it is drawn above
   them and stays usable.
 - The buttons sit 52 px above the map's lower edge, the height of the
-  attribution when it wraps to three lines at 360 px. A longer
-  attribution needs a larger offset (`ATTRIBUTION_HEIGHT`).
+  shortest attribution, three lines at 360 px (`ATTRIBUTION_HEIGHT`).
+  Longer ones exist: with the credits of a map layer it was 64 px, with
+  DMI's radar and two credits 77 px in five lines, and ran under the
+  buttons. A larger offset would move the buttons up and with them the
+  heights at which the zoom buttons and the column give way (issue
+  #151). So the attribution ends left of the buttons instead
+  (`margin-end` of libshumate's licence widget: 56 px beside the column,
+  106 px beside the row, none once the buttons are hidden) and wraps
+  there, whatever its length. On a wide window it ends before the map
+  scale in the same way (`SCALE_ROOM`). The price: a long note is one or
+  two lines higher at 360 px, and on a map of 100 px it covers most of
+  the map.
 
 # How to reverse
 

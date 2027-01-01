@@ -15,6 +15,9 @@ SIDEBAR_MIN_WIDTH = 600
 # Below this width the map scale would overlap the attribution, also
 # next to the sidebar.
 SCALE_MIN_WIDTH = 860
+# The scale is at most 100 px wide (libshumate's default) and has a
+# margin: a long attribution ends before it.
+SCALE_ROOM = 116
 # Below this height the nowcast chart leaves too little map; the
 # sentence stays.
 CHART_MIN_HEIGHT = 560
@@ -23,8 +26,8 @@ CHART_MIN_HEIGHT = 560
 LEGEND_MIN_HEIGHT = 480
 
 
-def install(window, scale, chart, split, to_map, side, legends, details):
-    """`scale`: the map's; `chart`: the nowcast's; `to_map`: the list's
+def install(window, scale, note, chart, split, to_map, side, legends, details):
+    """`scale`: the map's, `note`: its attribution; `chart`: the nowcast's; `to_map`: the list's
     "Back to Map" button; `side`: the SidePanel; `legends`: their box;
     `details`: the sun and wind line."""
 
@@ -38,15 +41,16 @@ def install(window, scale, chart, split, to_map, side, legends, details):
             point.connect("unapply", on_unapply)
         window.add_breakpoint(point)
 
-    no_scale = (scale, "visible", False)
+    note.set_margin_start(SCALE_ROOM)
+    no_scale = ((scale, "visible", False), (note, "margin-start", 0))
     no_chart = (chart, "visible", False)
     collapsed = (split, "collapsed", True)
     to_map_shown = (to_map, "visible", True)
     # Short phone windows, portrait (360×500) and landscape (720×360).
-    phone_short = (no_scale, no_chart, collapsed, to_map_shown)
-    breakpoint(f"max-width: {SCALE_MIN_WIDTH}sp", no_scale)
-    breakpoint(f"max-height: {CHART_MIN_HEIGHT}sp", no_scale, no_chart)
-    breakpoint(f"max-width: {SIDEBAR_MIN_WIDTH}sp", no_scale, collapsed, to_map_shown)
+    phone_short = (*no_scale, no_chart, collapsed, to_map_shown)
+    breakpoint(f"max-width: {SCALE_MIN_WIDTH}sp", *no_scale)
+    breakpoint(f"max-height: {CHART_MIN_HEIGHT}sp", *no_scale, no_chart)
+    breakpoint(f"max-width: {SIDEBAR_MIN_WIDTH}sp", *no_scale, collapsed, to_map_shown)
     breakpoint(
         f"max-width: {SIDEBAR_MIN_WIDTH}sp and max-height: {CHART_MIN_HEIGHT}sp", *phone_short
     )

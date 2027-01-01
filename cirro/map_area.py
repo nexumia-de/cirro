@@ -18,9 +18,14 @@ from gi.repository import Adw, Gtk  # noqa: E402
 from cirro.map_buttons import TOUCH_SIZE  # noqa: E402
 
 GAP = 6
-# The buttons stay clear of the attribution at the lower edge of the map,
-# which wraps to three lines at 360 px.
+# The buttons sit this far above the lower edge of the map: the height of
+# the shortest attribution, three lines at 360 px. A longer one (DMI's
+# radar, credits of map layers) must not run under them either, so the
+# attribution ends left of the buttons and wraps there.
 ATTRIBUTION_HEIGHT = 52
+# What the buttons take of the map's width: as a column, as a row.
+COLUMN_WIDTH = TOUCH_SIZE + 2 * GAP
+ROW_WIDTH = 2 * TOUCH_SIZE + 3 * GAP
 # libshumate's two zoom buttons with their margin; measured with
 # libshumate 1.2, tests/test_map_area.py checks it.
 ZOOM_HEIGHT = 89
@@ -56,14 +61,18 @@ class MapArea(Adw.BreakpointBin):
         )
         overlay.add_overlay(corner)
         super().__init__(child=overlay, width_request=1, height_request=MIN_HEIGHT)
+        note = simple_map.get_license()
+        note.set_margin_end(COLUMN_WIDTH)
         no_zoom = (simple_map, "show-zoom-buttons", False)
         row = (buttons, "orientation", Gtk.Orientation.HORIZONTAL)
+        beside_row = (note, "margin-end", ROW_WIDTH)
         no_buttons = (corner, "visible", False)
+        whole_width = (note, "margin-end", 0)
         # The last matching one applies.
         for height, setters in (
             (ZOOM_MIN_HEIGHT, (no_zoom,)),
-            (COLUMN_MIN_HEIGHT, (no_zoom, row)),
-            (ROW_HEIGHT, (no_zoom, row, no_buttons)),
+            (COLUMN_MIN_HEIGHT, (no_zoom, row, beside_row)),
+            (ROW_HEIGHT, (no_zoom, row, no_buttons, whole_width)),
         ):
             point = Adw.Breakpoint.new(Adw.BreakpointCondition.parse(f"max-height: {height - 1}px"))
             for widget, name, value in setters:

@@ -12,7 +12,8 @@ gi.require_version("Shumate", "1.0")
 
 from gi.repository import Adw, Gdk, GLib, Gtk, Shumate  # noqa: E402
 
-from cirro import map_area  # noqa: E402
+from cirro import attribution, map_area  # noqa: E402
+from cirro.layers import catalogue  # noqa: E402
 from cirro.map_buttons import MapButtons  # noqa: E402
 from tests.widgets import descendants  # noqa: E402
 
@@ -88,6 +89,39 @@ def test_nothing_overlaps(make, height, zoom):
         assert rect.get_y() >= 0
         assert rect.get_y() + rect.get_height() <= height - map_area.ATTRIBUTION_HEIGHT
         assert rect.get_width() >= 44 and rect.get_height() >= 44
+
+
+def longest_note():
+    """DMI's radar with every credit a DWD map layer can add."""
+    credits = []
+    for layer in catalogue.LAYERS:
+        credits += [credit for credit in layer.credits if credit not in credits]
+    return attribution.text("dmi", True, credits)
+
+
+@pytest.mark.parametrize(
+    "height", [map_area.ROW_HEIGHT, map_area.COLUMN_MIN_HEIGHT, map_area.ZOOM_MIN_HEIGHT, 425]
+)
+@pytest.mark.parametrize("note", [attribution.DWD, None])
+def test_the_source_note_is_never_under_the_buttons(make, height, note):
+    """The offset above the map's edge only fits the shortest note."""
+    area, _, own = make(height)
+    license_ = area.get_child().get_child().get_license()
+    license_.set_extra_text(note or longest_note())
+    settle()
+    if note is None and height == 425:
+        assert license_.get_height() > map_area.ATTRIBUTION_HEIGHT
+    text = bounds(license_, area)
+    assert all(button.get_mapped() for button in own)
+    for button in own:
+        assert not bounds(button, area).intersection(text)[0]
+    assert text.get_x() >= 0 and text.get_width() >= 200
+
+
+def test_the_source_note_has_the_whole_width_without_buttons(make):
+    area, _, own = make(map_area.ROW_HEIGHT - 1)
+    assert not any(button.get_mapped() for button in own)
+    assert area.get_child().get_child().get_license().get_margin_end() == 0
 
 
 def test_the_map_takes_touches_beside_the_buttons(make):
