@@ -142,7 +142,10 @@ There is no GTK in the model, so it is tested without a display
   libportal 0.7.1 and xdg-desktop-portal 1.18.4; an unknown message only
   loses the advice. The text next to a toast's button gets fewer
   characters per line with larger text (`cirro/toasts.py`, issue #220):
-  libadwaita 1.10 otherwise cuts off the button's label.
+  libadwaita 1.10 otherwise cuts off the button's label. The text always
+  wraps, without the advice too: as the toast's own title, always one
+  line, it just fits at the normal text size and loses its end from 1.1
+  on (issue #235).
 - **No position**: the nowcast row reads "Your location is not known
   yet", without a status next to it. The row in the places list says what
   a tap does, "Tap to find your location", and names the default place
@@ -362,6 +365,9 @@ phone ([owner checks](owner-checks.md)).
 The refusal's toast in the GNOME 51 runtime (issue #220, 2027-01-01, GTK
 4.24, libadwaita 1.10, Xvfb): "Search" is readable at 360 px with text
 size 1 and 1.25 (light) and 1.5 (dark), and at 1000×700 with 1.25.
+Without a portal (issue #235, 2027-01-01): text and "Search" are complete
+at 360 px with text size 1, 1.1, 1.25 and 1.5, there and with libadwaita
+1.5.
 
 Delete toast (issue #86, 2026-11-30, driver script on recorded data):
 at 360×720 with the list in front, "“Cabin” deleted" with Undo shows at

@@ -34,10 +34,9 @@ def test_old_data_wins_over_a_failure():
     assert button == "Reload"
 
 
-def test_toast_titles_fit_360_px():
-    # About 30 characters fit next to a button at 360 px.
-    for title in (radar_status.RELOAD_FAILED, radar_status.LAYER_FAILED):
-        assert len(title) <= 20
+def test_the_toast_title_fits_360_px():
+    # Its own title, one line. Texts next to a button wrap (cirro/toasts.py).
+    assert len(radar_status.RELOAD_FAILED) <= 20
 
 
 def labels(widget):
