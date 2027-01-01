@@ -1,5 +1,6 @@
 """The window's actions (`win.…`), which menus, buttons and shortcuts
-name, and who carries each out."""
+name, and who carries each out. Their shortcuts are the application's
+(cirro/main.py): a menu shows only those set before it is built."""
 
 from gi.repository import Gio, GLib
 
@@ -27,7 +28,3 @@ def install(window):
     add("add-current-location", window.own_location.add_current, None)
     add("add-place-on-map", window.pick.start, None)
     add("reload", lambda _: source.refresh(), None)
-    app = window.get_application()
-    app.set_accels_for_action("win.search", ["<Control>f"])
-    app.set_accels_for_action("win.layers", ["<Control>l"])
-    app.set_accels_for_action("win.reload", ["<Control>r", "F5"])

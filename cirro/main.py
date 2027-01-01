@@ -35,6 +35,17 @@ from cirro.window import Window  # noqa: E402
 SOURCE_METAINFO = Path(__file__).resolve().parent.parent / "data" / "de.nexumia.Cirro.metainfo.xml"
 
 
+SHORTCUTS = {
+    "app.quit": ["<Control>q"],
+    "app.preferences": ["<Control>comma"],
+    "app.step-time(1)": ["<Control>Right"],
+    "app.step-time(-1)": ["<Control>Left"],
+    "win.search": ["<Control>f"],
+    "win.layers": ["<Control>l"],
+    "win.reload": ["<Control>r", "F5"],
+}
+
+
 class Application(Adw.Application):
     def __init__(self):
         super().__init__(application_id=APP_ID, flags=Gio.ApplicationFlags.DEFAULT_FLAGS)
@@ -53,9 +64,9 @@ class Application(Adw.Application):
         self.warnings = None
         self.data_saver = None
         self.watcher = None
-        about = Gio.SimpleAction.new("about", None)
-        about.connect("activate", self._on_about)
-        self.add_action(about)
+        about_ = Gio.SimpleAction.new("about", None)
+        about_.connect("activate", self._on_about)
+        self.add_action(about_)
         quit_ = Gio.SimpleAction.new("quit", None)
         quit_.connect("activate", lambda *_: self.quit())
         self.add_action(quit_)
@@ -116,10 +127,13 @@ class Application(Adw.Application):
         # app.whats-new: what the last updates brought; do_activate shows
         # a toast after an update (docs/release-channels.md).
         self.whats_new = whats_new.install(self, source=SOURCE_METAINFO)
-        self.set_accels_for_action("app.quit", ["<Control>q"])
-        self.set_accels_for_action("app.preferences", ["<Control>comma"])
-        self.set_accels_for_action("app.step-time(1)", ["<Control>Right"])
-        self.set_accels_for_action("app.step-time(-1)", ["<Control>Left"])
+        self.install_shortcuts()
+
+    def install_shortcuts(self):
+        """The window's as well: its main menu shows only the shortcuts
+        set before the menu is built."""
+        for action, keys in SHORTCUTS.items():
+            self.set_accels_for_action(action, keys)
 
     def do_startup(self):
         Adw.Application.do_startup(self)

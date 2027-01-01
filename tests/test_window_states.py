@@ -63,13 +63,14 @@ def test_a_source_without_data_says_whether_it_is_asked(make, loading):
     settle()
     store = SimpleNamespace(timeline=lambda: [], analysis_time=None)
     window.radar.failed = loading  # the other source's state
-    real, window.source = window.source, SimpleNamespace(store=store, loading=loading, stale=False)
+    radar = window.radar
+    real, radar._source = radar._source, SimpleNamespace(store=store, loading=loading, stale=False)
     try:
-        window.radar._on_frames_changed(window.source)
+        radar._on_frames_changed(radar._source)
         expected = (WAITING, "Loading radar…", False) if loading else (NO_DATA, NO_DATA, True)
         assert said(window) == expected
     finally:
-        window.source = real
+        radar._source = real
 
 
 @pytest.fixture
