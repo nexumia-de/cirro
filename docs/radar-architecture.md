@@ -89,6 +89,7 @@ M1 showed one static frame, the newest analysis (`_000`). Its modules:
 |---|---|
 | `cirro/source.py` | Download: `Range: bytes=0-511` on `composite_rv_LATEST.tar` gives the first member's name and size; the member itself is then fetched from the timestamped tar named in it (immutable, so LATEST being replaced between the two requests does no harm). Falls back to slicing if a server ignores ranges. M2: see below. |
 | `cirro/radar.py` | Decoder → `Frame` (`uint16` raw, gain/offset, times, forecast flag) and `Grid` (projdef, size, outer edges from the `UL` corner). |
+| `cirro/radar_frame.py` | `Frame` and `Grid`, the `NODATA` marker and `cell()` (the grid cell of a point): what the decoders of DWD and DMI share. It imports only `cirro/projection.py`, which also reads the `projdef` string (`parse_projdef()`), so `radar` → `dmi` → `radar_frame` → `projection` has no cycle. |
 | `cirro/projection.py` | Polar stereographic forward/inverse and Web Mercator in numpy (pyproj is not in the Flatpak); agrees with pyproj to < 1 mm. `reproject_grid()` builds the index table for a 1400-px-wide Mercator image (1400×1364, ≈ 1.2 km per pixel), cached per `Grid`. |
 | `cirro/colors.py` | 65 536-entry RGBA lookup table on the raw value ([colour scale](decisions/colour-scale.md)). |
 | `cirro/radar_layer.py` | `RadarLayer` computes the texture rectangle with `MapSource.get_x/get_y` like `shumate_viewport_location_to_widget_coords()` and applies the map rotation to the snapshot. Linear filtering below zoom 9, nearest from zoom 9. |

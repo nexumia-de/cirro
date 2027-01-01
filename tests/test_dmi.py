@@ -20,7 +20,7 @@ PROJDEF = "+proj=stere +ellps=WGS84 +lat_0=56 +lon_0=10.5666 +lat_ts=56"
 
 def test_oblique_stereographic_matches_proj():
     pyproj = pytest.importorskip("pyproj")
-    ours = projection.stereographic(radar.parse_projdef(PROJDEF))
+    ours = projection.stereographic(projection.parse_projdef(PROJDEF))
     lon = np.array([3.0, 20.735, 4.379, 18.893, 12.57, 10.0])
     lat = np.array([60.0, 59.828, 52.294, 52.159, 55.68, 56.0])
     x, y = ours.forward(lon, lat)
@@ -57,7 +57,7 @@ def test_z_r_relation():
 
 def test_grid_corners_are_cell_centres():
     # UL (3 E, 60 N) and LR lie 1983 × 1727 cells apart.
-    stere = projection.stereographic(radar.parse_projdef(PROJDEF))
+    stere = projection.stereographic(projection.parse_projdef(PROJDEF))
     (ulx, uly), (lrx, lry) = stere.forward(3.0, 60.0), stere.forward(18.89328087, 52.15916121)
     assert round((lrx - ulx) / 500) == 1983 and round((uly - lry) / 500) == 1727
 

@@ -9,6 +9,7 @@ import pytest
 pytest.importorskip("h5py")
 
 from cirro import colors, projection, radar  # noqa: E402
+from cirro.radar_frame import NODATA  # noqa: E402
 
 SAMPLE = Path(__file__).parent / "data" / "composite_rv_20261024_2110_000-hd5"
 
@@ -33,12 +34,12 @@ def test_decode_times_and_flags(frame):
 def test_decode_values(frame):
     assert frame.raw.dtype == np.uint16 and frame.raw.shape == (1200, 1100)
     # Row 0 (north edge) lies outside the coverage.
-    assert (frame.raw[0] == radar.NODATA).all()
+    assert (frame.raw[0] == NODATA).all()
     rate = frame.mm_per_hour()
     assert np.isnan(rate[0]).all()
     assert np.nanmin(rate) == 0
     # Largest raw value in this file is 1559 → 1.558 mm per 5 min.
-    assert int(frame.raw[frame.raw != radar.NODATA].max()) == 1559
+    assert int(frame.raw[frame.raw != NODATA].max()) == 1559
     assert np.nanmax(rate) == pytest.approx(1.558 * 12, rel=1e-5)
 
 
@@ -49,7 +50,7 @@ def test_grid_edges_from_corners(frame):
 
 
 def test_stereographic_matches_recorded_corners(frame):
-    stere = projection.Stereographic(radar.parse_projdef(frame.grid.projdef))
+    stere = projection.Stereographic(projection.parse_projdef(frame.grid.projdef))
     # Corner coordinates as stored in /where (degrees, outer edges).
     corners = {(55.8621, 1.4633): (-500, 500), (45.6846, 16.5809): (1099500, -1199500)}
     for (lat, lon), expected in corners.items():
@@ -59,14 +60,14 @@ def test_stereographic_matches_recorded_corners(frame):
 def test_stereographic_matches_pyproj(frame):
     pyproj = pytest.importorskip("pyproj")
     proj = pyproj.Proj(frame.grid.projdef)
-    stere = projection.Stereographic(radar.parse_projdef(frame.grid.projdef))
+    stere = projection.Stereographic(projection.parse_projdef(frame.grid.projdef))
     lon = np.array([1.5, 6.1, 10.0, 13.4, 18.7])
     lat = np.array([55.8, 47.3, 50.0, 52.5, 45.7])
     np.testing.assert_allclose(stere.forward(lon, lat), proj(lon, lat), atol=1e-3)
 
 
 def test_stereographic_inverse_roundtrip(frame):
-    stere = projection.Stereographic(radar.parse_projdef(frame.grid.projdef))
+    stere = projection.Stereographic(projection.parse_projdef(frame.grid.projdef))
     lon = np.array([2.0, 9.9, 17.5])
     lat = np.array([46.0, 51.0, 55.5])
     back = projection.stere_inverse(stere, *stere.forward(lon, lat))
@@ -92,7 +93,7 @@ def test_reprojection_bounds_cover_the_grid(reprojection):
 def test_reprojection_samples_the_right_cell(frame, reprojection):
     """A target pixel's centre must fall into the source cell it shows."""
     r = reprojection
-    stere = projection.Stereographic(radar.parse_projdef(frame.grid.projdef))
+    stere = projection.Stereographic(projection.parse_projdef(frame.grid.projdef))
     x0, y0 = projection.mercator_xy(r.west, r.north)
     x1, y1 = projection.mercator_xy(r.east, r.south)
     for px, py in [(100, 100), (350, 300), (600, 500)]:
@@ -107,7 +108,7 @@ def test_reprojection_samples_the_right_cell(frame, reprojection):
 
 def test_colour_scale(frame):
     lut = colors.rgba_lut(frame.gain, frame.offset, frame.undetect)
-    assert lut[radar.NODATA, 3] == 0 and lut[frame.undetect, 3] == 0
+    assert lut[NODATA, 3] == 0 and lut[frame.undetect, 3] == 0
 
     # raw → mm/h: (raw × 0.001 − 0.001) × 12.
     def raw_for(rate):
