@@ -60,7 +60,7 @@ def test_compass(degrees, point):
 
 
 def test_station_text():
-    from cirro.layers.wfs import Station
+    from cirro.geoserver.wfs import Station
 
     stations = [Station("Leipzig", 51.3, 12.4, 7.0, 22)]
     wind = catalogue.get("stations-wind").value

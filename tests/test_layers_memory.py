@@ -16,8 +16,9 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Shumate", "1.0")
 from gi.repository import Gdk, GLib, Gtk, Shumate  # noqa: E402
 
-from cirro.layers import geometry, manager, retries, view, wms  # noqa: E402
-from cirro.layers.timeaxis import Interval, TimeAxis  # noqa: E402
+from cirro.geoserver import wms  # noqa: E402
+from cirro.geoserver.timeaxis import Interval, TimeAxis  # noqa: E402
+from cirro.layers import geometry, manager, retries, view  # noqa: E402
 from cirro.radar_layer import RadarLayer  # noqa: E402
 from tests.main_loop import run_pending  # noqa: E402
 

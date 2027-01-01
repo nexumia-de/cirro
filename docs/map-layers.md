@@ -29,13 +29,26 @@ the first user, so they come with M4:
 With these in place, adding any DWD layer is one catalogue entry; the
 issues below decide which ones and how they are presented.
 
+# The GeoServer client (`cirro/geoserver/`)
+
+The requests to DWD's GeoServer, without GTK. The map layers use it, and
+so do the [rain notifications](notifications.md) (`cirro/notify/rain.py`)
+and the measured wind of a place (`cirro/wind_watch.py`,
+`cirro/place_details.py`). It imports nothing of `cirro/layers/`
+(`tests/test_geoserver_package.py`).
+
+| File | Job |
+|---|---|
+| `timeaxis.py` | Parses the `time` dimension (instants, `start/end/period`), windows it, picks the nearest step; `overlay_time()` picks an overlay's step for the base layer's time. |
+| `wms.py` | GTK-free requests: per-layer `GetCapabilities` (time axis and `REFERENCE_TIME`), `GetMap` in EPSG:3857, `GetLegendGraphic` as JSON, `GetFeatureInfo` as JSON with `propertyName`. A dropped connection (`ConnectionResetError`, `URLError`) is retried once after 1 s, HTTP errors are not (GeoServer reset several requests in a row on 2026-12-17). |
+| `wfs.py` | Station measurements (`dwd:RBSN_*`): one GeoJSON per time step for all 72 stations, and the station nearest to a point. |
+| `demo.py` | Demo mode for store screenshots: with `CIRRO_DEMO_DATA` and its `layers/` directory every WMS request is answered from recorded files, "now" is the recording time (`now()`) and images cover the recorded area (`area()`), which `view.py` of the layers turns into its `View`. |
+
 # How it works (`cirro/layers/`)
 
 | File | Job |
 |---|---|
 | `catalogue.py` | One `Layer` per picker row: WMS names, role (base or overlay), group, note (plain words: area and reach), details (the model behind it), how far back the time bar reaches (`past`), variants (other WMS layer, CQL filter or style; forecast sums with their first `lead` and cadence `every`), tap value kind, extra credits, English legend labels, opacity (base layers 75 %). |
-| `timeaxis.py` | Parses the `time` dimension (instants, `start/end/period`), windows it, picks the nearest step; `overlay_time()` picks an overlay's step for the base layer's time. |
-| `wms.py` | GTK-free requests: per-layer `GetCapabilities` (time axis and `REFERENCE_TIME`), `GetMap` in EPSG:3857, `GetLegendGraphic` as JSON, `GetFeatureInfo` as JSON with `propertyName`. A dropped connection (`ConnectionResetError`, `URLError`) is retried once after 1 s, HTTP errors are not (GeoServer reset several requests in a row on 2026-12-17). |
 | `cache.py` | PNGs on disk in `~/.cache/cirro/layers/`, 80 MB, least recently used out: images not used since the app started first (by file time), then in the order of use counted in memory, because files written in quick succession can have equal times; a file that vanishes while the sizes are added up or while it prunes (another window uses the same directory) is left out and never costs the image just loaded; not for timeless layers. |
 | `geometry.py` | The visible map area in Web Mercator, at most 1280 px per side. |
 | `view.py` | One shown layer: its steps (refreshed every 5 min for nowcasts, 30 min otherwise, and when the window is seen again after [more than 5 min](radar-architecture.md#back-to-now)), textures for the view and time, fetching the next four steps for playback, cancelling queued requests nobody waits for any more, dropping steps the server has no data for ("No data available", or "Could not find a match for 'time'" for the flash layers, whose `PT1M` axis has gaps). A request that still runs holds the view only weakly, so a closed view is freed at once. |
@@ -43,8 +56,7 @@ issues below decide which ones and how they are presented.
 | `memory.py` | The decoded images in memory, bounded by bytes per layer ([memory](radar-architecture.md#map-layer-images-issue-187)). |
 | `manager.py` | Base layer plus overlays, overlays following the base layer's time (nearest own step within half a step, at least 10 min; else the newest step not after it, if at most one own step older, so hourly and daily station values stay on the radar until the next one is due), the map's source note with extra credits, the base layer's legend, tap values. |
 | `control.py` | The window side: layers button at the end of the time bar, the time bar's entries for a DWD base layer ("Loading layer…" until its capabilities are in, "No data for this layer" after a failed request or without steps, never "Loading radar…"; Retry after failed capabilities puts it back to loading), legend, failure toast ("Layer not available" with Retry, default timeout, so it does not block other toasts), tap → toast: the value and its time ("0.0 mm · 02:00"), wrapped, never cut off at 360 px; the layer is named below the map, so its title is a second line only while several layers are on the map or a short window hides the legends (issue #151). It does not know the window or the radar's frames: the window places `LayerControl.button`, tells the manager about its size and gives the picker its parent; `cirro/window/timeline.py` puts the radar back on the time bar. |
-| `wfs.py`, `station_view.py`, `station_layer.py` | Station layers (`source="wfs"`): time steps from the layer's WMS capabilities, one GeoJSON per step for all 72 stations, drawn by Cirro: wind as an arrow pointing where it blows with the Beaufort force, other values as numbers, in OSD pills; labels that would come closer than 10 px are left out. A tap names the nearest station within 30 km. |
-| `demo.py` | Demo mode for store screenshots: with `CIRRO_DEMO_DATA` and its `layers/` directory every WMS request is answered from recorded files, "now" is the recording time and images cover the recorded area. |
+| `station_view.py`, `station_layer.py` | Station layers (`source="wfs"`): time steps from the layer's WMS capabilities, one GeoJSON per step (`wfs.py` of the client), drawn by Cirro: wind as an arrow pointing where it blows with the Beaufort force, other values as numbers, in OSD pills; labels that would come closer than 10 px are left out. A tap names the nearest station within 30 km. |
 | `picker.py`, `shown_now.py`, `overlay_row.py`, `variant_row.py` | The picker dialog, its first group *Shown Now*, a row with an overlay's switch, a row for a layer with variants. Their handlers on own children are `weakly()` ([closed dialogs](radar-architecture.md#closed-dialogs)). |
 | `legend.py`, `overlay_notes.py`, `settings.py` | The legend widget (with `heading()`), the overlay lines below it, the saved choice (`settings.ini`, `[layers]`). |
 
@@ -127,7 +139,7 @@ repeated by the layer itself (issue #198):
 - Each of the next four steps that fails is asked for again 3 s later,
   at most twice (`retries.py`); selecting a step, moving the map, Retry
   and a window that is seen again start the count anew. This is on top
-  of the one immediate repeat in `wms.py`.
+  of the one immediate repeat in `cirro/geoserver/wms.py`.
 - When the next step is given up while the bar plays, playback stops and
   the toast "Layer not available" shows; its Retry loads the steps and
   plays on. An offline phone gets there in about 10 s; against a server

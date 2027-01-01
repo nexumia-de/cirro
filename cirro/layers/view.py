@@ -15,10 +15,11 @@ gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, GLib, GObject  # noqa: E402
 from phosh_toolkit.widgets import weakly  # noqa: E402
 
-from cirro.layers import catalogue, demo, wms  # noqa: E402
+from cirro.geoserver import demo, wms  # noqa: E402
+from cirro.geoserver.timeaxis import latest_at, overlay_time, usable  # noqa: E402
+from cirro.layers import catalogue, geometry  # noqa: E402
 from cirro.layers.memory import BASE_LIMIT, OVERLAY_LIMIT, ImageMemory  # noqa: E402
 from cirro.layers.retries import Retries  # noqa: E402
-from cirro.layers.timeaxis import latest_at, overlay_time, usable  # noqa: E402
 from cirro.radar_layer import RadarLayer  # noqa: E402
 
 log = logging.getLogger(__name__)
@@ -191,7 +192,8 @@ class LayerView(GObject.Object):
     def set_view(self, view):
         before = self._view
         # Recorded images cover one fixed area (store screenshots).
-        self._view = demo.view() if demo.active() and view is not None else view
+        recorded = demo.active() and view is not None
+        self._view = geometry.View(*demo.area()) if recorded else view
         if self._view != before:
             self._retries.reset()
         self._show()
