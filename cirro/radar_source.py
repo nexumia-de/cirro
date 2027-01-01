@@ -10,11 +10,12 @@ import urllib.error
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from gi.repository import GLib, GObject
+from gi.repository import GLib
 
 from cirro import fetch, source
 from cirro.back_to_now import boot_seconds
 from cirro.frames import FrameStore
+from cirro.source_base import Source
 
 log = logging.getLogger(__name__)
 
@@ -32,18 +33,10 @@ def _rss_mb():
     return pages * os.sysconf("SC_PAGE_SIZE") / 1e6
 
 
-class RadarSource(GObject.Object):
-    """Signals `changed` when the timeline changed and `failed` when a
-    refresh failed; `stale` is True while the newest analysis is older
-    than source.STALE_AFTER (or there is none after the first attempt)."""
-
-    __gsignals__ = {
-        "changed": (GObject.SignalFlags.RUN_FIRST, None, ()),
-        "failed": (GObject.SignalFlags.RUN_FIRST, None, (str, bool)),
-    }
-
-    loading = GObject.Property(type=bool, default=False)
-    stale = GObject.Property(type=bool, default=False)
+class RadarSource(Source):
+    """DWD's RV composite (the contract: cirro/source_base.py); `stale`
+    is True while the newest analysis is older than source.STALE_AFTER
+    (or there is none after the first attempt)."""
 
     def __init__(self, store, base_url=source.BASE_URL, now=_now):
         super().__init__()

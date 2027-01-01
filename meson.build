@@ -59,6 +59,7 @@ python.install_sources(
   'cirro/settings_file.py',
   'cirro/side_panel.py',
   'cirro/source.py',
+  'cirro/source_base.py',
   'cirro/source_switch.py',
   'cirro/sun.py',
   'cirro/time_axis.py',

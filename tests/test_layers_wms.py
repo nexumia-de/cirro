@@ -113,7 +113,7 @@ def test_service_exception_is_raised():
         b"</ServiceExceptionReport>"
     )
     with pytest.raises(wms.ServiceError, match="No data"):
-        wms._check(body, "text/xml")
+        wms.check(body, "text/xml")
 
 
 def test_missing_step_errors():

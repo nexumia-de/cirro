@@ -137,3 +137,19 @@ def test_source_switch():
     assert switch.stale
     switch.refresh()
     assert "refresh" in dmi_.calls and "refresh" not in dwd.calls
+
+
+def test_every_source_keeps_the_contract_the_window_uses(tmp_path):
+    """The window asks none of them what it is (finding 1.1)."""
+    from cirro import radar_source
+    from cirro.source_base import Source
+
+    recorded = radar_source.demo(tmp_path)
+    denmark = dmi_source.DmiSource(store=object())
+    switch = SourceSwitch({"dwd": recorded, "dmi": lambda: denmark})
+    for source in (recorded, denmark, switch):
+        assert isinstance(source, Source)
+    assert (recorded.provider, denmark.provider) == ("dwd", "dmi")
+    recorded.set_provider("dmi")  # recorded data has one radar
+    assert recorded.provider == "dwd"
+    denmark.set_metered(True)  # fetched on demand: nothing to slow down

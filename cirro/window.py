@@ -269,7 +269,7 @@ class Window(Adw.ApplicationWindow):
             cache = Path(GLib.get_user_cache_dir()) / "cirro" / "frames"
             # DWD, or DMI for places in Denmark (issue #11).
             self.source = SourceSwitch({"dwd": RadarSource(FrameStore(cache)), "dmi": DmiSource})
-            self.source.connect("notify::provider", self._on_provider)
+        self.source.connect("notify::provider", self._on_provider)
         self.source.connect("changed", self._on_frames_changed)
         self.source.connect("failed", self._on_failed)
         self.layers.manager.connect("changed", lambda *_: self._set_failed(self._failed))
@@ -405,8 +405,7 @@ class Window(Adw.ApplicationWindow):
         self.source.set_active(False)
         for handler in (self._on_frames_changed, self._on_failed, self._update_banner):
             self.source.disconnect_by_func(handler)
-        if isinstance(self.source, SourceSwitch):
-            self.source.disconnect_by_func(self._on_provider)
+        self.source.disconnect_by_func(self._on_provider)
         self.location.stop()
         self.location.disconnect_by_func(self._on_location)
         self.location.disconnect_by_func(self._on_location_failed)
@@ -669,7 +668,7 @@ class Window(Adw.ApplicationWindow):
         self._content.set_title(title)
         self.nowcast.set_place(position, label, unsaved=bool(self._point), hint=hint)
         self.details.set_place(position)
-        if position and isinstance(self.source, SourceSwitch):
+        if position:
             self.source.set_provider(provider.for_point(*position))
         self._position = position
         self._update_warnings()

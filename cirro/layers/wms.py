@@ -59,7 +59,7 @@ def missing_step(error):
     return "No data available" in text or "Could not find a match for 'time'" in text
 
 
-def _check(body, kind):
+def check(body, kind):
     if "xml" in kind and b"ServiceException" in body[:600]:
         root = ET.fromstring(body)
         text = " ".join(t.strip() for t in root.itertext() if t.strip())
@@ -108,7 +108,7 @@ def parse_capabilities(body, layer):
 
 def fetch_capabilities(layer, base_url=BASE_URL):
     body, kind = get(capabilities_url(layer, base_url))
-    return parse_capabilities(_check(body, kind), layer)
+    return parse_capabilities(check(body, kind), layer)
 
 
 def _dims(params, dims):
@@ -156,7 +156,7 @@ def map_url(
 def fetch_map(url):
     """PNG bytes of a GetMap URL."""
     body, kind = get(url)
-    _check(body, kind)
+    check(body, kind)
     if not body.startswith(b"\x89PNG"):
         raise ServiceError(f"not a PNG ({kind})")
     return body
@@ -177,7 +177,7 @@ def legend_url(layer, style=None, base_url=BASE_URL):
 
 def fetch_legend(layer, style=None, base_url=BASE_URL):
     body, kind = get(legend_url(layer, style, base_url))
-    return json.loads(_check(body, kind))
+    return json.loads(check(body, kind))
 
 
 def feature_info_url(
@@ -226,7 +226,7 @@ def feature_info_url(
 
 def fetch_feature_info(url):
     body, kind = get(url)
-    return json.loads(_check(body, kind)).get("features", [])
+    return json.loads(check(body, kind)).get("features", [])
 
 
 __all__ = [

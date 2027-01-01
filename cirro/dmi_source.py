@@ -16,10 +16,11 @@ import urllib.parse
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from gi.repository import GLib, GObject
+from gi.repository import GLib
 
 from cirro import fetch
 from cirro.frames import PAST, FrameStore
+from cirro.source_base import Source
 
 log = logging.getLogger(__name__)
 
@@ -62,15 +63,7 @@ def scans(body):
     return sorted(found, key=lambda item: item[1])
 
 
-class DmiSource(GObject.Object):
-    __gsignals__ = {
-        "changed": (GObject.SignalFlags.RUN_FIRST, None, ()),
-        "failed": (GObject.SignalFlags.RUN_FIRST, None, (str, bool)),
-    }
-
-    loading = GObject.Property(type=bool, default=False)
-    stale = GObject.Property(type=bool, default=False)
-
+class DmiSource(Source):
     def __init__(self, store=None, now=_now, get=_get):
         super().__init__()
         self.store = store or FrameStore(CACHE, names=NAMES)
@@ -78,6 +71,7 @@ class DmiSource(GObject.Object):
         self._get = get
         self._active = False
         self._fetched = None  # when the last fetch finished
+        self.provider = "dmi"
 
     def start(self):
         self._run(manual=False, load_cache=True)
@@ -92,9 +86,6 @@ class DmiSource(GObject.Object):
             and (self._fetched is None or self._now() - self._fetched > REFRESH_AFTER)
         ):
             self._run(manual=False)
-
-    def set_metered(self, metered):
-        """Nothing to slow down: DMI is fetched on demand only."""
 
     def refresh(self):
         self._run(manual=True)
