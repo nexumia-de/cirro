@@ -105,6 +105,7 @@ M2 animates the whole timeline:
 | `cirro/source.py` | `poll_latest()` (conditional range request, `304` → nothing new), `fetch_tar()` (whole timestamped tar), `fetch_analysis()` (a past `_000` member by two range requests), and the refresh policy `next_poll()` / `is_stale()`. |
 | `cirro/frames.py` | `FrameStore`: entries keyed by valid time, newer analysis wins; `timeline()` = analyses from −60 min to *t0* plus *t0*'s forecasts; `missing_past()`; disk cache with atomic writes; `radar.peek()` reads the times from the HDF5 attributes in 5 ms without decompressing the data. |
 | `cirro/source_base.py` | `Source`: the contract of a source of radar frames (signals `changed` and `failed`, `loading`, `stale`, `provider`, `start()`, `set_active()`, `refresh()`, `set_metered()`, `set_provider()`, `stop()`). `RadarSource`, `DmiSource` and `SourceSwitch` derive from it, so the window treats the recorded source and the switch alike. |
+| `cirro/polling.py` | `Job` and `Timer`: what every data source polls with (section [Polling](#polling)). |
 | `cirro/radar_source.py` | `RadarSource` (GObject): loads the cache, then polls in a worker thread; fetches missing past analyses newest first (a `404` is remembered, other errors abort the round); signals `changed` and `failed`; `stale` property. |
 | `cirro/decoding.py` | `guarded` marks the functions that use h5py, `stop()` ends decoding before the process exits (section "Quitting"). |
 | `cirro/renderer.py` | `FrameRenderer`: worker thread that decodes, reprojects and colours the requested frames (selected one first) into an LRU of 8 textures; keeps the index tables of both providers' grids (`GRIDS`). |
@@ -136,6 +137,35 @@ it: the full tar (analysis and 24 forecasts, 8.2 MB), the 12 previous
 analyses as tars cut after their first member (as the range requests
 read them) and `composite_rv_LATEST.tar` as a symlink to the analysis.
 Screenshots and `tests/test_radar_source.py` use it.
+
+## Polling
+
+`RadarSource`, `DmiSource`, `WarningSource` (`cirro/warnings/source.py`),
+`WindWatch` and the rain check of `notify/watcher.py` share the life
+cycle of a poll, `cirro/polling.py` (issue #214). Each used to write it by
+hand, and the same defects were fixed once per source.
+
+- `Job(name, done)` runs work in a daemon thread, never twice at once,
+  and calls `done(answer)` on the main thread. It knows `done` only
+  through a weak reference, so a request that hangs keeps nobody in
+  memory; the work itself may hold its source, never a widget. Work
+  answers the errors it expects; anything else it raises is logged and
+  answered with `None`, so the source does not count as loading for ever.
+- `Timer(fired)` is the next run: one at a time, `start()` replaces it
+  and `cancel()` ends it. It counts on the boot clock. `pause()` and
+  `resume()` keep the time set, and what came due meanwhile, also while
+  the phone slept, fires at once. Without `resume()` a timer is late by
+  the time the phone slept, as GLib's timers stand still then:
+  `WarningSource` therefore looks at the age of its data when a window
+  returns, and the rain check, which has no window, is late.
+
+The sources decide the rest: when the next poll is due, what an error
+means and whether a late answer still counts. A running job is not
+interrupted: the radar sources close their store, `WindWatch` drops the
+answer. `DmiSource` uses no `Timer`: its clock ticks every minute
+while the window shows, for the age of the data as well
+([decision](decisions/dmi-radar.md)). The workers that are not polls
+(renderer, sampling, names of places, map layers) keep their own threads.
 
 ## Refresh policy
 
@@ -261,11 +291,12 @@ it holds with `widgets.weakly()`.
   the nowcast last, and 66–132 widgets of 4 windows were destroyed on the
   worker (16 of 16 runs). So a worker gets the frames and a cancel flag,
   and its answer finds the widget through a weak reference on the main
-  thread. A new worker must do the same.
+  thread. A new worker must do the same, or run as a `Job`
+  ([Polling](#polling)), which holds nobody it answers to.
 - **The wind of the place** was fetched by a thread the line's widget
   started itself, which held the widget until the request ended (up to
   two timeouts of 30 s). `cirro/wind_watch.py` now fetches and keeps the
-  measurements: its worker knows the watch only through a weak
+  measurements: its `Job` knows the watch only through a weak
   reference, and `stop()` drops an answer on its way.
 - **The radar source** ends after the download it waits for (`stop()` of
   `RadarSource` and `DmiSource`; `SourceSwitch` passes it to both), and
