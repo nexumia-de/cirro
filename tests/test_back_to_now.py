@@ -228,7 +228,7 @@ def test_window_returns_to_now_after_a_long_absence(bar):
     refreshed = []
     window = SimpleNamespace(
         timebar=bar,
-        layers=SimpleNamespace(catch_up=lambda: None),
+        layers=SimpleNamespace(catch_up=lambda: None, set_active=lambda active: None),
         _away=Away(lambda: time[0]),
         get_mapped=lambda: True,
         get_property=lambda name: not seen[0],

@@ -1,12 +1,12 @@
 """One shown map layer: its time steps, and the image for the visible
 area and the selected time, drawn by a texture layer on the map.
 
-Images are fetched in worker threads, kept as textures in memory (a
-small LRU) and as PNG on disk (cirro/layers/cache.py). Capabilities are
-refreshed while the layer is shown, so the time steps move on."""
+Images are fetched in worker threads, kept as textures in memory (a few,
+cirro/layers/memory.py) and as PNG on disk (cirro/layers/cache.py).
+Capabilities are refreshed while the layer is shown, so the time steps
+move on."""
 
 import logging
-from collections import OrderedDict
 from datetime import UTC, datetime, timedelta
 
 import gi
@@ -14,13 +14,13 @@ import gi
 gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, GLib, GObject  # noqa: E402
 
-from cirro.layers import demo, wms  # noqa: E402
+from cirro.layers import catalogue, demo, wms  # noqa: E402
+from cirro.layers.memory import BASE_LIMIT, OVERLAY_LIMIT, ImageMemory  # noqa: E402
 from cirro.layers.timeaxis import latest_at, overlay_time, usable  # noqa: E402
 from cirro.radar_layer import RadarLayer  # noqa: E402
 
 log = logging.getLogger(__name__)
 
-MEMORY = 48
 # Timeless layers (warnings) are fetched again after this long.
 TIMELESS_TTL = timedelta(minutes=5)
 # From the window's return to the request for new steps.
@@ -58,14 +58,16 @@ class LayerView(GObject.Object):
         self._known = False  # steps-changed was emitted once
         self._missing = set()  # steps the server had no data for
         self._time = None
+        self._ahead: tuple[datetime, ...] = ()  # the steps playback needs next
         self._view = None
-        self._memory = OrderedDict()  # url → (texture, bounds, fetched at)
-        self._pending = set()
-        self._time_of = {}  # url → its time step
+        self._active = True
+        # url → (texture, bounds, fetched at)
+        self._memory = ImageMemory(BASE_LIMIT if layer.role == catalogue.BASE else OVERLAY_LIMIT)
+        self._pending = {}  # url → its future
         self._failed = False
         self._closed = False
         self._timer = 0
-        self._shown_url = None
+        self._shown = None  # what was drawn last
         self._load_capabilities()
 
     # What a subclass changes: what is drawn, how it is fetched.
@@ -74,12 +76,16 @@ class LayerView(GObject.Object):
     def _make_drawing(self, viewport):
         return RadarLayer(viewport)
 
-    def _job(self, url):
+    def _job(self, url, time_):
         cache = None if self.timeless else self._cache
         return lambda: _load(url, cache)
 
     def _present(self, result, bounds):
         self.drawing.set_frame(result, bounds)
+
+    def _bytes(self, result):
+        """About how much memory a result of `_job` takes."""
+        return result.get_width() * result.get_height() * 4
 
     @property
     def name(self):
@@ -131,7 +137,7 @@ class LayerView(GObject.Object):
     def _on_timer(self):
         self._timer = 0
         if self.timeless:
-            self._memory.clear()
+            self._memory.keep(())
         self._load_capabilities()
         return GLib.SOURCE_REMOVE
 
@@ -170,17 +176,34 @@ class LayerView(GObject.Object):
     def time(self):
         return self._time
 
-    def set_time(self, time_):
+    def set_time(self, time_, ahead=()):
+        """Show the step `time_`; `ahead` are the steps playback needs
+        next, which are fetched too."""
         self._time = time_
+        self._ahead = tuple(ahead)
         self._show()
 
     def set_view(self, view):
+        before = self._view
         # Recorded images cover one fixed area (store screenshots).
         self._view = demo.view() if demo.active() and view is not None else view
         self._show()
+        if self.needs_view and self._view != before:
+            # What is drawn stays drawn until the new area's image is in.
+            self._memory.keep(self._needed())
+
+    def set_active(self, active):
+        """Out of sight only the image shown stays in memory; seen again,
+        the steps playback needs next come back from the disk."""
+        if active == self._active:
+            return
+        self._active = active
+        self._show()
+        if not active:
+            self._memory.keep(self._needed())
 
     def _url(self, time_, view):
-        url = wms.map_url(
+        return wms.map_url(
             self.variant.wms,
             view.bbox,
             view.size,
@@ -190,20 +213,34 @@ class LayerView(GObject.Object):
             self.caps.reference_time,
             self.variant.dims,
         )
-        if time_ is not None:
-            self._time_of[url] = time_
-        return url
+
+    @property
+    def _drawable(self):
+        return self.caps is not None and (self._view is not None or not self.needs_view)
 
     def _wanted(self):
         """URL of the image to show now, or None."""
-        if self.caps is None or (self._view is None and self.needs_view):
-            return None
-        if not self.timeless and self._time is None:
+        if not self._drawable or (not self.timeless and self._time is None):
             return None
         return self._url(self._time, self._view)
 
-    def _show(self):
+    def _needed(self):
+        """URL → time step of the image to show now, then of those that
+        playback needs next."""
         url = self._wanted()
+        if url is None:
+            return {}
+        needed = {url: self._time}
+        if self._active and not self.timeless:
+            for time_ in self._ahead:
+                if time_ not in self._missing:
+                    needed[self._url(time_, self._view)] = time_
+        return needed
+
+    def _show(self):
+        needed = self._needed()
+        self._cancel_except(needed)
+        url = next(iter(needed), None)
         if url is None:
             if self.caps is not None and not self.timeless:
                 self.drawing.set_visible(False)
@@ -213,44 +250,48 @@ class LayerView(GObject.Object):
         if hit and self.timeless and datetime.now(UTC) - hit[2] > TIMELESS_TTL:
             hit = None
         if hit:
-            self._memory.move_to_end(url)
-            if url != self._shown_url:
-                self._shown_url = url
+            # Not by the URL: a refreshed timeless layer has the same one.
+            if hit[0] is not self._shown:
+                self._shown = hit[0]
                 self._present(hit[0], hit[1])
-            return
-        self._request(url, self._view)
+        else:
+            self._request(url, self._time, self._view)
+        for ahead, time_ in needed.items():
+            if ahead != url and ahead not in self._memory:
+                self._request(ahead, time_, self._view)
 
     def ready(self, time_):
-        if self.caps is None or (self._view is None and self.needs_view):
-            return False
-        return self._url(time_, self._view) in self._memory
+        return self._drawable and self._url(time_, self._view) in self._memory
 
-    def prefetch(self, times):
-        if self.caps is None or (self._view is None and self.needs_view) or self.timeless:
-            return
-        for time_ in times:
-            url = self._url(time_, self._view)
-            if url not in self._memory:
-                self._request(url, self._view)
-
-    def _request(self, url, view):
+    def _request(self, url, time_, view):
         if url in self._pending:
             return
-        self._pending.add(url)
-        future = self._executor.submit(self._job(url))
+        future = self._executor.submit(self._job(url, time_))
+        self._pending[url] = future
         future.add_done_callback(
-            lambda f: GLib.idle_add(self._on_image, url, view, f, priority=GLib.PRIORITY_DEFAULT)
+            lambda f: GLib.idle_add(
+                self._on_image, url, time_, view, f, priority=GLib.PRIORITY_DEFAULT
+            )
         )
 
-    def _on_image(self, url, view, future):
-        self._pending.discard(url)
+    def _cancel_except(self, needed):
+        """Forget the requests still queued for images nobody waits for
+        any more (the map moved on, the user scrubs); running ones end."""
+        for url in [url for url in self._pending if url not in needed]:
+            if self._pending[url].cancel():
+                del self._pending[url]
+
+    def _on_image(self, url, time_, view, future):
+        # A cancelled one left `_pending` already, maybe for a new one.
+        if future.cancelled():
+            return GLib.SOURCE_REMOVE
+        self._pending.pop(url, None)
         if self._closed:
             return GLib.SOURCE_REMOVE
         try:
-            texture = future.result()
+            result = future.result()
         except Exception as error:
             log.warning("%s: image: %s", self.name, error)
-            time_ = self._time_of.pop(url, None)
             if wms.missing_step(error) and time_ is not None:
                 # The axis promised a step the server can't draw: drop it.
                 self._missing.add(time_)
@@ -260,10 +301,12 @@ class LayerView(GObject.Object):
                 self._fail(str(error))
             return GLib.SOURCE_REMOVE
         self._failed = False
+        needed = self._needed()
+        if url not in needed and (not self._active or (self.needs_view and view != self._view)):
+            return GLib.SOURCE_REMOVE  # it is on the disk, should it be wanted again
         bounds = view.bounds if view is not None else None
-        self._memory[url] = (texture, bounds, datetime.now(UTC))
-        while len(self._memory) > MEMORY:
-            self._memory.popitem(last=False)
+        entry = (result, bounds, datetime.now(UTC))
+        self._memory.put(url, entry, self._bytes(result), needed)
         if url == self._wanted():
             self._show()
         self.emit("image")
@@ -286,7 +329,8 @@ class LayerView(GObject.Object):
         if self._timer:
             GLib.source_remove(self._timer)
             self._timer = 0
-        self._memory.clear()
+        self._cancel_except(())
+        self._memory.keep(())
 
 
 def _load(url, cache):
