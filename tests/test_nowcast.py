@@ -14,6 +14,7 @@ pytest.importorskip("h5py")
 
 from cirro import colors, nowcast, radar  # noqa: E402
 from cirro.frames import FrameStore  # noqa: E402
+from cirro.radar_frame import cell  # noqa: E402
 
 DEMO = Path(__file__).parent / "data" / "demo"
 T0 = datetime(2026, 10, 24, 19, 40, tzinfo=UTC)
@@ -40,12 +41,12 @@ def values_at(timeline, latitude, longitude):
 def test_sample_matches_decode(timeline):
     entry = timeline[12]
     frame = entry.decode()
-    row, col = radar.cell(frame.grid, 51.23, 6.78)  # Düsseldorf
+    row, col = cell(frame.grid, 51.23, 6.78)  # Düsseldorf
     expected = float(frame.mm_per_hour()[row, col])
     assert radar.sample(entry.data, 51.23, 6.78) == pytest.approx(expected)
     assert expected >= nowcast.RAIN
     # Far outside the composite.
-    assert radar.cell(frame.grid, 40.0, -20.0) is None
+    assert cell(frame.grid, 40.0, -20.0) is None
     assert math.isnan(radar.sample(entry.data, 40.0, -20.0))
 
 

@@ -7,7 +7,7 @@ import math
 import urllib.parse
 from dataclasses import dataclass
 
-from cirro.layers.wms import BASE_URL, _check, get
+from cirro.layers.wms import BASE_URL, check, get
 
 
 @dataclass(frozen=True)
@@ -59,7 +59,7 @@ def parse(data, field):
 
 def fetch(typename, field, time_, base_url=BASE_URL):
     body, kind = get(features_url(typename, time_, base_url))
-    return parse(json.loads(_check(body, kind)), field)
+    return parse(json.loads(check(body, kind)), field)
 
 
 def distance_km(lat1, lon1, lat2, lon2):

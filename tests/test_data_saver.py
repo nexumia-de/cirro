@@ -31,3 +31,24 @@ def test_saving_only_when_metered_and_enabled():
     saver.set_enabled(True)
     monitor.network_metered = False
     assert not saver.saving
+
+
+def test_the_switch_reaches_the_shared_saver_without_a_window(application, monkeypatch):
+    """The notifications poll with it while no window is open; it used
+    to be updated through the windows only."""
+    from gi.repository import GLib
+
+    from cirro import main
+
+    app, _ = application
+    monkeypatch.setattr(main, "save_enabled", lambda enabled: None)
+    monkeypatch.setattr(app, "get_windows", lambda: [])
+    app._shared()
+    action = app.lookup_action("save-mobile-data")
+    before = action.get_state()
+    try:
+        for enabled in (False, True):
+            action.change_state(GLib.Variant("b", enabled))
+            assert app.data_saver.enabled is enabled
+    finally:
+        action.change_state(before)

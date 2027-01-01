@@ -3,29 +3,22 @@ sunset (computed locally, issue #54) and the wind measured at the
 nearest DWD station within 50 km (issue #59). It stays one line, so the
 map keeps its size; a tap shows the details (issue #148)."""
 
-import logging
-import threading
 from datetime import UTC, datetime, timedelta
 
 import gi
 
 gi.require_version("Gtk", "4.0")
-from gi.repository import GLib, GObject, Gtk, Pango  # noqa: E402
+from gi.repository import GObject, Gtk, Pango  # noqa: E402
 
 from cirro import sun, wind  # noqa: E402
-from cirro.layers import wfs, wms  # noqa: E402
-from cirro.timebar import clock  # noqa: E402
+from cirro.layers import wfs  # noqa: E402
+from cirro.time_text import clock  # noqa: E402
+from cirro.wind_watch import WindWatch  # noqa: E402
 
-log = logging.getLogger(__name__)
-
-WIND_LAYER, WIND_FIELD = "RBSN_FF", "SPEED"
 WITHIN_KM = 50
 # An older measurement is not the wind of now: only the popover, which
 # says when it was measured, still shows it.
 CURRENT = timedelta(hours=3)
-# Measurements are hourly; look again this often, and after a failure.
-REFRESH = timedelta(minutes=20)
-RETRY = timedelta(minutes=5)
 
 
 def sun_text(latitude, longitude, day):
@@ -62,13 +55,6 @@ def wind_short(stations, latitude, longitude):
     return station and f"Wind {wind.short(station.value, station.direction)}"
 
 
-def latest_wind():
-    """(stations, measurement time) of the newest hour."""
-    caps = wms.fetch_capabilities(WIND_LAYER)
-    measured = caps.axis.last
-    return wfs.fetch(WIND_LAYER, WIND_FIELD, measured), measured
-
-
 class PlaceDetails(Gtk.MenuButton):
     # False hides the line on a short window, whatever the place.
     fits = GObject.Property(type=bool, default=True)
@@ -98,55 +84,27 @@ class PlaceDetails(Gtk.MenuButton):
             tooltip_text="Sun and Wind",
             visible=False,
         )
-        self._live = live
         self._position = None
-        self._wind = None  # (stations, measured, fetched at)
-        self._loading = False
-        self._tried = None  # start of the last fetch
+        # The measurements, fetched off the widget (cirro/wind_watch.py).
+        self.watch = WindWatch(self._update, live)
         self.connect("notify::fits", lambda *_: self._update())
 
     def set_place(self, position):
         self._position = position
         self._update()
-        if self._outdated():
-            self._load()
+        if position:
+            self.watch.want()
 
     def refresh(self):
         """Keep the line current while the place stays the same. Called
-        often (each radar frame): a failed fetch waits for `RETRY`."""
+        often (each radar frame)."""
         self._update()
-        if self._outdated() and (self._tried is None or datetime.now(UTC) - self._tried > RETRY):
-            self._load()
+        if self._position:
+            self.watch.want(often=True)
 
-    def _outdated(self):
-        return (
-            self._live
-            and self._position
-            and not self._loading
-            and (self._wind is None or datetime.now(UTC) - self._wind[2] > REFRESH)
-        )
-
-    def _load(self):
-        self._loading = True
-        self._tried = datetime.now(UTC)
-
-        def work():
-            try:
-                stations, measured = latest_wind()
-                result = (stations, measured, datetime.now(UTC))
-            except Exception as error:  # network, server
-                log.warning("wind: %s", error)
-                result = None
-            GLib.idle_add(self._loaded, result, priority=GLib.PRIORITY_DEFAULT)
-
-        threading.Thread(target=work, name="wind", daemon=True).start()
-
-    def _loaded(self, result):
-        self._loading = False
-        if result is not None:
-            self._wind = result
-        self._update()
-        return GLib.SOURCE_REMOVE
+    def stop(self):
+        """The window is closed for good."""
+        self.watch.stop()
 
     def _update(self):
         if not self._position or not self.fits:
@@ -156,8 +114,8 @@ class PlaceDetails(Gtk.MenuButton):
         today = datetime.now().astimezone().date()
         line = [sun_short(latitude, longitude, today)]
         words = [sun_text(latitude, longitude, today)]
-        if self._wind:
-            stations, measured, _ = self._wind
+        if self.watch.wind:
+            stations, measured, _ = self.watch.wind
             text = wind_text(stations, latitude, longitude, measured)
             if text:
                 if datetime.now(UTC) - measured <= CURRENT:

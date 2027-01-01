@@ -4,17 +4,15 @@ No GTK, so it runs in worker threads. Every request sends the
 `User-Agent`; capabilities are fetched per layer (≈ 11 KB, 3 KB
 gzipped), not for the whole server (975 KB)."""
 
-import gzip
 import json
 import logging
 import time
 import urllib.error
 import urllib.parse
-import urllib.request
 import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 
-from cirro import USER_AGENT
+from cirro import fetch
 from cirro.layers import demo
 from cirro.layers.timeaxis import TimeAxis, format_time, parse_time
 
@@ -44,17 +42,8 @@ def get(url, timeout=30):
 
 
 def _get(url, timeout):
-    request = urllib.request.Request(
-        url, headers={"User-Agent": USER_AGENT, "Accept-Encoding": "gzip"}
-    )
-    started = time.monotonic()
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        body = response.read()
-        if response.headers.get("Content-Encoding") == "gzip":
-            body = gzip.decompress(body)
-        kind = response.headers.get("Content-Type", "")
-    log.debug("%s: %d bytes in %.2f s", url[:160], len(body), time.monotonic() - started)
-    return body, kind
+    answer = fetch.get(url, gzip=True, timeout=timeout)
+    return answer.body, answer.kind
 
 
 class ServiceError(Exception):
@@ -70,7 +59,7 @@ def missing_step(error):
     return "No data available" in text or "Could not find a match for 'time'" in text
 
 
-def _check(body, kind):
+def check(body, kind):
     if "xml" in kind and b"ServiceException" in body[:600]:
         root = ET.fromstring(body)
         text = " ".join(t.strip() for t in root.itertext() if t.strip())
@@ -119,7 +108,7 @@ def parse_capabilities(body, layer):
 
 def fetch_capabilities(layer, base_url=BASE_URL):
     body, kind = get(capabilities_url(layer, base_url))
-    return parse_capabilities(_check(body, kind), layer)
+    return parse_capabilities(check(body, kind), layer)
 
 
 def _dims(params, dims):
@@ -167,7 +156,7 @@ def map_url(
 def fetch_map(url):
     """PNG bytes of a GetMap URL."""
     body, kind = get(url)
-    _check(body, kind)
+    check(body, kind)
     if not body.startswith(b"\x89PNG"):
         raise ServiceError(f"not a PNG ({kind})")
     return body
@@ -188,7 +177,7 @@ def legend_url(layer, style=None, base_url=BASE_URL):
 
 def fetch_legend(layer, style=None, base_url=BASE_URL):
     body, kind = get(legend_url(layer, style, base_url))
-    return json.loads(_check(body, kind))
+    return json.loads(check(body, kind))
 
 
 def feature_info_url(
@@ -237,7 +226,7 @@ def feature_info_url(
 
 def fetch_feature_info(url):
     body, kind = get(url)
-    return json.loads(_check(body, kind)).get("features", [])
+    return json.loads(check(body, kind)).get("features", [])
 
 
 __all__ = [

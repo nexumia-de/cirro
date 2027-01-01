@@ -89,6 +89,7 @@ M1 showed one static frame, the newest analysis (`_000`). Its modules:
 |---|---|
 | `cirro/source.py` | Download: `Range: bytes=0-511` on `composite_rv_LATEST.tar` gives the first member's name and size; the member itself is then fetched from the timestamped tar named in it (immutable, so LATEST being replaced between the two requests does no harm). Falls back to slicing if a server ignores ranges. M2: see below. |
 | `cirro/radar.py` | Decoder → `Frame` (`uint16` raw, gain/offset, times, forecast flag) and `Grid` (projdef, size, outer edges from the `UL` corner). |
+| `cirro/radar_frame.py` | `Frame` and `Grid`, the `NODATA` marker and `cell()` (the grid cell of a point): what the decoders of DWD and DMI share. It imports only `cirro/projection.py`, which also reads the `projdef` string (`parse_projdef()`), so `radar` → `dmi` → `radar_frame` → `projection` has no cycle. |
 | `cirro/projection.py` | Polar stereographic forward/inverse and Web Mercator in numpy (pyproj is not in the Flatpak); agrees with pyproj to < 1 mm. `reproject_grid()` builds the index table for a 1400-px-wide Mercator image (1400×1364, ≈ 1.2 km per pixel), cached per `Grid`. |
 | `cirro/colors.py` | 65 536-entry RGBA lookup table on the raw value ([colour scale](decisions/colour-scale.md)). |
 | `cirro/radar_layer.py` | `RadarLayer` computes the texture rectangle with `MapSource.get_x/get_y` like `shumate_viewport_location_to_widget_coords()` and applies the map rotation to the snapshot. Linear filtering below zoom 9, nearest from zoom 9. |
@@ -97,20 +98,28 @@ M2 animates the whole timeline:
 
 | Module | Step |
 |---|---|
+| `cirro/fetch.py` | The one HTTP GET of the app, with the `User-Agent`: conditional requests (`304` → `None`), byte ranges (cut locally when the server ignores them, as `file:` URLs do), gzip, and the count of received bytes. `source.py`, `dmi_source.py`, `warnings/source.py` and `layers/wms.py` each had their own. The retry of a dropped connection stays in `layers/wms.py`: it is GeoServer's quirk. |
 | `cirro/source.py` | `poll_latest()` (conditional range request, `304` → nothing new), `fetch_tar()` (whole timestamped tar), `fetch_analysis()` (a past `_000` member by two range requests), and the refresh policy `next_poll()` / `is_stale()`. |
 | `cirro/frames.py` | `FrameStore`: entries keyed by valid time, newer analysis wins; `timeline()` = analyses from −60 min to *t0* plus *t0*'s forecasts; `missing_past()`; disk cache with atomic writes; `radar.peek()` reads the times from the HDF5 attributes in 5 ms without decompressing the data. |
+| `cirro/source_base.py` | `Source`: the contract of a source of radar frames (signals `changed` and `failed`, `loading`, `stale`, `provider`, `start()`, `set_active()`, `refresh()`, `set_metered()`, `set_provider()`, `stop()`). `RadarSource`, `DmiSource` and `SourceSwitch` derive from it, so the window treats the recorded source and the switch alike. |
 | `cirro/radar_source.py` | `RadarSource` (GObject): loads the cache, then polls in a worker thread; fetches missing past analyses newest first (a `404` is remembered, other errors abort the round); signals `changed` and `failed`; `stale` property. |
 | `cirro/decoding.py` | `guarded` marks the functions that use h5py, `stop()` ends decoding before the process exits (section "Quitting"). |
 | `cirro/renderer.py` | `FrameRenderer`: worker thread that decodes, reprojects and colours the requested frames (selected one first) into an LRU of 8 textures. |
-| `cirro/timebar.py` | `TimeBar` widget (step 7); the playback timing is in pure functions (`advance()`, `blend()`, `due()`, `step_frames()`), tested in `tests/test_timebar.py`; `load_speed()` / `save_speed()` for the speed setting. |
+| `cirro/timebar.py` | `TimeBar` widget (step 7), and nothing else. |
+| `cirro/playback.py` | The playback timing in pure functions (`advance()`, `blend()`, `due()`, `step_frames()`, `fps_override()`), tested in `tests/test_timebar.py`. No GTK. |
+| `cirro/playback_speed.py` | `SPEEDS`, `load_speed()` / `save_speed()` for the speed setting. |
+| `cirro/time_text.py` | Times as text in the user's time zone: `clock()`, `day()`, `when()`, `updated()` and the time bar's label (`describe()`, `mark()`). GLib only, so the status texts, the layers and the settings do not import a widget for them. |
+| `cirro/settings_file.py` | `SETTINGS` and the one implementation that reads and writes `settings.ini` (`read()`, `edit()`, typed getters and setters); the settings' own modules (`playback_speed`, `data_saver`, `layers/settings`, `preferences`) name group and key. |
 | `cirro/back_to_now.py` | The rules of [Back to "Now"](#back-to-now), without GTK. |
 | `cirro/location.py` | Own location through the location portal (below). |
 | `cirro/radar_status.py` | Banner (no data, out of date) and the short failure toast texts. |
 | `cirro/banner_box.py` | Puts the banner above the map inside the page's content, so the map starts below it at every width. |
 | `cirro/map_area.py` | The map with its buttons; decides by the map's height which of them have room (section "Layout"). |
 | `cirro/side_panel.py` | The page's content: the map and, below 400 sp of window height, the panel with the nowcast, time bar and legend to the right of the map (section "Layout"). |
-| `cirro/window.py` | Map, location button and marker, stale banner, time bar, legend. Polls, plays and tracks the location only while the window is mapped and not `suspended`. The map scale shows kilometres only and is hidden below 600 sp (an `AdwBreakpoint`): at 360 px it overlapped the OSM and DWD attribution, which has to stay readable. |
-| `cirro/main.py` | `app.playback-speed(f)`: stateful action behind the "Playback Speed" radio items of the main menu (0.5, 1, 2), kept in the key file `$XDG_CONFIG_HOME/cirro/settings.ini` (`[playback] speed=`). `app.step-time(n)`: n frames later (earlier if negative), Ctrl+Right / Ctrl+Left; an app action so that screenshots can activate it over D-Bus. `app.whats-new` and the toast after an update ([release channels](release-channels.md)); About dialog with "What's New" from the toolkit's `release_notes`. |
+| `cirro/window/` | The main window as a folder module. `__init__.py` (`Window`) ties the parts together, starts and stops them (polls, plays and tracks the location only while the window is mapped and not `suspended`) and offers what the application asks for (`set_speed`, `step_time`, `show_places`, `show_layer_picker`, `show_layer`). `widgets.py` builds and packs the widgets; `breakpoints.py` says what gives way on a small window (the map scale shows kilometres only and is hidden below 860 sp of window width, where it would overlap the attribution, which has to stay readable; above that the attribution ends 166 px from the left edge, past the scale, which is up to 150 px wide); `actions.py` installs the `win.` actions. `radar_view.py` shows the source's frames and the stale banner; `timeline.py` is the one place that decides whether the time bar, title and chart are about the radar or a map layer; `place_selection.py`, `place_actions.py`, `place_pick.py`, `place_panel.py`, `own_location.py` and `own_state.py` are the places' side ([places](places.md)). Every part gets what it works on as arguments, so the order of construction is the order of the calls and nothing asks `hasattr`. |
+| `cirro/main.py` | `app.playback-speed(f)`: stateful action behind the "Playback Speed" radio items of the main menu (0.5, 1, 2), kept in the key file `$XDG_CONFIG_HOME/cirro/settings.ini` (`[playback] speed=`). `app.step-time(n)`: n frames later (earlier if negative), Ctrl+Right / Ctrl+Left; an app action so that screenshots can activate it over D-Bus. `app.whats-new` and the toast after an update ([release channels](release-channels.md)). The shortcuts of all actions, the window's too (`SHORTCUTS`): a menu shows only those set before it is built. |
+| `cirro/about.py` | The About dialog: legal sections for the data and the bundled libraries, "What's New" from the toolkit's `release_notes`, the support and issue links. |
+| `cirro/attribution.py` | The source note on the map: the one owner that composes it from the radar's provider and the credits of the map layers shown ([data sources](data-sources.md), section 7). |
 
 ## Recorded demo data
 
@@ -208,8 +217,14 @@ window used to stay in memory with its map, textures and worker threads
 `Window._release()`, called once the window is `closed()`, lets go of the
 rest: the handlers on the application's warnings and data saver, on the
 radar source and on the location, the workers (`FrameRenderer.stop()`,
-`NowcastView.stop()`, `PlacesRain.stop()`, `Namer.stop()`,
-`LayerManager.close()`) and the helpers that are no widgets but hold some.
+`NowcastView.stop()`, `PlaceDetails.stop()`, `PlacesRain.stop()`,
+`Namer.stop()`, `LayerManager.close()`) and the helpers that are no
+widgets but hold some. The window's parts (`cirro/window/`) are such
+helpers: each keeps the ids of the handlers it connected on objects that
+outlive it or hold it (source, places, location, time bar) and
+disconnects them in its `release()`; `_release()` calls these and then
+deletes the parts. A new part must do the same, and connect to widgets
+it holds with `widgets.weakly()`.
 
 - **What held the window**, besides those: chains through GTK that
   Python's cycle collector cannot follow. A widget's own children, its
@@ -244,6 +259,11 @@ radar source and on the location, the workers (`FrameRenderer.stop()`,
   worker (16 of 16 runs). So a worker gets the frames and a cancel flag,
   and its answer finds the widget through a weak reference on the main
   thread. A new worker must do the same.
+- **The wind of the place** was fetched by a thread the line's widget
+  started itself, which held the widget until the request ended (up to
+  two timeouts of 30 s). `cirro/wind_watch.py` now fetches and keeps the
+  measurements: its worker knows the watch only through a weak
+  reference, and `stop()` drops an answer on its way.
 - **The radar source** ends after the download it waits for (`stop()` of
   `RadarSource` and `DmiSource`; `SourceSwitch` passes it to both), and
   its `FrameStore` is closed: it deletes no more files. The next window's
@@ -332,6 +352,9 @@ hidden (pinching still zooms), because Search lay on top of them; below
 152 px Search and Show My Location are side by side; below 96 px, which
 only the smallest window with warnings has, they are hidden too (Search
 is also in the list's Add Place menu). The map gives way down to 52 px.
+The attribution ends left of the buttons and wraps there, so a long one
+(DMI's radar, credits of map layers) is never under them
+([decision](decisions/thumb-reach.md)).
 `tests/test_map_area.py` and `tests/test_window_states.py` pin the
 heights 294, 400, 480, 500 and 720 at 360 px with two warnings, without
 the banner; with the banner ("No radar data") a window of 294 px is
@@ -571,7 +594,9 @@ Conclusions:
 
 To repeat: `CIRRO_DEBUG=1 flatpak run de.nexumia.Cirro` logs every
 download (status, bytes, seconds), the decode and colour time of every
-frame, and after every refresh the frame count, total bytes received,
+frame, and after every refresh the frame count, total bytes received
+(since the audit of 2027-01-01 by all sources, through `cirro/fetch.py`:
+radar, DMI, warnings and map layers; before that the DWD radar only),
 RSS and CPU time; starting playback logs the GSK renderer in use and
 the update rate chosen for it ("playing at up to 30 updates/s
 (VulkanRenderer)").

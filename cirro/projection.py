@@ -26,6 +26,18 @@ def _axes(params):
     return a, a * (1 - 1 / rf)
 
 
+def parse_projdef(projdef):
+    """'+proj=stere +lat_0=90 …' → {'proj': 'stere', 'lat_0': 90.0, …}."""
+    params = {}
+    for token in projdef.split():
+        key, _, value = token.lstrip("+").partition("=")
+        try:
+            params[key] = float(value)
+        except ValueError:
+            params[key] = value or True
+    return params
+
+
 def stereographic(params):
     """The projection of a radar grid: north-polar (DWD RV) or oblique
     (DMI composite, `lat_0` 56, issue #11)."""
@@ -156,8 +168,6 @@ class Reprojection:
 
 def reproject_grid(grid, width=1400, block_rows=128):
     """Build the Reprojection for a radar Grid at `width` target pixels."""
-    from cirro.radar import parse_projdef
-
     stere = stereographic(parse_projdef(grid.projdef))
     xs = grid.x_min + np.arange(grid.xsize + 1) * grid.xscale
     ys = grid.y_max - np.arange(grid.ysize + 1) * grid.yscale

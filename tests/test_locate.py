@@ -168,7 +168,7 @@ def test_the_button_keeps_the_selected_place_until_the_fix(make):
     assert spinning(window)
     assert window._title.get_title() == "Berlin"
     window.location.emit("changed", 50.1, 8.7, 20.0)
-    assert window._selected == "own"
+    assert window.selection.selected == "own"
 
 
 def test_last_known_position_shows_while_waiting(make):

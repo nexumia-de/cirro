@@ -118,9 +118,9 @@ def with_layers(window):
 
 
 def with_places(window):
-    window._add_at(50.0, 8.0)
-    window._show_point("Somewhere", 51.0, 9.0, centre=True)
-    window._delete("berlin")
+    window.place_actions.add_at(50.0, 8.0)
+    window.selection.show_point("Somewhere", 51.0, 9.0, centre=True)
+    window.place_actions.delete("berlin")
 
 
 def with_a_layer_that_failed(window):
@@ -134,8 +134,8 @@ def choosing_a_place(window):
 
 
 def waiting_for_the_location(window):
-    window._on_locate()
-    assert window._searching
+    window.own_location.locate()
+    assert window.own_location.searching
 
 
 def opened(dialog):
@@ -202,7 +202,9 @@ def test_a_closed_window_that_played_the_radar_is_freed(open_window, monkeypatch
     monkeypatch.setenv("CIRRO_DEMO_DATA", str(RECORDED))
 
     def play(window):
-        run_until(lambda: window._entries and window._is_rendered(window.timebar.index), 30)
+        run_until(
+            lambda: window.radar.entries and window.radar.is_rendered(window.timebar.index), 30
+        )
         window.timebar.set_playing(True)
         assert window.timebar.playing
 
@@ -215,8 +217,8 @@ def test_a_closed_window_with_live_sources_is_freed(open_window, monkeypatch, tm
     monkeypatch.delenv("CIRRO_DEMO_DATA")
 
     def use(window):
-        run_until(lambda: window._failed)
-        window._show_point("Copenhagen", 55.7, 12.6)
+        run_until(lambda: window.radar.failed)
+        window.selection.show_point("Copenhagen", 55.7, 12.6)
         assert window.source.provider == "dmi"
 
     check_freed(open_window, use)
@@ -230,7 +232,9 @@ def test_a_closed_window_is_freed_at_once_on_the_main_thread(open_window, monkey
     threads = []
 
     def use_and_close(window):
-        run_until(lambda: window._entries and window._is_rendered(window.timebar.index), 30)
+        run_until(
+            lambda: window.radar.entries and window.radar.is_rendered(window.timebar.index), 30
+        )
         window.weak_ref(lambda: threads.append(threading.current_thread()))
         window.close()
 
@@ -277,7 +281,7 @@ def test_closing_stops_the_workers_that_sample_the_radar(open_window, monkeypatc
 
     def close_while_sampling(window):
         run_until(lambda: {thread.name for thread in sampled} == {"nowcast", "places-rain"})
-        assert len(window._entries) > 1
+        assert len(window.radar.entries) > 1
         watch(window, alive)
         window.close()
         run_until(lambda: not hasattr(window, "layers"))
@@ -291,11 +295,20 @@ def test_closing_stops_the_workers_that_sample_the_radar(open_window, monkeypatc
     assert not held
 
 
+def test_closing_stops_the_wind_of_the_place(open_window):
+    """Its request would hold the line below the nowcast."""
+    window = open_window()
+    watch = window.details.watch
+    window.close()
+    run_until(lambda: not hasattr(window, "layers"))
+    assert watch._stopped
+
+
 def test_late_answers_find_no_widgets(open_window, app, capfd):
     """The application's objects, the portal, the radar and the renderer
     answer to a window that is closed."""
     window = open_window()
-    location, source, renderer = window.location, window.source, window.renderer
+    location, source, renderer = window.location, window.source, window.radar.renderer
     window.close()
     run_until(lambda: closing.closed(window))
     run_until(lambda: not hasattr(window, "layers"))
@@ -306,11 +319,34 @@ def test_late_answers_find_no_widgets(open_window, app, capfd):
     source.emit("failed", "offline", True)
     source.notify("stale")
     app.warnings.emit("changed")
+    app.warnings.notify("outdated")
     app.data_saver.notify("saving")
     renderer._ready("frame")
     window.notify("suspended")
     window.show_toast("Late")
     assert "Traceback" not in capfd.readouterr().err
+
+
+def test_closing_lets_go_of_every_signal_of_the_warnings(open_window, app, monkeypatch):
+    """One method listens to two of them."""
+    asked = []
+    original = window_module.Window._update_warnings
+    monkeypatch.setattr(
+        window_module.Window,
+        "_update_warnings",
+        lambda self, *args: (asked.append(args), original(self, *args)),
+    )
+    window = open_window()
+    asked.clear()
+    app.warnings.emit("changed")
+    app.warnings.notify("outdated")
+    assert len(asked) == 2
+    window.close()
+    run_until(lambda: not hasattr(window, "layers"))
+    asked.clear()
+    app.warnings.emit("changed")
+    app.warnings.notify("outdated")
+    assert not asked
 
 
 def test_closing_a_window_leaves_the_next_one_working(open_window, app):
@@ -323,8 +359,8 @@ def test_closing_a_window_leaves_the_next_one_working(open_window, app):
     assert "window" in app.warnings._holders
     assert window.source._active
     window.show_toast("Here")
-    window._select("berlin")
-    assert window._selected == "berlin"
+    window.selection.select("berlin")
+    assert window.selection.selected == "berlin"
 
 
 def test_a_window_that_is_hidden_stays_whole(open_window):
@@ -351,7 +387,7 @@ def test_a_name_that_arrives_after_its_window_is_saved(open_window, monkeypatch,
     monkeypatch.setattr(window_module, "PlaceStore", lambda *_, **__: PlaceStore(path))
     window = open_window()
     window.namer._enabled = True
-    window._add_at(50.0, 8.27)
+    window.place_actions.add_at(50.0, 8.27)
     window.close()
     run_until(lambda: not hasattr(window, "layers"))
     PlaceStore(path).add(53.55, 10.0, default_name="Hamburg")

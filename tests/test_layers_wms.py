@@ -8,6 +8,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
+from cirro import fetch
 from cirro.layers import wms
 
 DATA = Path(__file__).parent / "data" / "wms"
@@ -112,7 +113,7 @@ def test_service_exception_is_raised():
         b"</ServiceExceptionReport>"
     )
     with pytest.raises(wms.ServiceError, match="No data"):
-        wms._check(body, "text/xml")
+        wms.check(body, "text/xml")
 
 
 def test_missing_step_errors():
@@ -156,7 +157,7 @@ def _urlopen(errors):
 )
 def test_dropped_connection_is_retried_once(monkeypatch, error):
     urlopen, calls = _urlopen([error])
-    monkeypatch.setattr(wms.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(fetch.urllib.request, "urlopen", urlopen)
     monkeypatch.setattr(wms, "RETRY_DELAY", 0)
     assert wms.get("https://example.invalid/a") == (b"png", "image/png")
     assert len(calls) == 2
@@ -164,7 +165,7 @@ def test_dropped_connection_is_retried_once(monkeypatch, error):
 
 def test_second_failure_is_raised(monkeypatch):
     urlopen, calls = _urlopen([ConnectionResetError(), ConnectionResetError()])
-    monkeypatch.setattr(wms.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(fetch.urllib.request, "urlopen", urlopen)
     monkeypatch.setattr(wms, "RETRY_DELAY", 0)
     with pytest.raises(ConnectionResetError):
         wms.get("https://example.invalid/a")
@@ -174,7 +175,7 @@ def test_second_failure_is_raised(monkeypatch):
 def test_http_errors_are_not_retried(monkeypatch):
     error = urllib.error.HTTPError("https://example.invalid/a", 500, "boom", {}, None)
     urlopen, calls = _urlopen([error])
-    monkeypatch.setattr(wms.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(fetch.urllib.request, "urlopen", urlopen)
     with pytest.raises(urllib.error.HTTPError):
         wms.get("https://example.invalid/a")
     assert len(calls) == 1
