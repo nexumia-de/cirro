@@ -447,7 +447,9 @@ playback waits for the next step and would wait for ever.
   another area or step are cancelled; running ones end on the disk.
 - Out of sight (unmapped or `suspended`, `LayerView.set_active()`) only
   the image shown stays; seen again, the next four come back from the
-  disk cache.
+  disk cache. The image shown is not asked for again at that moment, even
+  when it is too old (warnings): after a sleep the network is not back
+  yet, and the failure would show "Layer not available".
 - Scrubbing back further than that decodes the PNG on disk again.
 
 Measured on 2027-01-01 in the x86_64 dev container with live DWD images:

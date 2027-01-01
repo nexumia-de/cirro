@@ -291,3 +291,19 @@ def test_a_refreshed_layer_without_time_steps_is_drawn(layers, server):
     overlay._on_timer()
     layers.pool.run()
     assert overlay.drawing._texture is not first
+
+
+def test_waking_up_asks_for_nothing_at_once(layers, server, monkeypatch):
+    """The network needs a moment to come back: warnings older than five
+    minutes wait for the layer's own refresh, else every unlock of the
+    phone could say "Layer not available"."""
+    server.timeless = True
+    layers.set_overlay("warnings", True)
+    layers.pool.run()
+    layers.set_active(False)
+    server.requests.clear()
+    with monkeypatch.context() as asleep:
+        asleep.setattr(view, "TIMELESS_TTL", timedelta(0))
+        layers.set_active(True)
+    layers.pool.run()
+    assert not server.requests

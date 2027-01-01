@@ -194,13 +194,18 @@ class LayerView(GObject.Object):
 
     def set_active(self, active):
         """Out of sight only the image shown stays in memory; seen again,
-        the steps playback needs next come back from the disk."""
+        the steps playback needs next come back from the disk. The
+        image shown is not asked for here, however old: after a sleep the
+        network needs a moment to come back (`refresh_soon()`)."""
         if active == self._active:
             return
         self._active = active
-        self._show()
-        if not active:
-            self._memory.keep(self._needed())
+        needed = self._needed()
+        if active:
+            self._fetch_ahead(needed)
+        else:
+            self._cancel_except(needed)
+            self._memory.keep(needed)
 
     def _url(self, time_, view):
         return wms.map_url(
@@ -256,9 +261,13 @@ class LayerView(GObject.Object):
                 self._present(hit[0], hit[1])
         else:
             self._request(url, self._time, self._view)
-        for ahead, time_ in needed.items():
-            if ahead != url and ahead not in self._memory:
-                self._request(ahead, time_, self._view)
+        self._fetch_ahead(needed)
+
+    def _fetch_ahead(self, needed):
+        """Requests what is missing of `_needed()` but the image to show."""
+        for url, time_ in list(needed.items())[1:]:
+            if url not in self._memory:
+                self._request(url, time_, self._view)
 
     def ready(self, time_):
         return self._drawable and self._url(time_, self._view) in self._memory
