@@ -231,9 +231,10 @@ class Application(Adw.Application):
     def _on_save_mobile_data(self, action, value):
         action.set_state(value)
         save_enabled(value.unpack())
-        for window in self.get_windows():
-            if hasattr(window, "data_saver"):
-                window.data_saver.set_enabled(value.unpack())
+        # The application's own, which the windows and the notifications
+        # share: also without a window.
+        if self.data_saver is not None:
+            self.data_saver.set_enabled(value.unpack())
 
     def _on_playback_speed(self, action, value):
         action.set_state(value)
