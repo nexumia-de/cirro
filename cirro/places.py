@@ -6,7 +6,6 @@ pins and the sidebar, and saves them as JSON in the data directory (in
 the Flatpak: ~/.var/app/<app id>/data/cirro/places.json). No GTK, so it
 is tested without a display."""
 
-import contextlib
 import json
 import logging
 import math
@@ -17,6 +16,8 @@ from pathlib import Path
 from gi.repository import Gio, GLib, GObject
 from phosh_toolkit.widgets import weakly
 
+from cirro.set_aside import set_aside
+
 log = logging.getLogger(__name__)
 
 PATH = Path(GLib.get_user_data_dir()) / "cirro" / "places.json"
@@ -25,6 +26,15 @@ VERSION = 1
 OWN = "own"
 # A fix this far from the stored own position renames the own location.
 RENAME_AFTER_M = 1000
+# What an entry of the wrong shape raises while it is read; OverflowError
+# is a whole number too large for a float.
+_BROKEN = (AttributeError, KeyError, OverflowError, TypeError, ValueError)
+
+
+def _text(value):
+    """A text from the file as one that GObject and the file can hold:
+    "" for null, and no lone surrogates."""
+    return "" if value is None else str(value).encode("utf-8", "replace").decode()
 
 
 def distance_m(a, b):
@@ -89,14 +99,21 @@ class Place(GObject.Object):
 
     @classmethod
     def from_json(cls, data, own=False):
+        """Raises one of `_BROKEN` if `data` is not a place."""
         place = cls(
-            id=OWN if own else str(data["id"]),
+            id=OWN if own else _text(data["id"]),
             own=own,
-            custom_name=str(data.get("name", "")),
-            default_name=str(data.get("default_name", "")),
+            custom_name=_text(data.get("name")),
+            default_name=_text(data.get("default_name")),
         )
+        if not place.id:
+            raise ValueError("no id")
         if "latitude" in data and "longitude" in data:
-            place.set_position(float(data["latitude"]), float(data["longitude"]))
+            latitude, longitude = float(data["latitude"]), float(data["longitude"])
+            # Also false for NaN, which Python's JSON reader accepts.
+            if not (abs(latitude) <= 90 and abs(longitude) <= 180):
+                raise ValueError("coordinates out of range")
+            place.set_position(latitude, longitude)
         return place
 
     def set_position(self, latitude, longitude):
@@ -124,6 +141,8 @@ class PlaceStore(GObject.Object):
         self._default = OWN
         # The location portal is started at launch once it gave a fix.
         self.location_enabled = False
+        # False while a broken file could not be kept as `.bad`.
+        self._set_aside = True
         self._load()
 
     # Reading and writing
@@ -132,29 +151,55 @@ class PlaceStore(GObject.Object):
         data = {}
         try:
             data = json.loads(self.path.read_text())
-            if not isinstance(data, dict) or data.get("version") != VERSION:
+            if not isinstance(data, dict):
+                raise ValueError("not an object")
+            if data.get("version") != VERSION:
                 raise ValueError(f"unknown version {data.get('version')!r}")
         except FileNotFoundError:
             pass
-        except (OSError, ValueError, TypeError) as error:
+        except (OSError, ValueError, RecursionError) as error:
             # Keep the broken file for inspection; start empty.
             log.warning("%s unreadable, starting without places: %s", self.path, error)
             data = {}
             if not self.read_only:
-                with contextlib.suppress(OSError):
-                    self.path.replace(self.path.with_suffix(".json.bad"))
-        own = Place.from_json(data.get("own") or {}, own=True)
-        places = [own]
-        for item in data.get("places", []):
-            try:
-                places.append(Place.from_json(item))
-            except (KeyError, TypeError, ValueError) as error:
-                log.warning("skipping broken place %r: %s", item, error)
+                self._set_aside = set_aside(self.path)
+        places, complete = self._read_places(data)
+        if not complete and not self.read_only:
+            # The next save writes only what could be read.
+            self._set_aside = set_aside(self.path, copy=True)
         self.model.splice(0, 0, places)
         for place in places:
             self._watch(place)
-        self._default = str(data.get("default", OWN))
+        default = _text(data.get("default"))
+        self._default = default if any(place.id == default for place in places) else OWN
         self.location_enabled = bool(data.get("location_enabled", False))
+
+    @staticmethod
+    def _read_places(data):
+        """(the own location and the saved places that can be read, whether
+        that is all of them)."""
+        complete = True
+        raw = data.get("own") or {}
+        try:
+            own = Place.from_json(raw, own=True)
+        except _BROKEN as error:
+            log.warning("own location unreadable, waiting for a new fix: %s", error)
+            complete = False
+            # The next fix brings the position back, but not the user's name.
+            name = raw.get("name") if isinstance(raw, dict) else None
+            own = Place(id=OWN, own=True, custom_name=_text(name))
+        places = [own]
+        items = data.get("places", [])
+        if not isinstance(items, list):
+            log.warning("the saved places are not a list, starting without them")
+            return places, False
+        for item in items:
+            try:
+                places.append(Place.from_json(item))
+            except _BROKEN as error:
+                log.warning("skipping broken place %r: %s", item, error)
+                complete = False
+        return places, complete
 
     def _watch(self, place):
         for name in ("latitude", "longitude", "custom-name", "default-name", "has-position"):
@@ -164,7 +209,10 @@ class PlaceStore(GObject.Object):
         self.save()
 
     def save(self):
-        if not self.read_only:
+        if not self._set_aside:
+            # Writing now would lose what could not be read.
+            self._set_aside = not self.path.exists() or set_aside(self.path, copy=True)
+        if self._set_aside and not self.read_only:
             data = {
                 "version": VERSION,
                 "default": self._default,

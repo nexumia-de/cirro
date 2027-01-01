@@ -13,7 +13,8 @@ MIN_LEVEL = 2
 class State:
     """What was notified already; kept on disk between runs."""
 
-    warnings: set = field(default_factory=set)  # CAP identifiers
+    # CAP identifiers as keys, the one seen longest ago first.
+    warnings: dict[str, None] = field(default_factory=dict)
     raining_soon: bool = False  # rain notified, not dry yet
 
 
@@ -29,7 +30,9 @@ def new_warnings(found, state, min_level=MIN_LEVEL):
         if not seen and warning.level >= min_level:
             fresh.append(warning)
     for warning in found:
-        state.warnings.add(warning.identifier)
+        # Last again, so that a warning still in force is not forgotten.
+        state.warnings.pop(warning.identifier, None)
+        state.warnings[warning.identifier] = None
     return fresh
 
 

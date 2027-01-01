@@ -78,6 +78,158 @@ def test_broken_place_is_skipped(tmp_path):
     assert [p.id for p in PlaceStore(path).places()] == ["b"]
 
 
+GOOD = {"id": "b", "latitude": 3, "longitude": 4}
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "",
+        "[]",
+        "null",
+        "5",
+        '"places"',
+        "{}",
+        '{"version": []}',
+        pytest.param("[" * 100_000, id="deep"),
+        "\udcff",
+    ],
+)
+def test_unusable_file_is_moved_aside(tmp_path, text):
+    path = tmp_path / "places.json"
+    path.write_text(text, errors="surrogateescape")
+    before = path.read_bytes()
+    store = PlaceStore(path)
+    assert store.places() == [] and store.default is store.own
+    assert not path.exists()
+    assert (tmp_path / "places.json.bad").read_bytes() == before
+
+
+@pytest.mark.parametrize("places", [5, None, "ab", {"b": GOOD}, True])
+def test_places_of_the_wrong_shape_keep_the_rest(tmp_path, places):
+    path = tmp_path / "places.json"
+    own = {"id": "own", "latitude": 51.0, "longitude": 10.0}
+    path.write_text(json.dumps({"version": 1, "own": own, "places": places}))
+    before = path.read_text()
+    store = PlaceStore(path)
+    assert store.places() == [] and store.own.position == (51.0, 10.0)
+    store.add(1.0, 2.0)
+    assert (tmp_path / "places.json.bad").read_text() == before
+
+
+@pytest.mark.parametrize(
+    "broken",
+    [
+        None,
+        5,
+        "text",
+        [],
+        {},
+        {**GOOD, "id": None},
+        {**GOOD, "latitude": "north"},
+        {**GOOD, "latitude": None},
+        {**GOOD, "latitude": [1]},
+        {**GOOD, "latitude": 91},
+        {**GOOD, "longitude": float("nan")},
+        {**GOOD, "longitude": float("inf")},
+        {**GOOD, "longitude": 10**400},
+    ],
+)
+def test_good_places_survive_a_broken_one(tmp_path, broken):
+    path = tmp_path / "places.json"
+    good = [GOOD, {**GOOD, "id": "c", "name": "Home"}]
+    path.write_text(
+        json.dumps({"version": 1, "default": "c", "places": [good[0], broken, good[1]]})
+    )
+    before = path.read_text()
+    store = PlaceStore(path)
+    assert [p.id for p in store.places()] == ["b", "c"]
+    assert store.default.title == "Home"
+    # Nothing is lost before or after the next save.
+    assert path.read_text() == before
+    store.add(1.0, 2.0)
+    assert len(PlaceStore(path).places()) == 3
+    assert (tmp_path / "places.json.bad").read_text() == before
+
+
+@pytest.mark.parametrize(
+    ("own", "title"),
+    [
+        (5, "My Location"),
+        (["latitude"], "My Location"),
+        ({"latitude": "x", "longitude": 1, "name": "Me"}, "Me"),
+        ({"latitude": {}, "longitude": 1, "name": None}, "My Location"),
+    ],
+)
+def test_broken_own_location_waits_for_a_fix(tmp_path, own, title):
+    path = tmp_path / "places.json"
+    path.write_text(json.dumps({"version": 1, "own": own, "places": [GOOD]}))
+    store = PlaceStore(path)
+    assert store.own.position is None and store.own.title == title
+    assert [p.id for p in store.places()] == ["b"]
+    assert (tmp_path / "places.json.bad").exists()
+
+
+@pytest.mark.parametrize("default", [5, None, ["b"], {}, "gone", "\ud800"])
+def test_unusable_default_is_the_own_location(tmp_path, default):
+    path = tmp_path / "places.json"
+    path.write_text(json.dumps({"version": 1, "default": default, "places": [GOOD]}))
+    store = PlaceStore(path)
+    assert store.default is store.own
+    store.save()
+    assert [p.id for p in PlaceStore(path).places()] == ["b"]
+
+
+def test_default_and_id_as_numbers_still_match(tmp_path):
+    path = tmp_path / "places.json"
+    path.write_text(json.dumps({"version": 1, "default": 5, "places": [{**GOOD, "id": 5}]}))
+    store = PlaceStore(path)
+    assert store.default is store.places()[0]
+
+
+@pytest.mark.parametrize("text", ['{"version": 1, "places": [5]}', "[]"])
+def test_a_broken_file_is_not_overwritten_before_it_is_kept(tmp_path, text):
+    path = tmp_path / "places.json"
+    path.write_text(text)
+    bad = tmp_path / "places.json.bad"
+    bad.mkdir()  # stands in for a full disk: the file cannot be kept
+    store = PlaceStore(path)
+    store.add(1.0, 2.0)
+    assert path.read_text() == text
+    bad.rmdir()
+    store.add(3.0, 4.0)
+    assert bad.read_text() == text
+    assert len(PlaceStore(path).places()) == 2
+
+
+def test_saving_goes_on_when_the_broken_file_is_gone(tmp_path):
+    path = tmp_path / "places.json"
+    path.write_text("[]")
+    (tmp_path / "places.json.bad").mkdir()
+    store = PlaceStore(path)
+    path.unlink()
+    store.add(1.0, 2.0)
+    assert len(PlaceStore(path).places()) == 1
+
+
+def test_names_of_the_wrong_shape_keep_the_place(tmp_path):
+    path = tmp_path / "places.json"
+    names = {"name": None, "default_name": "A\ud800"}
+    path.write_text(json.dumps({"version": 1, "places": [{**GOOD, **names}]}))
+    store = PlaceStore(path)
+    assert store.places()[0].title == "A?"
+    store.save()
+    assert PlaceStore(path).places()[0].title == "A?"
+
+
+def test_read_only_store_leaves_a_broken_file_alone(tmp_path):
+    path = tmp_path / "places.json"
+    for text in ("[]", '{"version": 1, "places": [5]}'):
+        path.write_text(text)
+        assert PlaceStore(path, read_only=True).places() == []
+        assert [p.name for p in tmp_path.iterdir()] == ["places.json"]
+
+
 def test_deleted_default_falls_back_to_own(tmp_path):
     path = tmp_path / "places.json"
     store = PlaceStore(path)

@@ -44,7 +44,9 @@ sources:
   `GetFeatureInfo` over the 2-hour time range (≈ 5 KB) instead of the
   2–12 MB tar.[^data] The place store is read from disk on every check,
   so changes in the window count. Notified identifiers are kept in
-  `~/.cache/cirro/notified.json`.
+  `~/.cache/cirro/notified.json`: the 500 seen last, so a warning still
+  in force is never forgotten. A file of the wrong shape is kept as
+  `notified.json.bad` and does not stop the app (issue #188).
 - `cirro/notify/rain.py`, `cirro/notify/alerts.py`: the decisions, no
   GTK, tested in `tests/test_notify.py` with the recorded point series
   `tests/data/wms/info-rv-series.json` and the recorded CAP status.
