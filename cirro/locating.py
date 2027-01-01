@@ -50,7 +50,6 @@ def refused(message):
 def failed_toast(message):
     """The toast for a search the user asked for; Search is the way on
     without a location."""
-    toast = Adw.Toast(title=UNAVAILABLE, button_label="_Search", action_name="win.search")
-    if refused(message):
-        toasts.set_text(toast, UNAVAILABLE, TURN_ON)
+    toast = Adw.Toast(button_label="_Search", action_name="win.search")
+    toasts.set_text(toast, UNAVAILABLE, TURN_ON if refused(message) else "")
     return toast

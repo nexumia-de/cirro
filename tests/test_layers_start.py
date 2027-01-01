@@ -158,7 +158,8 @@ def test_playback_that_cannot_go_on_stops_and_says_so(playing):
     playing.manager.base.emit("stalled")
     assert not playing._timebar.playing
     (toast,) = playing.toasts
-    assert (toast.get_title(), toast.get_button_label()) == (LAYER_FAILED, "_Retry")
+    assert toast.get_custom_title().get_text() == LAYER_FAILED
+    assert toast.get_button_label() == "_Retry"
     toast.emit("button-clicked")
     assert playing.manager.base.retried and playing._timebar.playing
 

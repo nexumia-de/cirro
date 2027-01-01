@@ -100,11 +100,11 @@ def test_a_refusal_says_what_helps(make, message):
     assert text(toasts[0]) == "Location unavailable\nTurn on location in the system settings"
 
 
-@pytest.mark.parametrize("factor", [1.0, 1.25])
+@pytest.mark.parametrize("factor", [1.0, 1.25, 1.5])
 @pytest.mark.parametrize("message", [SWITCHED_OFF, NO_PORTAL])
 def test_the_toast_fits_the_phone(message, factor, text_scale):
-    """At 360 px, also with Large Text (1.25), Search is not cut off and
-    the refusal is readable in full."""
+    """At 360 px, also with Large Text (1.25) and above, neither Search nor
+    the text is cut off."""
     text_scale(factor)
     overlay = Adw.ToastOverlay(child=Adw.Bin())
     window = Adw.Window(content=overlay, default_width=360, default_height=300)
@@ -120,10 +120,7 @@ def test_the_toast_fits_the_phone(message, factor, text_scale):
         title, button = descendants(overlay, Gtk.Label)
         assert button.is_ancestor(search)
         assert not button.get_layout().is_ellipsized()
-        # Without the advice it is libadwaita's own one-line title, which
-        # may lose its end with a wide font.
-        if locating.refused(message):
-            assert not title.get_layout().is_ellipsized()
+        assert not title.get_layout().is_ellipsized()
     finally:
         window.destroy()
 
