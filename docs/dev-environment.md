@@ -129,10 +129,8 @@ scripts/check.sh test tests/test_places.py -k restore
   frames of the test that runs the loop, and these to the dialog it
   closes: the dialog looked leaked. A test reads `caplog.text` or
   `record.getMessage()`; `record.args` and `record.exc_info` are empty.
-- The suite also passes inside the GNOME runtime the Flatpak ships with
-  (issue #220), run by phosh-toolkit's `scripts/test-in-runtime.sh
-  de.nexumia.Cirro` ([how](../../phosh-toolkit/docs/runtime-tests.md)).
-  CI does not run it there yet (issue #229).
+- The suite must also pass
+  [in the shipped runtime](#tests-in-the-shipped-runtime).
 - No test reaches the network, whatever the order or selection (issue
   #208). `tests/conftest.py` calls `offline.block()` (`tests/offline.py`):
   a Python connection to another computer, or the lookup of its name,
@@ -184,6 +182,32 @@ The dev container has no location portal: "Show My Location" shows
 "Location unavailable" there. To check the marker and the map
 animation, call the `Location` object's `_on_updated()` with a fixed
 position from a small driver script.
+
+# Tests in the shipped runtime
+
+CI's job `test` has Ubuntu's GTK 4.14, libadwaita 1.5 and Python 3.12;
+users get GTK 4.24, libadwaita 1.10 and Python 3.14 from the GNOME 51
+runtime. `.github/workflows/flatpak.yml` therefore sets
+`runtime-tests: require` (issue #229): the jobs *Tests in the runtime
+(x86_64)* and *(aarch64)* install the bundle the run just built and run
+the suite in it, and a failure fails *Flatpak OK*, which the ruleset
+requires. A test that needs something only the host has is skipped there
+with the reason; a fault users see is fixed in the app.
+
+The same run here, with the app installed (a bundle of a release or of
+CI, or `flatpak-builder --user --install`; the stable one, not
+`.Devel`). Code, tests and `phosh_toolkit` come from the checkout, the
+bundled modules and the runtime from the installed app; arguments after
+the app id go to pytest:
+
+```sh
+toolkit/scripts/test-in-runtime.sh de.nexumia.Cirro
+```
+
+How it works and what tests trip over:
+[tests in the shipped runtime](../../phosh-toolkit/docs/runtime-tests.md).
+The two tests that compare with PROJ are skipped there: the bundle has no
+`pyproj`.
 
 # Code quality
 
