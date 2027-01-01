@@ -81,6 +81,7 @@
           <li>Without a connection the warnings now say how old they are instead of looking current.</li>
           <li>The rain status in the places list needs far less computing time while the radar loads.</li>
           <li>The app starts again when its file of saved places is damaged, and keeps the places that can still be read.</li>
+          <li>One unreadable radar image from Denmark no longer keeps the newer ones from showing.</li>
           <li>The Danish radar stays current while the window is open and says when its data is out of date.</li>
           <li>Playing a map layer no longer stops for good when you move the map.</li>
           <li>One unreadable weather warning no longer keeps all the other new warnings from showing up.</li>
