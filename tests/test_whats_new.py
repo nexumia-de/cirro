@@ -79,7 +79,7 @@ def test_a_login_start_keeps_the_toast_for_the_window(app, make, start, seen, mo
 
 
 def test_main_menu_has_whats_new_above_about():
-    source = (ROOT / "cirro" / "window.py").read_text()
+    source = (ROOT / "cirro" / "window" / "widgets.py").read_text()
     entry = '"_What\'s New", "app.whats-new"'
     assert entry in source
     assert source.index(entry) < source.index('"app.about"')

@@ -96,14 +96,12 @@ class Application(Adw.Application):
         # a map layer (base or overlay, "radar" for the radar), for
         # screenshots and testing (docs/map-layers.md).
         layers = Gio.SimpleAction.new("layers", None)
-        layers.connect(
-            "activate", lambda *_: self._window_call(lambda w: w.layers.present_picker())
-        )
+        layers.connect("activate", lambda *_: self._window_call(lambda w: w.show_layer_picker()))
         self.add_action(layers)
         show_layer = Gio.SimpleAction.new("show-layer", GLib.VariantType("s"))
         show_layer.connect(
             "activate",
-            lambda _, value: self._window_call(lambda w: w.layers.show_layer(value.unpack())),
+            lambda _, value: self._window_call(lambda w: w.show_layer(value.unpack())),
         )
         self.add_action(show_layer)
         # app.report-problem: issue through the user's token or GitHub's form
@@ -197,7 +195,7 @@ class Application(Adw.Application):
         window = self.props.active_window
         if window is None:
             window = Window(self)
-            window.timebar.set_speed(self.lookup_action("playback-speed").get_state().unpack())
+            window.set_speed(self.lookup_action("playback-speed").get_state().unpack())
             if NIGHTLY:
                 # libadwaita's striped header bar for development builds.
                 window.add_css_class("devel")
@@ -211,7 +209,7 @@ class Application(Adw.Application):
 
     def _on_step_time(self, action, frames):
         if self.props.active_window:
-            self.props.active_window.timebar.step(frames.unpack())
+            self.props.active_window.step_time(frames.unpack())
 
     def _on_preferences(self, *_):
         window = self.props.active_window
@@ -225,7 +223,7 @@ class Application(Adw.Application):
 
     def _on_show_places(self, *_):
         if self.props.active_window:
-            self.props.active_window.split.set_show_content(False)
+            self.props.active_window.show_places()
 
     def _on_save_mobile_data(self, action, value):
         action.set_state(value)
@@ -239,7 +237,7 @@ class Application(Adw.Application):
         action.set_state(value)
         save_speed(value.unpack())
         if self.props.active_window:
-            self.props.active_window.timebar.set_speed(value.unpack())
+            self.props.active_window.set_speed(value.unpack())
 
     def _on_about(self, *_):
         about.present(self.props.active_window, SOURCE_METAINFO)

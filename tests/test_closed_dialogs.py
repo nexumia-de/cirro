@@ -96,15 +96,15 @@ def layers_changed(window):
 
 
 def rename(window):
-    window._rename("berlin")
+    window.place_actions.rename("berlin")
 
 
 def search(window):
-    window._search()
+    window.place_actions.search()
 
 
 def add_from_search(window):
-    window._add_from_search(None)
+    window.place_actions.add_from_search(None)
 
 
 def about(window):

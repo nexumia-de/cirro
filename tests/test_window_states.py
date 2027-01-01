@@ -14,7 +14,7 @@ from gi.repository import Adw, GLib, Gtk  # noqa: E402
 
 from cirro.radar_status import NO_DATA  # noqa: E402
 from cirro.warnings import cap  # noqa: E402
-from cirro.window import LEGEND_MIN_HEIGHT  # noqa: E402
+from cirro.window.breakpoints import LEGEND_MIN_HEIGHT  # noqa: E402
 from tests.widgets import descendants  # noqa: E402
 
 BERLIN = {"id": "berlin", "latitude": 52.52, "longitude": 13.4, "name": "Berlin"}
@@ -47,7 +47,7 @@ def test_offline_is_one_state(make):
     assert not window.source.loading
     assert said(window) == (NO_DATA, NO_DATA, True)
     # A place chosen later says the same.
-    window._show_point(None, 50.1, 8.7)
+    window.selection.show_point(None, 50.1, 8.7)
     assert said(window) == (NO_DATA, NO_DATA, True)
     window._banner.emit("button-clicked")
     assert said(window) == (WAITING, "Loading radar…", False)
@@ -62,10 +62,10 @@ def test_a_source_without_data_says_whether_it_is_asked(make, loading):
     window, _ = make(places=[BERLIN], default="berlin")
     settle()
     store = SimpleNamespace(timeline=lambda: [], analysis_time=None)
-    window._failed = loading  # the other source's state
+    window.radar.failed = loading  # the other source's state
     real, window.source = window.source, SimpleNamespace(store=store, loading=loading, stale=False)
     try:
-        window._on_frames_changed(window.source)
+        window.radar._on_frames_changed(window.source)
         expected = (WAITING, "Loading radar…", False) if loading else (NO_DATA, NO_DATA, True)
         assert said(window) == expected
     finally:
@@ -112,7 +112,7 @@ def test_the_window_fits_its_content(make, warnings, height):
 @pytest.mark.parametrize("name", ["Berlin", "Garmisch-Partenkirchen, Zugspitze"])
 def test_the_undo_toast_shows_the_whole_name(make, name):
     window, toasts = make(places=[{**BERLIN, "name": name}], default="berlin")
-    window._delete("berlin")
+    window.place_actions.delete("berlin")
     (toast,) = toasts
     assert_readable(toast, f"“{name}” deleted")
     assert toast.get_button_label() == "_Undo"

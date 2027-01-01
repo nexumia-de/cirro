@@ -63,17 +63,7 @@ def start(tmp_path, monkeypatch):
         simple_map.add_overlay_layer(radar)
         simple_map.add_overlay_layer(pins)
         build.map = simple_map
-        return control.LayerControl(
-            Gtk.Window(),
-            simple_map,
-            radar,
-            pins,
-            TimeBar(),
-            Gtk.Box(),
-            Gtk.Box(),
-            None,
-            lambda: ([], None),
-        )
+        return control.LayerControl(simple_map, radar, pins, TimeBar(), Gtk.Box(), Gtk.Box(), None)
 
     build.path = path
     return build

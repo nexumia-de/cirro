@@ -62,6 +62,6 @@ map, or the nowcast row.
 
 # How to reverse
 
-Pack the two buttons into the header again in `cirro/window.py` and
+Pack the two buttons into the header again in `cirro/window/widgets.py` and
 drop `MapButtons` from the overlay; move the menu button of
 `add_place_bar()` back into the list's header.

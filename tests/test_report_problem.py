@@ -36,7 +36,7 @@ def test_report_problem_action_exists(app):
 
 
 def test_main_menu_has_report_a_problem_next_to_about():
-    source = (ROOT / "cirro" / "window.py").read_text()
+    source = (ROOT / "cirro" / "window" / "widgets.py").read_text()
     report = '_Report a Problem…", "app.report-problem"'
     about = '"_About Weather Radar", "app.about"'
     assert report in source

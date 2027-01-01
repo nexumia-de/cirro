@@ -67,7 +67,6 @@ python.install_sources(
   'cirro/timebar.py',
   'cirro/toasts.py',
   'cirro/wind_watch.py',
-  'cirro/window.py',
   'cirro/wind.py',
   subdir: 'cirro',
 )
@@ -95,6 +94,21 @@ python.install_sources(
   'cirro/layers/wfs.py',
   'cirro/layers/wms.py',
   subdir: 'cirro/layers',
+)
+python.install_sources(
+  'cirro/window/__init__.py',
+  'cirro/window/actions.py',
+  'cirro/window/breakpoints.py',
+  'cirro/window/own_location.py',
+  'cirro/window/own_state.py',
+  'cirro/window/place_actions.py',
+  'cirro/window/place_panel.py',
+  'cirro/window/place_pick.py',
+  'cirro/window/place_selection.py',
+  'cirro/window/radar_view.py',
+  'cirro/window/timeline.py',
+  'cirro/window/widgets.py',
+  subdir: 'cirro/window',
 )
 python.install_sources(
   'cirro/notify/__init__.py',

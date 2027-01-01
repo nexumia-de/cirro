@@ -234,9 +234,8 @@ def test_window_returns_to_now_after_a_long_absence(bar):
         get_property=lambda name: not seen[0],
         source=SimpleNamespace(set_active=lambda active: None),
         warnings=SimpleNamespace(hold=lambda who, active: None),
-        location=SimpleNamespace(stop=lambda: None),
+        own_location=SimpleNamespace(set_active=lambda active: None),
         details=SimpleNamespace(refresh=lambda: refreshed.append(1)),
-        _location_wanted=False,
     )
 
     def look_away(seconds):

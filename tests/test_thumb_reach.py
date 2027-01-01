@@ -131,6 +131,6 @@ def test_a_places_menu_is_a_touch_target(styled, tmp_path):
 
 
 def test_main_header_has_no_locate_or_search():
-    window = (CIRRO / "window.py").read_text()
+    window = (CIRRO / "window" / "widgets.py").read_text()
     assert "MapButtons()" in window
     assert "header.pack_start" not in window.replace("_pick_header.pack_start", "")

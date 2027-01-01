@@ -116,7 +116,7 @@ M2 animates the whole timeline:
 | `cirro/banner_box.py` | Puts the banner above the map inside the page's content, so the map starts below it at every width. |
 | `cirro/map_area.py` | The map with its buttons; decides by the map's height which of them have room (section "Layout"). |
 | `cirro/side_panel.py` | The page's content: the map and, below 400 sp of window height, the panel with the nowcast, time bar and legend to the right of the map (section "Layout"). |
-| `cirro/window.py` | Map, location button and marker, stale banner, time bar, legend. Polls, plays and tracks the location only while the window is mapped and not `suspended`. The map scale shows kilometres only and is hidden below 600 sp (an `AdwBreakpoint`): at 360 px it overlapped the OSM and DWD attribution, which has to stay readable. |
+| `cirro/window/` | The main window as a folder module. `__init__.py` (`Window`) ties the parts together, starts and stops them (polls, plays and tracks the location only while the window is mapped and not `suspended`) and offers what the application asks for (`set_speed`, `step_time`, `show_places`, `show_layer_picker`, `show_layer`). `widgets.py` builds and packs the widgets; `breakpoints.py` says what gives way on a small window (the map scale shows kilometres only and is hidden below 600 sp: at 360 px it overlapped the attribution, which has to stay readable); `actions.py` installs the `win.` actions. `radar_view.py` shows the source's frames and the stale banner; `timeline.py` is the one place that decides whether the time bar, title and chart are about the radar or a map layer; `place_selection.py`, `place_actions.py`, `place_pick.py`, `place_panel.py`, `own_location.py` and `own_state.py` are the places' side ([places](places.md)). Every part gets what it works on as arguments, so the order of construction is the order of the calls and nothing asks `hasattr`. |
 | `cirro/main.py` | `app.playback-speed(f)`: stateful action behind the "Playback Speed" radio items of the main menu (0.5, 1, 2), kept in the key file `$XDG_CONFIG_HOME/cirro/settings.ini` (`[playback] speed=`). `app.step-time(n)`: n frames later (earlier if negative), Ctrl+Right / Ctrl+Left; an app action so that screenshots can activate it over D-Bus. `app.whats-new` and the toast after an update ([release channels](release-channels.md)); About dialog with "What's New" from the toolkit's `release_notes`. |
 
 ## Recorded demo data
@@ -215,7 +215,12 @@ rest: the handlers on the application's warnings and data saver, on the
 radar source and on the location, the workers (`FrameRenderer.stop()`,
 `NowcastView.stop()`, `PlaceDetails.stop()`, `PlacesRain.stop()`,
 `Namer.stop()`, `LayerManager.close()`) and the helpers that are no
-widgets but hold some.
+widgets but hold some. The window's parts (`cirro/window/`) are such
+helpers: each keeps the ids of the handlers it connected on objects that
+outlive it or hold it (source, places, location, time bar) and
+disconnects them in its `release()`; `_release()` calls these and then
+deletes the parts. A new part must do the same, and connect to widgets
+it holds with `widgets.weakly()`.
 
 - **What held the window**, besides those: chains through GTK that
   Python's cycle collector cannot follow. A widget's own children, its

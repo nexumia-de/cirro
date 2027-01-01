@@ -119,6 +119,10 @@ class TimeBar(Gtk.Box):
         self.append(column)
         self.set_empty()
 
+    def set_ready(self, ready):
+        """`ready(index)`: whether playback may move on to that entry."""
+        self._ready = ready
+
     def _on_play(self, _button):
         self.set_playing(not self.playing)
 

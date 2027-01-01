@@ -61,7 +61,7 @@ from its source archive, as Flathub requires for bundled dependencies
 Since issue #49, `libshumate` with `protobuf-c` comes from the toolkit's
 `flatpak/libshumate.yml` through the git submodule `toolkit/`, and the
 own location from `phosh_toolkit.location.Location` (200 m distance,
-set in `cirro/window.py`); `cirro/location.py` is gone. Since issue #139
+set in `cirro/window/__init__.py`); `cirro/location.py` is gone. Since issue #139
 the place search, geocoder and service switch come from it as well
 (`cirro/nominatim.py`, [places](places.md)). The submodule
 and the `phosh-toolkit` module pin the same tag, **v0.26.2** (commit
