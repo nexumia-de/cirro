@@ -40,8 +40,8 @@ from cirro.source_switch import ATTRIBUTION, SourceSwitch  # noqa: E402
 from cirro.timebar import TimeBar, clock  # noqa: E402
 from cirro.toasts import CHARS_WITH_BUTTON, PageToasts, set_text  # noqa: E402
 from cirro.warnings import cap  # noqa: E402
-from cirro.warnings.text import now as local_now  # noqa: E402
-from cirro.warnings.view import WarningsButton  # noqa: E402
+from cirro.warnings import text as warning_text  # noqa: E402
+from cirro.warnings.view import UnknownLine, WarningsButton  # noqa: E402
 
 log = logging.getLogger(__name__)
 
@@ -100,7 +100,7 @@ class Window(Adw.ApplicationWindow):
 
         menu = Gio.Menu()
         menu.append("_Map Layers", "win.layers")
-        menu.append("_Reload Radar", "win.reload")
+        menu.append("_Reload", "win.reload")
         menu.append("_Preferences", "app.preferences")
         menu.append("_Report a Problem…", "app.report-problem")
         menu.append("_What's New", "app.whats-new")
@@ -317,8 +317,11 @@ class Window(Adw.ApplicationWindow):
         # Official warnings at the place (issue #21, docs/warnings.md).
         self.warning_line = WarningsButton()
         self.nowcast.append(self.warning_line)
+        self.unknown_line = UnknownLine()
+        self.nowcast.append(self.unknown_line)
         self.warnings = app.warnings
         self.warnings.connect("changed", self._on_warnings_changed)
+        self.warnings.connect("notify::outdated", self._update_warnings)
         # Poll less often on a metered connection (issue #34).
         self.data_saver = app.data_saver
         self.data_saver.connect("notify::saving", self._on_data_saver)
@@ -398,6 +401,7 @@ class Window(Adw.ApplicationWindow):
         # No warnings.hold(): "unmap" did it, and the next window may
         # already want them.
         self.warnings.disconnect_by_func(self._on_warnings_changed)
+        self.warnings.disconnect_by_func(self._update_warnings)
         self.data_saver.disconnect_by_func(self._on_data_saver)
         self.source.set_active(False)
         for handler in (self._on_frames_changed, self._on_failed, self._update_banner):
@@ -527,7 +531,11 @@ class Window(Adw.ApplicationWindow):
     def _on_banner_clicked(self, *_):
         # Retry without data: back to "Loading" until the answer is in.
         self._set_failed(False)
+        self._reload()
+
+    def _reload(self, _=None):
         self.source.refresh()
+        self.warnings.refresh()
 
     def _set_failed(self, failed):
         self._failed = failed and self.source.store.analysis_time is None
@@ -573,7 +581,7 @@ class Window(Adw.ApplicationWindow):
         add("add-place-search", self._add_from_search, None)
         add("add-current-location", self._add_current_location, None)
         add("add-place-on-map", self._start_pick, None)
-        add("reload", lambda _: self.source.refresh(), None)
+        add("reload", self._reload, None)
         app = self.get_application()
         app.set_accels_for_action("win.search", ["<Control>f"])
         app.set_accels_for_action("win.layers", ["<Control>l"])
@@ -670,14 +678,25 @@ class Window(Adw.ApplicationWindow):
         self._position = position
         self._update_warnings()
 
-    def _update_warnings(self):
+    def _update_warnings(self, *_):
         """Warnings at the selected position and in the places list."""
         if not hasattr(self, "warnings"):
             return
-        now = local_now()
-        found = cap.at_point(self.warnings.warnings, *self._position, now) if self._position else []
-        self.warning_line.set_warnings(found, self._position)
-        self.sidebar.set_warnings(cap.per_place(self.warnings.warnings, self.places, now))
+        source, now = self.warnings, warning_text.now()
+        found = cap.at_point(source.warnings, *self._position, now) if self._position else []
+        as_of = unknown = ""
+        if source.outdated:
+            if source.checked:
+                as_of = warning_text.as_of(source.checked, now)
+            # DWD warns for Germany: nothing is missing in Denmark.
+            if self._position and not found and provider.for_point(*self._position) == "dwd":
+                lat, lon = self._position
+                checked = source.checked
+                expired = bool(checked and cap.at_point(source.warnings, lat, lon, checked))
+                unknown = warning_text.none_known(checked, now, expired)
+        self.warning_line.set_warnings(found, self._position, as_of)
+        self.unknown_line.set_text_or_hide(unknown)
+        self.sidebar.set_warnings(cap.per_place(source.warnings, self.places, now))
 
     # Place actions
 

@@ -7,10 +7,13 @@ municipalities (docs/data-sources.md, section 4). No GTK, so it runs in
 worker threads and in tests."""
 
 import io
+import logging
 import xml.etree.ElementTree as ET
 import zipfile
 from dataclasses import dataclass, field
 from datetime import datetime
+
+log = logging.getLogger(__name__)
 
 NS = {"cap": "urn:oasis:names:tc:emergency:cap:1.2"}
 # CAP severity → DWD level 1–4; colours follow the level, the words are
@@ -94,7 +97,21 @@ def _points(text):
 
 
 def _time(text):
-    return datetime.fromisoformat(text) if text else None
+    if not text:
+        return None
+    time = datetime.fromisoformat(text)
+    if time.tzinfo is None:  # would raise later, when compared with now
+        raise ValueError(f"time without an offset: {text}")
+    return time
+
+
+def _colour(text):
+    """DWD's "r g b", or None: the warning is shown without its colour."""
+    try:
+        r, g, b = (int(v) for v in text.split())
+    except ValueError:
+        return None
+    return (r, g, b) if all(0 <= v <= 255 for v in (r, g, b)) else None
 
 
 def _text(element, path):
@@ -114,12 +131,6 @@ def parse_alert(data):
     codes = {
         _text(c, "cap:valueName"): _text(c, "cap:value") for c in info.findall("cap:eventCode", NS)
     }
-    colour = None
-    if codes.get("AREA_COLOR"):
-        try:
-            colour = tuple(int(v) for v in codes["AREA_COLOR"].split())
-        except ValueError:
-            colour = None
     areas, names = [], []
     for area in info.findall("cap:area", NS):
         geocodes = {}
@@ -146,7 +157,7 @@ def parse_alert(data):
         sender=_text(info, "cap:senderName"),
         onset=_time(_text(info, "cap:onset")),
         expires=_time(_text(info, "cap:expires")),
-        colour=colour,
+        colour=_colour(codes.get("AREA_COLOR", "")),
         areas=tuple(areas),
         names=tuple(names),
         references=tuple(
@@ -158,14 +169,26 @@ def parse_alert(data):
 
 
 def parse_zip(data):
-    """The status zip (bytes) → list of Warnings."""
+    """The status zip (bytes) → list of Warnings. An alert that cannot be
+    read is logged and left out, so it does not take the others with it;
+    raises when most cannot be read, which is not "no warnings"."""
     warnings = []
+    read, bad = 0, 0
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
         for name in archive.namelist():
-            if name.endswith(".xml"):
+            if not name.endswith(".xml"):
+                continue
+            try:
                 warning = parse_alert(archive.read(name))
-                if warning is not None:
-                    warnings.append(warning)
+            except Exception as error:  # damaged member, XML, number or time
+                log.warning("warning left out, %s: %s", name, error)
+                bad += 1
+                continue
+            read += 1
+            if warning is not None:
+                warnings.append(warning)
+    if bad > read:  # DWD changed the format, say
+        raise ValueError(f"{bad} of {bad + read} alerts cannot be read")
     return warnings
 
 
