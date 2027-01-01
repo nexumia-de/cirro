@@ -42,6 +42,7 @@ class LayerControl:
         toasts,
         radar_timeline,
         persist=True,
+        attribution=None,
     ):
         """`radar_timeline()` gives (entries, analysis time) of the radar,
         to put back on the time bar when the radar is chosen again."""
@@ -53,7 +54,7 @@ class LayerControl:
         self._radar_timeline = radar_timeline
         self._map = simple_map
         self._failed_toast = None
-        self.manager = LayerManager(simple_map, radar_layer, pins, persist)
+        self.manager = LayerManager(simple_map, radar_layer, pins, persist, attribution)
         self.manager.connect("changed", self._on_changed)
         self.manager.connect("legend", self._on_legend)
         self.manager.connect("overlays", self._on_overlays)

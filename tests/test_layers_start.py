@@ -62,6 +62,7 @@ def start(tmp_path, monkeypatch):
         radar, pins = RadarLayer(viewport), Shumate.MarkerLayer(viewport=viewport)
         simple_map.add_overlay_layer(radar)
         simple_map.add_overlay_layer(pins)
+        build.map = simple_map
         return control.LayerControl(
             Gtk.Window(),
             simple_map,
@@ -111,3 +112,18 @@ def test_an_overlay_is_removed_next_to_its_name(start):
     assert list(layers.manager.overlays) == ["wind-barbs"]
     assert len(descendants(layers.overlay_notes, Gtk.Button)) == 1
     assert settings.load(start.path)[2] == {"wind-barbs": 0}
+
+
+def test_the_source_note_has_one_owner(start):
+    """An overlay switched on under DMI's radar, or the radar changed
+    under an overlay, used to overwrite the other's note."""
+    from cirro.attribution import DMI, DWD
+
+    layers = start().manager
+    note = start.map.get_license()
+    layers._attribution.set_provider("dmi")
+    assert note.get_extra_text() == DMI
+    layers.set_overlay("warnings", True)
+    assert note.get_extra_text() == f"{DMI} · {DWD} · {catalogue.BKG}"
+    layers._attribution.set_provider("dwd")
+    assert note.get_extra_text() == f"{DWD} · {catalogue.BKG}"

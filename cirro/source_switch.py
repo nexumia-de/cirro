@@ -7,11 +7,6 @@ from typing import Any
 
 from gi.repository import GObject
 
-ATTRIBUTION = {
-    "dwd": "Based on data from Deutscher Wetterdienst",
-    "dmi": "Radar: DMI, converted to rain rates (CC BY 4.0)",
-}
-
 
 class SourceSwitch(GObject.Object):
     __gsignals__ = {

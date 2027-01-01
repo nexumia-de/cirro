@@ -387,7 +387,11 @@ problem, switch to another tile provider; the tile URL is a setting.
   official warnings must not carry the DWD source note (relevant for
   M4).
 - Cirro reprojects and colours the RV grid. The map shows "Based on
-  data from Deutscher Wetterdienst" next to the radar (`cirro/window.py`);
+  data from Deutscher Wetterdienst" next to the radar. One owner,
+  `cirro/attribution.py`, composes that note from the radar's provider
+  (DMI's note in Denmark, section 8) and the credits of the DWD map
+  layers shown; the window and the layer manager only report changes
+  to it, so neither overwrites the other's part;
   the full alteration note "…, gridded data reproduced graphically" did
   not fit next to the scale bar at 360 px, so it is in the About dialog
   (the central list of references DWD expects for processed data) with

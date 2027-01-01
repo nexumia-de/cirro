@@ -13,6 +13,7 @@ from phosh_toolkit.widgets import weakly  # noqa: E402
 
 from cirro import locating, provider, radar_source, radar_status  # noqa: E402
 from cirro.add_place_bar import add_place_bar  # noqa: E402
+from cirro.attribution import MapAttribution  # noqa: E402
 from cirro.back_to_now import Away  # noqa: E402
 from cirro.banner_box import banner_box  # noqa: E402
 from cirro.dmi_source import DmiSource  # noqa: E402
@@ -36,7 +37,7 @@ from cirro.radar_layer import RadarLayer  # noqa: E402
 from cirro.radar_source import RadarSource  # noqa: E402
 from cirro.renderer import CAPACITY, FrameRenderer  # noqa: E402
 from cirro.side_panel import LANDSCAPE_MAX_HEIGHT, SidePanel  # noqa: E402
-from cirro.source_switch import ATTRIBUTION, SourceSwitch  # noqa: E402
+from cirro.source_switch import SourceSwitch  # noqa: E402
 from cirro.timebar import TimeBar, clock  # noqa: E402
 from cirro.toasts import CHARS_WITH_BUTTON, PageToasts, set_text  # noqa: E402
 from cirro.warnings import cap  # noqa: E402
@@ -142,9 +143,9 @@ class Window(Adw.ApplicationWindow):
         self.map = Shumate.SimpleMap()
         registry = Shumate.MapSourceRegistry.new_with_defaults()
         self.map.set_map_source(registry.get_by_id(Shumate.MAP_SOURCE_OSM_MAPNIK))
-        # DWD source note at the data; the full alteration note is in the
+        # Source note at the data; the full alteration note is in the
         # About dialog (docs/data-sources.md, licences and attribution).
-        self.map.get_license().set_extra_text("Based on data from Deutscher Wetterdienst")
+        self._attribution = MapAttribution(self.map.get_license())
         # Kilometres only (Germany). Narrow maps have no room for the
         # scale next to the attribution, which has to stay readable, so
         # it is hidden there (breakpoints below).
@@ -214,6 +215,7 @@ class Window(Adw.ApplicationWindow):
                 self.source.store.analysis_time if hasattr(self, "source") else None,
             ),
             persist=not os.environ.get("CIRRO_DEMO_DATA"),
+            attribution=self._attribution,
         )
         # The banner is content, not a top bar: at 360 px it has two rows
         # and lay over the map (issue #99).
@@ -422,7 +424,7 @@ class Window(Adw.ApplicationWindow):
         self._update_warnings()
 
     def _on_provider(self, source, _):
-        self.map.get_license().set_extra_text(ATTRIBUTION[source.provider])
+        self._attribution.set_provider(source.provider)
 
     def _on_data_saver(self, *_):
         saving = self.data_saver.saving
