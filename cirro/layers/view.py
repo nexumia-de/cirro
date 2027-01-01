@@ -18,6 +18,7 @@ from phosh_toolkit.widgets import weakly  # noqa: E402
 from cirro.geoserver import demo, wms  # noqa: E402
 from cirro.geoserver.timeaxis import latest_at, overlay_time, usable  # noqa: E402
 from cirro.layers import catalogue, geometry  # noqa: E402
+from cirro.layers.answers import when_done  # noqa: E402
 from cirro.layers.memory import BASE_LIMIT, OVERLAY_LIMIT, ImageMemory  # noqa: E402
 from cirro.layers.retries import Retries  # noqa: E402
 from cirro.radar_layer import RadarLayer  # noqa: E402
@@ -112,7 +113,7 @@ class LayerView(GObject.Object):
 
     def _load_capabilities(self):
         future = self._executor.submit(wms.fetch_capabilities, self.name)
-        _when_done(future, self._on_capabilities)
+        when_done(future, self._on_capabilities)
 
     def _on_capabilities(self, future):
         if self._closed:
@@ -290,7 +291,7 @@ class LayerView(GObject.Object):
             return
         future = self._executor.submit(self._job(url, time_))
         self._pending[url] = future
-        _when_done(future, self._on_image, url, time_, view)
+        when_done(future, self._on_image, url, time_, view)
 
     def _cancel_except(self, needed):
         """Forget the requests still queued for images nobody waits for
@@ -364,15 +365,6 @@ class LayerView(GObject.Object):
         self._retries.reset()
         self._cancel_except(())
         self._memory.keep(())
-
-
-def _when_done(future, method, *args):
-    """Calls `method(*args, future)` on the main thread. A request that
-    still runs does not hold the view of `method` once that is closed."""
-    call = weakly(method)
-    future.add_done_callback(
-        lambda f: GLib.idle_add(call, *args, f, priority=GLib.PRIORITY_DEFAULT)
-    )
 
 
 def _load(url, cache):
