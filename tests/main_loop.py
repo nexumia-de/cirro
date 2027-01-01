@@ -1,6 +1,7 @@
 """Runs the GLib main loop in tests: the one place that waits. GLib is
 imported on use: test files without GTK run without it."""
 
+import gc
 import time
 
 
@@ -29,3 +30,24 @@ def run_pending():
 
     while GLib.MainContext.default().iteration(False):
         pass
+
+
+def collect(condition, seconds=5):
+    """Run the main loop and Python's cycle collector until `condition()`,
+    that something is freed, is true or `seconds` are over; the caller
+    asserts it.
+
+    Everything that is ready runs before each collection, which takes
+    longer than most events: with one event each, arriving map tiles left
+    an idle callback that holds a closed window no turn (issue #207). At
+    most 0.1 s, as an animation always has something ready."""
+    from gi.repository import GLib
+
+    context = GLib.MainContext.default()
+    end = time.monotonic() + seconds
+    while not condition() and time.monotonic() < end:
+        turn = time.monotonic() + 0.1
+        while context.iteration(False) and time.monotonic() < turn:
+            pass
+        gc.collect()
+        time.sleep(0.005)
