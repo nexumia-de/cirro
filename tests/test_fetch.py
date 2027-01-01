@@ -2,6 +2,9 @@
 Ranges, ETags and the `User-Agent` against a server: tests/test_source.py."""
 
 import gzip
+import http.client
+import socket
+import threading
 import urllib.error
 
 import pytest
@@ -19,8 +22,10 @@ class Response:
     def __exit__(self, *args):
         return False
 
-    def read(self):
-        return self._body
+    def read1(self, size):
+        """As a socket: some of what is left, at most `size`."""
+        part, self._body = self._body[: min(size, 7)], self._body[min(size, 7) :]
+        return part
 
 
 @pytest.fixture
@@ -72,3 +77,67 @@ def test_an_unchanged_copy_is_none_and_other_errors_raise(server):
     server(urllib.error.HTTPError("https://example.invalid/a", 500, "boom", {}, None))
     with pytest.raises(urllib.error.HTTPError):
         fetch.get("https://example.invalid/a")
+
+
+def test_an_answer_over_the_limit_is_refused(server):
+    server(Response(b"0123456789"))
+    assert fetch.get("https://example.invalid/a", limit=10).body == b"0123456789"
+    server(Response(b"0123456789"))
+    with pytest.raises(fetch.TooLarge):
+        fetch.get("https://example.invalid/a", limit=9)
+
+
+def test_an_answer_that_unpacks_over_the_limit_is_refused(server):
+    packed = gzip.compress(bytes(100_000))
+    server(Response(packed, {"Content-Encoding": "gzip"}))
+    assert len(fetch.get("https://example.invalid/a", gzip=True, limit=100_000).body) == 100_000
+    server(Response(packed, {"Content-Encoding": "gzip"}))
+    with pytest.raises(fetch.TooLarge):
+        fetch.get("https://example.invalid/a", gzip=True, limit=99_999)
+
+
+@pytest.fixture
+def raw_server():
+    """raw_server(head, chunk) → the URL of a real connection that sends
+    the head and then `chunk` every 20 ms, until the client leaves; without
+    `chunk` it closes after the head."""
+    listener = socket.create_server(("127.0.0.1", 0))
+
+    def serve(head, chunk=b""):
+        def answer():
+            connection, _ = listener.accept()
+            with connection:
+                connection.recv(4096)
+                connection.sendall(head)
+                while chunk and not done.wait(0.02):
+                    try:
+                        connection.sendall(chunk)
+                    except OSError:
+                        return
+
+        threading.Thread(target=answer, daemon=True).start()
+        return f"http://127.0.0.1:{listener.getsockname()[1]}/"
+
+    done = threading.Event()
+    yield serve
+    done.set()
+    listener.close()
+
+
+def test_an_answer_that_trickles_in_ends_at_the_deadline(raw_server):
+    """Each part comes well within `timeout`, which alone never ends it."""
+    url = raw_server(b"HTTP/1.1 200 OK\r\nContent-Length: 1000000\r\n\r\n", b"x")
+    with pytest.raises(TimeoutError):
+        fetch.get(url, timeout=5, deadline=0.3)
+
+
+def test_an_announced_size_over_the_limit_is_refused_unread(raw_server):
+    url = raw_server(b"HTTP/1.1 200 OK\r\nContent-Length: 1000000\r\n\r\n", b"x")
+    with pytest.raises(fetch.TooLarge):
+        fetch.get(url, timeout=5, limit=999_999, deadline=3)
+
+
+def test_an_answer_cut_short_is_an_error(raw_server):
+    url = raw_server(b"HTTP/1.1 200 OK\r\nContent-Length: 10\r\n\r\nhalf")
+    with pytest.raises(http.client.IncompleteRead):
+        fetch.get(url, timeout=5)

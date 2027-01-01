@@ -84,3 +84,22 @@ def test_a_failed_name_lookup_is_tried_again(tmp_path, monkeypatch, failure):
     GLib.source_remove(namer._retry)
     assert not place.default_name
     assert place.title == "47.99° N, 7.85° E"
+
+
+@pytest.mark.parametrize("answer", [{"address": "Freiburg"}, {"address": {"city": ["Freiburg"]}}])
+def test_an_unexpected_answer_does_not_end_the_lookups(tmp_path, monkeypatch, answer):
+    """The worker goes on with the next place; the first is tried again."""
+    from gi.repository import GLib
+
+    answers = [answer, {"name": "Berlin"}]
+    monkeypatch.setattr(GEOCODER, "_get", lambda *_: answers.pop(0))
+    store = PlaceStore(tmp_path / "places.json")
+    first, second = store.add(47.99, 7.85), store.add(52.52, 13.4)
+    namer = Namer(store)
+    namer.request(first)
+    namer.request(second)
+    run_until(lambda: second.default_name == "Berlin")
+    assert not first.default_name
+    assert first not in namer._pending
+    assert namer._retry
+    GLib.source_remove(namer._retry)

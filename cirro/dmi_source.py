@@ -187,7 +187,11 @@ class DmiSource(Source):
         why. Raises when the next one would fail as well."""
         try:
             data = self._get(DOWNLOAD_URL + name)
-        except (urllib.error.HTTPError, http.client.IncompleteRead) as error:
+        except (
+            urllib.error.HTTPError,
+            http.client.IncompleteRead,
+            fetch.TooLarge,
+        ) as error:
             if getattr(error, "code", None) == 429:  # too many requests
                 raise
             reason = str(error)

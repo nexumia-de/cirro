@@ -65,14 +65,18 @@ sources:
   phone sleeps. It is only decided
   after a poll, so nothing flashes up when the window comes back after
   hours; until that poll ends (at most the 30 s timeout without an
-  answer) the old list shows without its age.
+  answer, 5 min for one that trickles in) the old list shows without
+  its age.
 - A download that cannot be read counts as a failed poll, keeps the old
   list and is asked for again after the normal 10 min, because it is
   transferred in full each time.
 - `cirro/warnings/cap.py` (no GTK): parses every CAP XML of the zip
   (skips other statuses than `Actual` and cancellations; an alert that
   cannot be read is logged and left out alone, a zip in which most
-  cannot be read is an error, e.g. after a change of the format), keeps the
+  cannot be read is an error, e.g. after a change of the format; so is a
+  status that unpacks to more than 256 MiB, and an alert of more than
+  16 MiB is left out: far above the recorded 4 MB and 80 KB, as a limit
+  a storm reaches would hide its warnings), keeps the
   polygons of the "polygonal event area" areas with their
   `EXCLUDE_POLYGON` holes and the warn cell names, and finds the
   active warnings at a point by even–odd ray casting, most severe

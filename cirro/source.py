@@ -18,6 +18,9 @@ from cirro import fetch
 
 BASE_URL = "https://opendata.dwd.de/weather/radar/composite/rv/"
 LATEST = "composite_rv_LATEST.tar"
+# A tar on a rainy day has 12 MB, which take 25 min at 64 kbit/s (a
+# throttled mobile connection): slow, but it arrives.
+TAR_DEADLINE = 30 * 60
 _MEMBER = re.compile(r"composite_rv_(\d{8}_\d{4})_000-hd5")
 _STAMP = "%Y%m%d_%H%M"
 
@@ -61,13 +64,14 @@ def poll_latest(etag=None, base_url=BASE_URL):
 def fetch_tar(analysis_time, base_url=BASE_URL):
     """All members (name, HDF5 bytes) of the tar of one analysis: the
     analysis itself and its forecasts up to +120 min."""
-    data = fetch.get(tar_url(analysis_time, base_url)).body
-    with tarfile.open(fileobj=io.BytesIO(data)) as tar:
-        return [
-            (member.name, tar.extractfile(member).read())
-            for member in tar.getmembers()
-            if member.isfile()
-        ]
+    data = fetch.get(tar_url(analysis_time, base_url), deadline=TAR_DEADLINE).body
+    # "r:": not compressed, as DWD's are; any other would be unpacked
+    # without a limit. Only a sparse member is larger than its part of the tar.
+    with tarfile.open(fileobj=io.BytesIO(data), mode="r:") as tar:
+        members = [member for member in tar.getmembers() if member.isfile()]
+        if sum(member.size for member in members) > fetch.LIMIT:
+            raise fetch.TooLarge(f"the tar unpacks to more than {fetch.LIMIT} bytes")
+        return [(member.name, tar.extractfile(member).read()) for member in members]
 
 
 def fetch_analysis(analysis_time, base_url=BASE_URL):

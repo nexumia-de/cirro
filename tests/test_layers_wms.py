@@ -129,14 +129,17 @@ def test_missing_step_errors():
 class _Response:
     headers = {"Content-Type": "image/png"}
 
+    def __init__(self):
+        self._parts = [b"png", b""]
+
     def __enter__(self):
         return self
 
     def __exit__(self, *args):
         return False
 
-    def read(self):
-        return b"png"
+    def read1(self, _size):
+        return self._parts.pop(0)
 
 
 def _urlopen(errors):

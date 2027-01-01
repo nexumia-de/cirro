@@ -23,6 +23,12 @@ LEVEL_NAMES = {1: "Minor", 2: "Moderate", 3: "Severe", 4: "Extreme"}
 # Altitudes in the file are feet; 9842.5197 ft (3000 m) means "all heights".
 FEET = 0.3048
 ALL_HEIGHTS_FT = 9842
+# Bytes, unpacked: far above the recorded 80 KB of an alert and 4 MB of a
+# status with 50, since a limit that a storm reaches would hide its
+# warnings. Alerts are unpacked one by one, so the first bounds the memory
+# and the second the time.
+ALERT_LIMIT = 16 * 1024 * 1024
+STATUS_LIMIT = 256 * 1024 * 1024
 
 
 @dataclass(frozen=True)
@@ -168,6 +174,15 @@ def parse_alert(data):
     )
 
 
+def _read(archive, info):
+    """The member, without unpacking more than ALERT_LIMIT of it."""
+    with archive.open(info) as member:
+        data = member.read(ALERT_LIMIT + 1)
+    if len(data) > ALERT_LIMIT:
+        raise ValueError(f"unpacks to more than {ALERT_LIMIT} bytes")
+    return data
+
+
 def parse_zip(data):
     """The status zip (bytes) → list of Warnings. An alert that cannot be
     read is logged and left out, so it does not take the others with it;
@@ -175,13 +190,15 @@ def parse_zip(data):
     warnings = []
     read, bad = 0, 0
     with zipfile.ZipFile(io.BytesIO(data)) as archive:
-        for name in archive.namelist():
-            if not name.endswith(".xml"):
-                continue
+        alerts = [info for info in archive.infolist() if info.filename.endswith(".xml")]
+        size = sum(info.file_size for info in alerts)
+        if size > STATUS_LIMIT:
+            raise ValueError(f"unpacks to {size} bytes")
+        for info in alerts:
             try:
-                warning = parse_alert(archive.read(name))
+                warning = parse_alert(_read(archive, info))
             except Exception as error:  # damaged member, XML, number or time
-                log.warning("warning left out, %s: %s", name, error)
+                log.warning("warning left out, %s: %s", info.filename, error)
                 bad += 1
                 continue
             read += 1

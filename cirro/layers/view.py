@@ -13,6 +13,7 @@ import gi
 
 gi.require_version("Gdk", "4.0")
 from gi.repository import Gdk, GLib, GObject  # noqa: E402
+from phosh_toolkit.widgets import weakly  # noqa: E402
 
 from cirro.layers import catalogue, demo, wms  # noqa: E402
 from cirro.layers.memory import BASE_LIMIT, OVERLAY_LIMIT, ImageMemory  # noqa: E402
@@ -68,7 +69,7 @@ class LayerView(GObject.Object):
         # url → (texture, bounds, fetched at)
         self._memory = ImageMemory(BASE_LIMIT if layer.role == catalogue.BASE else OVERLAY_LIMIT)
         self._pending = {}  # url → its future
-        self._retries = Retries(self._ask_again)
+        self._retries = Retries(weakly(self._ask_again))
         self._failed = False
         self._closed = False
         self._timer = 0
@@ -110,9 +111,7 @@ class LayerView(GObject.Object):
 
     def _load_capabilities(self):
         future = self._executor.submit(wms.fetch_capabilities, self.name)
-        future.add_done_callback(
-            lambda f: GLib.idle_add(self._on_capabilities, f, priority=GLib.PRIORITY_DEFAULT)
-        )
+        _when_done(future, self._on_capabilities)
 
     def _on_capabilities(self, future):
         if self._closed:
@@ -289,11 +288,7 @@ class LayerView(GObject.Object):
             return
         future = self._executor.submit(self._job(url, time_))
         self._pending[url] = future
-        future.add_done_callback(
-            lambda f: GLib.idle_add(
-                self._on_image, url, time_, view, f, priority=GLib.PRIORITY_DEFAULT
-            )
-        )
+        _when_done(future, self._on_image, url, time_, view)
 
     def _cancel_except(self, needed):
         """Forget the requests still queued for images nobody waits for
@@ -367,6 +362,15 @@ class LayerView(GObject.Object):
         self._retries.reset()
         self._cancel_except(())
         self._memory.keep(())
+
+
+def _when_done(future, method, *args):
+    """Calls `method(*args, future)` on the main thread. A request that
+    still runs does not hold the view of `method` once that is closed."""
+    call = weakly(method)
+    future.add_done_callback(
+        lambda f: GLib.idle_add(call, *args, f, priority=GLib.PRIORITY_DEFAULT)
+    )
 
 
 def _load(url, cache):
