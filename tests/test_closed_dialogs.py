@@ -18,7 +18,7 @@ from gi.repository import Adw, GLib, Gtk  # noqa: E402
 from cirro.layers import catalogue  # noqa: E402
 from cirro.layers.variant_row import VariantRow  # noqa: E402
 from cirro.warnings import cap  # noqa: E402
-from tests.main_loop import run_until  # noqa: E402
+from tests.main_loop import collect, run_until  # noqa: E402
 from tests.widgets import descendants  # noqa: E402
 
 BERLIN = {"id": "berlin", "latitude": 52.52, "longitude": 13.4, "name": "Berlin"}
@@ -156,12 +156,8 @@ def test_a_closed_dialog_is_freed(window, show):
     freed = []
     for _ in range(TIMES):
         open_and_close(window, show, freed)
-
-    def all_freed():
-        gc.collect()
-        return len(freed) == TIMES
-
-    run_until(all_freed)
+    collect(lambda: len(freed) == TIMES)
+    assert len(freed) == TIMES
 
 
 def test_the_rows_of_an_open_picker_act(window):
@@ -208,5 +204,6 @@ def test_closing_the_preferences_changes_no_setting(window):
     assert before[0] == "berlin"
     freed = []
     open_and_close(window, preferences, freed)
-    run_until(lambda: gc.collect() is not None and freed)
+    collect(lambda: freed)
+    assert freed
     assert settings() == before
