@@ -15,6 +15,7 @@ pythondir = python.get_install_dir()
 python.install_sources(
   'cirro/__init__.py',
   'cirro/__main__.py',
+  'cirro/about.py',
   'cirro/add_place_bar.py',
   'cirro/attribution.py',
   'cirro/back_to_now.py',

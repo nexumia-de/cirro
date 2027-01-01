@@ -395,7 +395,7 @@ problem, switch to another tile provider; the tile URL is a setting.
   the full alteration note "…, gridded data reproduced graphically" did
   not fit next to the scale bar at 360 px, so it is in the About dialog
   (the central list of references DWD expects for processed data) with
-  the CC BY 4.0 link (`cirro/main.py`). Text form only: no DWD logo (see
+  the CC BY 4.0 link (`cirro/about.py`). Text form only: no DWD logo (see
   `AGENTS.md`).
 - OSM: "© OpenStreetMap contributors" on the map (libshumate's licence
   widget) and in the About dialog, with a link to the ODbL copyright
