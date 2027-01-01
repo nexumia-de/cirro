@@ -9,7 +9,6 @@ import gc
 import json
 import logging
 import threading
-import time
 import urllib.error
 import urllib.request
 from collections import Counter
@@ -31,7 +30,7 @@ from cirro import window as window_module  # noqa: E402
 from cirro.nominatim import GEOCODER  # noqa: E402
 from cirro.places import PlaceStore  # noqa: E402
 from tests.fake_location import FakeLocation  # noqa: E402
-from tests.main_loop import run_for, run_until  # noqa: E402
+from tests.main_loop import collect, run_for, run_until  # noqa: E402
 from tests.widgets import descendants  # noqa: E402
 
 BERLIN = {"id": "berlin", "latitude": 52.52, "longitude": 13.4, "name": "Berlin"}
@@ -86,14 +85,6 @@ def watch(window, alive):
             key = object()
             alive[key] = type(widget).__name__
             widget.weak_ref(alive.__delitem__, key)
-
-
-def collect(condition, seconds=5):
-    end = time.monotonic() + seconds
-    while not condition() and time.monotonic() < end:
-        GLib.MainContext.default().iteration(False)
-        gc.collect()
-        time.sleep(0.005)
 
 
 def as_opened(window):
