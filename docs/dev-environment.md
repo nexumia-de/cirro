@@ -129,6 +129,10 @@ scripts/check.sh test tests/test_places.py -k restore
   frames of the test that runs the loop, and these to the dialog it
   closes: the dialog looked leaked. A test reads `caplog.text` or
   `record.getMessage()`; `record.args` and `record.exc_info` are empty.
+- The suite also passes inside the GNOME runtime the Flatpak ships with
+  (issue #220), run by phosh-toolkit's `scripts/test-in-runtime.sh
+  de.nexumia.Cirro` ([how](../../phosh-toolkit/docs/runtime-tests.md)).
+  CI does not run it there yet (issue #229).
 - No test reaches the network, whatever the order or selection (issue
   #208). `tests/conftest.py` calls `offline.block()` (`tests/offline.py`):
   a Python connection to another computer, or the lookup of its name,

@@ -52,5 +52,5 @@ def failed_toast(message):
     without a location."""
     toast = Adw.Toast(title=UNAVAILABLE, button_label="_Search", action_name="win.search")
     if refused(message):
-        toasts.set_text(toast, UNAVAILABLE, TURN_ON, toasts.CHARS_WITH_BUTTON)
+        toasts.set_text(toast, UNAVAILABLE, TURN_ON)
     return toast
