@@ -13,6 +13,7 @@ from gi.repository import Gio, GLib, GObject
 
 from cirro.notify import alerts, rain
 from cirro.places import PlaceStore
+from cirro.set_aside import set_aside
 from cirro.warnings import cap
 
 log = logging.getLogger(__name__)
@@ -20,21 +21,36 @@ log = logging.getLogger(__name__)
 RAIN_EVERY = timedelta(minutes=15)
 RAIN_EVERY_METERED = timedelta(minutes=30)
 STATE = Path(GLib.get_user_cache_dir()) / "cirro" / "notified.json"
+# Identifiers worth remembering: more than are ever in force at one place.
+REMEMBERED = 500
 
 
 def load_state(path=STATE):
     try:
         data = json.loads(path.read_text())
-        return alerts.State(set(data.get("warnings", [])), bool(data.get("raining_soon", False)))
-    except (OSError, ValueError):
+        if not isinstance(data, dict):
+            raise ValueError("not an object")
+    except FileNotFoundError:
         return alerts.State()
+    except (OSError, ValueError, RecursionError) as error:
+        log.warning("%s unreadable, starting without it: %s", path, error)
+        set_aside(path)
+        return alerts.State()
+    identifiers = data.get("warnings", [])
+    if not isinstance(identifiers, list):
+        log.warning("%s: the notified warnings are not a list, forgetting them", path)
+        set_aside(path, copy=True)
+        identifiers = []
+    return alerts.State(
+        dict.fromkeys(item for item in identifiers if isinstance(item, str)),
+        data.get("raining_soon") is True,
+    )
 
 
 def save_state(state, path=STATE):
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
-        # Only identifiers still worth remembering: the last 500.
-        warnings = sorted(state.warnings)[-500:]
+        warnings = list(state.warnings)[-REMEMBERED:]
         path.write_text(json.dumps({"warnings": warnings, "raining_soon": state.raining_soon}))
     except OSError as error:
         log.warning("cannot save %s: %s", path, error)
