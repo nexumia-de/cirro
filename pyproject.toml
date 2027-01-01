@@ -29,4 +29,4 @@ check_untyped_defs = true
 
 [tool.ruff.lint.per-file-ignores]
 # Recorded server answers inline, kept verbatim.
-"tests/test_layers_wms.py" = ["E501"]
+"tests/test_geoserver_wms.py" = ["E501"]

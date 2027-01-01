@@ -4,7 +4,7 @@ from datetime import UTC, datetime, timedelta
 
 import pytest
 
-from cirro.layers.timeaxis import (
+from cirro.geoserver.timeaxis import (
     MAX_STEPS,
     TimeAxis,
     format_time,
@@ -88,7 +88,7 @@ def test_latest_at():
 
 
 def test_updated_is_the_model_run_or_the_latest_past_step():
-    from cirro.layers.timeaxis import updated
+    from cirro.geoserver.timeaxis import updated
 
     steps = [parse_time(f"2026-11-07T{h:02}:00:00Z") for h in (6, 9, 12, 15)]
     now = parse_time("2026-11-07T10:30:00Z")

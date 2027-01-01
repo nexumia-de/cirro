@@ -18,8 +18,8 @@ pytest.importorskip("h5py")
 
 from gi.repository import GLib  # noqa: E402
 
-from cirro.layers import wms  # noqa: E402
-from cirro.layers.timeaxis import Interval, TimeAxis  # noqa: E402
+from cirro.geoserver import wms  # noqa: E402
+from cirro.geoserver.timeaxis import Interval, TimeAxis  # noqa: E402
 from cirro.notify import watcher  # noqa: E402
 from cirro.places import PlaceStore  # noqa: E402
 from cirro.warnings.source import DiskCache, WarningSource  # noqa: E402
