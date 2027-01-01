@@ -154,7 +154,7 @@ def test_a_stopped_source_leaves_the_cache_to_the_next_window(
     for function in ("fetch_tar", "fetch_analysis"):
         monkeypatch.setattr(source, function, then_close(getattr(source, function)))
     rs.start()
-    run_until_idle(rs)
+    run_until(lambda: not rs.loading)
     assert calls[-1] == during  # nothing more was downloaded
     assert (tmp_path / name).exists()
     assert not rs._timer
