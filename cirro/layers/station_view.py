@@ -15,11 +15,7 @@ class StationView(LayerView):
     needs_view = False
 
     def _make_drawing(self, viewport):
-        value = self.layer.value
-        kind = "wind" if value is not None and value.kind == "wind" else "value"
-        unit = value.unit if value is not None and kind == "value" else ""
-        decimals = value.decimals if value is not None else 0
-        return StationLayer(viewport, kind, unit, decimals)
+        return StationLayer(viewport, self.layer.value)
 
     def _url(self, time_, view):
         return wfs.features_url(self.name, time_)
