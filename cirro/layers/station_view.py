@@ -6,6 +6,9 @@ from cirro.layers import info, wfs
 from cirro.layers.station_layer import StationLayer
 from cirro.layers.view import LayerView
 
+# Rounded up: a station is an object with a few numbers and its name.
+STATION_BYTES = 1024
+
 
 class StationView(LayerView):
     needs_view = False
@@ -18,19 +21,18 @@ class StationView(LayerView):
         return StationLayer(viewport, kind, unit, decimals)
 
     def _url(self, time_, view):
-        url = wfs.features_url(self.name, time_)
-        if time_ is not None:
-            self._time_of[url] = time_
-        return url
+        return wfs.features_url(self.name, time_)
 
-    def _job(self, url):
+    def _job(self, url, time_):
         name, field = self.name, self.layer.field
-        time_ = self._time_of.get(url)
         return lambda: wfs.fetch(name, field, time_)
 
     def _present(self, result, bounds):
         self.stations = result
         self.drawing.set_stations(result)
+
+    def _bytes(self, result):
+        return len(result) * STATION_BYTES
 
     stations = ()
 

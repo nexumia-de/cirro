@@ -190,8 +190,8 @@ class LayerManager(GObject.Object):
         if self.base is None or not self.base.steps:
             return
         index = min(max(index, 0), len(self.base.steps) - 1)
-        self.base.set_time(self.base.steps[index])
-        self.base.prefetch(self.base.steps[index + 1 : index + 1 + PREFETCH])
+        ahead = self.base.steps[index + 1 : index + 1 + PREFETCH]
+        self.base.set_time(self.base.steps[index], ahead)
         self.follow(self.base.steps[index])
 
     def ready(self, index):
@@ -250,6 +250,11 @@ class LayerManager(GObject.Object):
     def resized(self, *_):
         """The window changed size (GTK widgets don't notify their own)."""
         self._on_moved()
+
+    def set_active(self, active):
+        """Whether the window can be seen."""
+        for view in self.views():
+            view.set_active(active)
 
     def refresh_soon(self):
         for view in self.views():
