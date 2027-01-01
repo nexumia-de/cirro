@@ -140,7 +140,9 @@ There is no GTK in the model, so it is tested without a display
   message, "StartLocation canceled" (access denied) or "StartLocation
   failed" (GeoClue did not start, e.g. location is off), read in
   libportal 0.7.1 and xdg-desktop-portal 1.18.4; an unknown message only
-  loses the advice.
+  loses the advice. The text next to a toast's button gets fewer
+  characters per line with larger text (`cirro/toasts.py`, issue #220):
+  libadwaita 1.10 otherwise cuts off the button's label.
 - **No position**: the nowcast row reads "Your location is not known
   yet", without a status next to it. The row in the places list says what
   a tap does, "Tap to find your location", and names the default place
@@ -356,6 +358,10 @@ and without a portal, from the map and from the list, at 360×720 (light
 and dark) and 1000×700 with recorded data and a stand-in for the portal
 (GTK 4.14, libadwaita 1.5). Not checked with a real portal or on the
 phone ([owner checks](owner-checks.md)).
+
+The refusal's toast in the GNOME 51 runtime (issue #220, 2027-01-01, GTK
+4.24, libadwaita 1.10, Xvfb): "Search" is readable at 360 px with text
+size 1 and 1.25 (light) and 1.5 (dark), and at 1000×700 with 1.25.
 
 Delete toast (issue #86, 2026-11-30, driver script on recorded data):
 at 360×720 with the list in front, "“Cabin” deleted" with Undo shows at

@@ -6,10 +6,9 @@ from pathlib import Path
 import gi
 import pytest
 
-gi.require_version("Gdk", "4.0")
 gi.require_version("GdkPixbuf", "2.0")
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gdk, GdkPixbuf, Gtk  # noqa: E402
+from gi.repository import GdkPixbuf, Gtk  # noqa: E402
 
 from cirro.layers.control import LAYERS_ICON  # noqa: E402
 
@@ -19,8 +18,10 @@ SYMBOLIC = ICONS / "hicolor" / "symbolic" / "apps"
 
 def lookup(name):
     Gtk.init()
-    theme = Gtk.IconTheme.get_for_display(Gdk.Display.get_default())
-    theme.add_search_path(str(ICONS))
+    # A theme of its own with the checkout's folder first: in the Flatpak's
+    # runtime the installed app's icons in /app come before added folders.
+    theme = Gtk.IconTheme()
+    theme.set_search_path([str(ICONS), *theme.get_search_path()])
     return theme.lookup_icon(name, None, 16, 1, Gtk.TextDirection.LTR, 0)
 
 
