@@ -5,7 +5,6 @@ warnings when the shared CAP source changes."""
 
 import json
 import logging
-import threading
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -13,6 +12,7 @@ from gi.repository import Gio, GLib, GObject
 
 from cirro.notify import alerts, rain
 from cirro.places import PlaceStore
+from cirro.polling import Job, Timer
 from cirro.set_aside import set_aside
 from cirro.warnings import cap
 
@@ -68,8 +68,9 @@ class Watcher(GObject.Object):
         self._saver = data_saver
         self._state = load_state()
         self._running = False
-        self._timer = 0
-        self._checking = False
+        # Not GLib's function itself: the tests replace this module's GLib.
+        self._timer = Timer(self._check_rain, add=lambda *args: GLib.timeout_add_seconds(*args))
+        self._checking = Job("rain-check", self._rain_checked)
         warnings.connect("changed", lambda *_: self._check_warnings())
 
     @property
@@ -87,9 +88,7 @@ class Watcher(GObject.Object):
     def stop(self):
         self._running = False
         self._warnings.hold("notify", False)
-        if self._timer:
-            GLib.source_remove(self._timer)
-            self._timer = 0
+        self._timer.cancel()
 
     def _place(self):
         """(name, latitude, longitude) of the default place, or None."""
@@ -119,29 +118,13 @@ class Watcher(GObject.Object):
         save_state(self._state)
 
     def _check_rain(self):
-        self._timer = 0
-        if not self._running:
-            return GLib.SOURCE_REMOVE
         place = self._place()
-        if place is not None and not self._checking:
-            self._checking = True
-            name, latitude, longitude = place
+        if place is not None:
+            self._checking.start(_rain_at, *place)
+        self._timer.start(RAIN_EVERY_METERED if self._saver.saving else RAIN_EVERY)
 
-            def work():
-                try:
-                    series = rain.fetch_series(latitude, longitude)
-                except Exception as error:  # network, server
-                    log.warning("rain check: %s", error)
-                    series = None
-                GLib.idle_add(self._rain_checked, name, series, priority=GLib.PRIORITY_DEFAULT)
-
-            threading.Thread(target=work, name="rain-check", daemon=True).start()
-        every = RAIN_EVERY_METERED if self._saver.saving else RAIN_EVERY
-        self._timer = GLib.timeout_add_seconds(int(every.total_seconds()), self._check_rain)
-        return GLib.SOURCE_REMOVE
-
-    def _rain_checked(self, name, series):
-        self._checking = False
+    def _rain_checked(self, answer):
+        name, series = answer or (None, None)
         if series and self._running:  # not switched off meanwhile
             now = datetime.now(UTC)
             minutes = rain.starts_in(series, now)
@@ -150,4 +133,12 @@ class Watcher(GObject.Object):
                 title, body = alerts.rain_text(minutes, name)
                 self._send("rain", title, body)
             save_state(self._state)
-        return GLib.SOURCE_REMOVE
+
+
+def _rain_at(name, latitude, longitude):
+    """(name, the series of rain there or None); runs in the worker."""
+    try:
+        return name, rain.fetch_series(latitude, longitude)
+    except Exception as error:  # network, server
+        log.warning("rain check: %s", error)
+        return name, None
