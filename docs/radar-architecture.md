@@ -206,8 +206,9 @@ window used to stay in memory with its map, textures and worker threads
 `Window._release()`, called once the window is `closed()`, lets go of the
 rest: the handlers on the application's warnings and data saver, on the
 radar source and on the location, the workers (`FrameRenderer.stop()`,
-`NowcastView.stop()`, `PlacesRain.stop()`, `Namer.stop()`,
-`LayerManager.close()`) and the helpers that are no widgets but hold some.
+`NowcastView.stop()`, `PlaceDetails.stop()`, `PlacesRain.stop()`,
+`Namer.stop()`, `LayerManager.close()`) and the helpers that are no
+widgets but hold some.
 
 - **What held the window**, besides those: chains through GTK that
   Python's cycle collector cannot follow. A widget's own children, its
@@ -242,6 +243,11 @@ radar source and on the location, the workers (`FrameRenderer.stop()`,
   worker (16 of 16 runs). So a worker gets the frames and a cancel flag,
   and its answer finds the widget through a weak reference on the main
   thread. A new worker must do the same.
+- **The wind of the place** was fetched by a thread the line's widget
+  started itself, which held the widget until the request ended (up to
+  two timeouts of 30 s). `cirro/wind_watch.py` now fetches and keeps the
+  measurements: its worker knows the watch only through a weak
+  reference, and `stop()` drops an answer on its way.
 - Late answers find a window without widgets: `add_toast()` and
   `_update_active()` ask `closing.closed(self)`, the other sources are
   disconnected or stopped. The next window may be open by then, so

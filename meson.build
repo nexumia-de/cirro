@@ -59,6 +59,7 @@ python.install_sources(
   'cirro/time_axis.py',
   'cirro/timebar.py',
   'cirro/toasts.py',
+  'cirro/wind_watch.py',
   'cirro/window.py',
   'cirro/wind.py',
   subdir: 'cirro',

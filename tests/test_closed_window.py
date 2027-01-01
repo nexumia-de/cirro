@@ -300,6 +300,15 @@ def test_closing_stops_the_workers_that_sample_the_radar(open_window, monkeypatc
     assert not held
 
 
+def test_closing_stops_the_wind_of_the_place(open_window):
+    """Its request would hold the line below the nowcast (finding 7.3)."""
+    window = open_window()
+    watch = window.details.watch
+    window.close()
+    run_until(lambda: not hasattr(window, "layers"))
+    assert watch._stopped
+
+
 def test_late_answers_find_no_widgets(open_window, app, capfd):
     """The application's objects, the portal, the radar and the renderer
     answer to a window that is closed."""

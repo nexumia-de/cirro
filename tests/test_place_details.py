@@ -13,7 +13,7 @@ gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, GLib, Gtk  # noqa: E402
 
 from cirro.layers import wfs  # noqa: E402
-from cirro.place_details import REFRESH, RETRY, PlaceDetails  # noqa: E402
+from cirro.place_details import PlaceDetails  # noqa: E402
 
 ROOT = Path(__file__).parent.parent
 FRANKFURT = (50.11, 8.68)
@@ -57,7 +57,7 @@ def test_the_wind_keeps_it_one_line_and_its_details_in_the_popover(shown):
     details, _, _ = shown
     height = details.get_height()
     assert "Wind" not in details._line.get_label()
-    details._loaded((STATIONS, datetime.now(UTC) - timedelta(hours=1), datetime.now(UTC)))
+    details.watch._loaded((STATIONS, datetime.now(UTC) - timedelta(hours=1), datetime.now(UTC)))
     settle()
     line, words = details._line.get_label(), details._words.get_label()
     assert line.startswith("Sun ↑ ") and " · Wind " in line and "\n" not in line
@@ -69,36 +69,22 @@ def test_the_wind_keeps_it_one_line_and_its_details_in_the_popover(shown):
 
 def test_an_old_measurement_is_only_in_the_popover_which_says_when(shown):
     details, _, _ = shown
-    details._loaded((STATIONS, datetime.now(UTC) - timedelta(hours=4), datetime.now(UTC)))
+    details.watch._loaded((STATIONS, datetime.now(UTC) - timedelta(hours=4), datetime.now(UTC)))
     assert "Wind" not in details._line.get_label()
     assert "Measured at " in details._words.get_label()
 
 
-def test_the_wind_is_fetched_again_while_the_place_stays(shown, monkeypatch):
+def test_the_wind_is_asked_for_only_with_a_place(shown, monkeypatch):
+    """When it is fetched: tests/test_wind_watch.py."""
     details, _, _ = shown
-    fetches = []
-
-    def load():
-        fetches.append(1)
-        details._tried = datetime.now(UTC)
-
-    monkeypatch.setattr(details, "_live", True)
-    monkeypatch.setattr(details, "_load", load)
-    now = datetime.now(UTC)
-    details._loaded((STATIONS, now, now))
+    asked = []
+    monkeypatch.setattr(details.watch, "want", lambda often=False: asked.append(often))
     details.refresh()
-    assert not fetches
-    details._wind = (STATIONS, now, now - REFRESH - timedelta(minutes=1))
-    details.refresh()
-    details.refresh()  # the next radar frame, after a failure
-    assert len(fetches) == 1
-    details._tried = now - RETRY - timedelta(minutes=1)
-    details.refresh()
-    assert len(fetches) == 2
+    details.set_place(FRANKFURT)
+    assert asked == [True, False]
     details.set_place(None)
-    details._tried = None
     details.refresh()
-    assert len(fetches) == 2
+    assert asked == [True, False]
 
 
 def test_a_long_line_does_not_wrap(shown):
