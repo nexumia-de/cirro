@@ -72,8 +72,11 @@ touch swipe still has to be checked on the phone. Each row starts with the place
 radar data here", from the same radar frames as the nowcast
 (`nowcast.short()`). `cirro/places_rain.py` samples all places in one
 pass over the frames in a worker thread (`radar.sample_points()` opens
-each member once for all places), when a new analysis arrives and when
-the places change. The status only changes the rows' subtitles: a first
+each member once for all places), when the timeline changes and when
+the places change. It keeps the rates per member and point for what the
+list shows now: `RadarSource` signals a change after each of up to 12
+past frames, and each pass used to read all files again (issue #191).
+The status only changes the rows' subtitles: a first
 version rebuilt all rows and crashed `gtk4-broadwayd` in CI's desktop
 store screenshot (the sidebar is shown there; the phone shots passed),
 like the toolkit's [shared render nodes](../../phosh-toolkit/docs/screenshot-testing.md)

@@ -101,7 +101,7 @@ M2 animates the whole timeline:
 | `cirro/fetch.py` | The one HTTP GET of the app, with the `User-Agent`: conditional requests (`304` → `None`), byte ranges (cut locally when the server ignores them, as `file:` URLs do), gzip, and the count of received bytes. `source.py`, `dmi_source.py`, `warnings/source.py` and `layers/wms.py` each had their own. The retry of a dropped connection stays in `layers/wms.py`: it is GeoServer's quirk. |
 | `cirro/source.py` | `poll_latest()` (conditional range request, `304` → nothing new), `fetch_tar()` (whole timestamped tar), `fetch_analysis()` (a past `_000` member by two range requests), and the refresh policy `next_poll()` / `is_stale()`. |
 | `cirro/frames.py` | `FrameStore`: entries keyed by valid time, newer analysis wins; `timeline()` = analyses from −60 min to *t0* plus *t0*'s forecasts; `missing_past()`; disk cache with atomic writes; `radar.peek()` reads the times from the HDF5 attributes in 5 ms without decompressing the data. |
-| `cirro/source_base.py` | `Source`: the contract of a source of radar frames (signals `changed` and `failed`, `loading`, `stale`, `provider`, `start()`, `set_active()`, `refresh()`, `set_metered()`, `set_provider()`). `RadarSource`, `DmiSource` and `SourceSwitch` derive from it, so the window treats the recorded source and the switch alike. |
+| `cirro/source_base.py` | `Source`: the contract of a source of radar frames (signals `changed` and `failed`, `loading`, `stale`, `provider`, `start()`, `set_active()`, `refresh()`, `set_metered()`, `set_provider()`, `stop()`). `RadarSource`, `DmiSource` and `SourceSwitch` derive from it, so the window treats the recorded source and the switch alike. |
 | `cirro/radar_source.py` | `RadarSource` (GObject): loads the cache, then polls in a worker thread; fetches missing past analyses newest first (a `404` is remembered, other errors abort the round); signals `changed` and `failed`; `stale` property. |
 | `cirro/decoding.py` | `guarded` marks the functions that use h5py, `stop()` ends decoding before the process exits (section "Quitting"). |
 | `cirro/renderer.py` | `FrameRenderer`: worker thread that decodes, reprojects and colours the requested frames (selected one first) into an LRU of 8 textures. |
@@ -264,6 +264,12 @@ it holds with `widgets.weakly()`.
   two timeouts of 30 s). `cirro/wind_watch.py` now fetches and keeps the
   measurements: its worker knows the watch only through a weak
   reference, and `stop()` drops an answer on its way.
+- **The radar source** ends after the download it waits for (`stop()` of
+  `RadarSource` and `DmiSource`; `SourceSwitch` passes it to both), and
+  its `FrameStore` is closed: it deletes no more files. The next window's
+  store uses the same directory, and the closed one's used to delete the
+  newer frames in it when its download ended (issue #191). A download of
+  a whole analysis that ends after closing is dropped, not half saved.
 - Late answers find a window without widgets: `add_toast()` and
   `_update_active()` ask `closing.closed(self)`, the other sources are
   disconnected or stopped. The next window may be open by then, so

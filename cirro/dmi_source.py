@@ -126,6 +126,12 @@ class DmiSource(Source):
     def refresh(self):
         self._run(manual=True)
 
+    def stop(self):
+        """The window is closed for good: fetch no more, and end a running
+        refresh after the download it waits for."""
+        self.set_active(False)
+        self.store.close()
+
     def _run(self, manual, load_cache=False):
         if self.loading:
             return
@@ -147,6 +153,8 @@ class DmiSource(Source):
             have = {e.name for e in self.store.timeline()}
             added = False
             for name, _time in scans(self._get(items_url(self._now()))):
+                if self.store.closed:
+                    break
                 if name not in have:
                     self.store.add(name, self._get(DOWNLOAD_URL + name))
                     added = True

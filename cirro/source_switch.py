@@ -1,7 +1,7 @@
 """One radar source for the window that switches between providers by
 the selected place: DWD's RV, or DMI's composite in Denmark (issue #11).
 It forwards the contract of a source (cirro/source_base.py) to the
-current one."""
+current one; stop() is for all of them."""
 
 from typing import Any
 
@@ -76,3 +76,9 @@ class SourceSwitch(Source):
 
     def refresh(self):
         self._current.refresh()
+
+    def stop(self):
+        """Also a source not shown now: its refresh may still run."""
+        for source in self._sources.values():
+            if isinstance(source, GObject.Object):
+                source.stop()

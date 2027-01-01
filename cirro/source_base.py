@@ -33,6 +33,11 @@ class Source(GObject.Object):
         """Fetch now: the user asked."""
         raise NotImplementedError
 
+    def stop(self):
+        """The window is closed for good: fetch no more, and end a
+        running refresh after the download it waits for."""
+        raise NotImplementedError
+
     def set_metered(self, metered):
         """Fetch less often on a metered connection."""
 

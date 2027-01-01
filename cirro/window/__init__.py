@@ -344,7 +344,7 @@ class Window(Adw.ApplicationWindow):
         for handler in self._warning_handlers:
             self.warnings.disconnect(handler)
         self.data_saver.disconnect_by_func(self._on_data_saver)
-        self.source.set_active(False)
+        self.source.stop()
         self.source.disconnect_by_func(self._on_provider)
         for part in (self.timeline, self.radar, self.own_location, self.selection):
             part.release()

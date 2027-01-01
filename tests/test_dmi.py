@@ -1,6 +1,7 @@
 """DMI's radar composite for Denmark (issue #11), with DMI's recorded
 files of 2026-11-22 in tests/data/dmi (docs/data-sources.md, section 8)."""
 
+import json
 import math
 from datetime import UTC, datetime
 from pathlib import Path
@@ -10,6 +11,8 @@ import pytest
 from gi.repository import GObject
 
 from cirro import dmi, dmi_source, projection, provider, radar
+from cirro.dmi_source import NAMES, DmiSource
+from cirro.frames import FrameStore
 from cirro.source_switch import SourceSwitch
 
 DATA = Path(__file__).parent / "data" / "dmi"
@@ -121,6 +124,9 @@ class FakeSource(GObject.Object):
     def refresh(self):
         self.calls.append("refresh")
 
+    def stop(self):
+        self.calls.append("stop")
+
 
 def test_source_switch():
     dwd, dmi_ = FakeSource(), FakeSource()
@@ -152,4 +158,43 @@ def test_every_source_keeps_the_contract_the_window_uses(tmp_path):
     assert (recorded.provider, denmark.provider) == ("dwd", "dmi")
     recorded.set_provider("dmi")  # recorded data has one radar
     assert recorded.provider == "dwd"
-    denmark.set_metered(True)  # fetched on demand: nothing to slow down
+    denmark.set_metered(True)
+
+
+def test_stopping_the_switch_stops_every_source_it_made():
+    """Also the one not shown: its download may still run (issue #191)."""
+    dwd, dmi_, unused = FakeSource(), FakeSource(), FakeSource()
+    switch = SourceSwitch({"dwd": dwd, "dmi": lambda: dmi_, "other": lambda: unused})
+    switch.set_provider("dmi")
+    switch.stop()
+    assert dwd.calls[-1] == dmi_.calls[-1] == "stop"
+    assert not unused.calls
+
+
+def test_a_stopped_dmi_source_fetches_and_deletes_nothing_more(tmp_path):
+    names = [f"dk.com.2026112205{minute}.500_max.h5" for minute in ("20", "30")]
+    features = [
+        {
+            "id": name,
+            "properties": {"scanType": "fullRange", "datetime": f"2026-11-22T05:{name[17:19]}:00Z"},
+        }
+        for name in names
+    ]
+    (tmp_path / "next-window").write_bytes(b"")
+    downloaded = []
+
+    def get(url):
+        if not url.startswith(dmi_source.DOWNLOAD_URL):
+            return json.dumps({"features": features})
+        downloaded.append(url.rpartition("/")[2])
+        source.stop()
+        return FULL.read_bytes()
+
+    source = DmiSource(
+        FrameStore(tmp_path, names=NAMES),
+        now=lambda: datetime(2026, 11, 22, 5, 40, tzinfo=UTC),
+        get=get,
+    )
+    source._worker(manual=False, load_cache=False)
+    assert downloaded == names[:1]
+    assert (tmp_path / "next-window").exists()

@@ -136,3 +136,35 @@ def test_demo_data_is_a_complete_current_timeline():
     # 12 past analyses, the analysis and 24 forecasts.
     assert len(timeline) == 37
     assert not source.stale and changed
+
+
+@pytest.mark.parametrize("during", ["tar 2115", "past 2045"])
+def test_a_stopped_source_leaves_the_cache_to_the_next_window(
+    fake_dwd, tmp_path, monkeypatch, during
+):
+    """The window is closed while a download runs; the next one has newer
+    frames in the same directory by the time it ends (issue #191)."""
+    calls, state = fake_dwd
+    frames.FrameStore(tmp_path).add(*member(T0, 0))
+    state["t0"] = T0 + STEP
+    name, data = member(T0 + 2 * STEP, 0)
+    rs = radar_source.RadarSource(frames.FrameStore(tmp_path), now=lambda: T0 + STEP)
+    rs.set_active(True)
+
+    def then_close(function):
+        def download(*args):
+            members = function(*args)
+            if calls[-1] == during:
+                rs.stop()
+                (tmp_path / name).write_bytes(data)
+            return members
+
+        return download
+
+    for function in ("fetch_tar", "fetch_analysis"):
+        monkeypatch.setattr(source, function, then_close(getattr(source, function)))
+    rs.start()
+    run_until_idle(rs)
+    assert calls[-1] == during  # nothing more was downloaded
+    assert (tmp_path / name).exists()
+    assert not rs._timer
