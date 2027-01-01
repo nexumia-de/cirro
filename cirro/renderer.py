@@ -20,6 +20,8 @@ from cirro.radar_layer import rgba_texture
 log = logging.getLogger(__name__)
 
 CAPACITY = 8
+# Index tables kept: one per provider (7.6 MB for DWD, 6.4 MB for DMI).
+GRIDS = 2
 
 
 @dataclass(frozen=True)
@@ -37,7 +39,7 @@ class FrameRenderer:
         self._cache = OrderedDict()  # member name → Rendered
         self._queue = []  # entries still to render, by priority
         self._wanted = set()
-        self._reprojections = {}  # Grid → Reprojection
+        self._reprojections = OrderedDict()  # Grid → Reprojection, worker only
         self._cond = threading.Condition()
         self._stopped = False
         threading.Thread(target=self._worker, daemon=True).start()
@@ -97,16 +99,25 @@ class FrameRenderer:
             name = next((n for n in self._cache if n not in self._wanted), next(iter(self._cache)))
             del self._cache[name]
 
+    def _reprojection(self, grid):
+        """The index table of this grid, built unless it is one of the last
+        `GRIDS` used, so switching the provider back does not build it again."""
+        reprojection = self._reprojections.get(grid)
+        if reprojection is None:
+            started = time.monotonic()
+            # Make room first: the old table is not needed while building.
+            while len(self._reprojections) >= GRIDS:
+                self._reprojections.popitem(last=False)
+            reprojection = self._reprojections[grid] = projection.reproject_grid(grid)
+            log.debug("index table in %.2f s", time.monotonic() - started)
+        self._reprojections.move_to_end(grid)
+        return reprojection
+
     def _render(self, entry):
         started = time.monotonic()
         frame = entry.decode()
         decoded = time.monotonic()
-        reprojection = self._reprojections.get(frame.grid)
-        if reprojection is None:
-            reprojection = projection.reproject_grid(frame.grid)
-            self._reprojections = {frame.grid: reprojection}
-            log.debug("index table in %.2f s", time.monotonic() - decoded)
-            decoded = time.monotonic()
+        reprojection = self._reprojection(frame.grid)
         image = colors.colorize(frame, reprojection)
         texture = rgba_texture(image)
         r = reprojection
