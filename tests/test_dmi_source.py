@@ -2,6 +2,7 @@
 fake clock and a fake timer: no network, no waiting. It does not prove
 how often GLib really runs the timer on a phone."""
 
+import http.client
 import json
 import urllib.error
 from datetime import UTC, datetime, timedelta
@@ -29,6 +30,7 @@ class Dmi:
         self.now = T0 + 10 * MINUTE
         self.names = [FIRST]
         self.online = True
+        self.answers = {}  # scan → bytes or an error instead of the recording
         self.calls = []
         self.timers = {}
         self.source = dmi_source.DmiSource(
@@ -45,7 +47,10 @@ class Dmi:
         if not self.online:
             raise urllib.error.URLError("no network")
         if not listing:
-            return (DATA / name).read_bytes()
+            answer = self.answers.get(name) or (DATA / name).read_bytes()
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
         features = [
             {
                 "id": name,
@@ -236,3 +241,84 @@ def test_starts_with_the_disk_cache(service, tmp_path):
     service.settle()
     assert service.changed and service.source.store.analysis_time == T0
     assert service.failures == [False]
+
+
+def http_error(code):
+    return urllib.error.HTTPError("https://example.org", code, "no scan", None, None)
+
+
+BROKEN = pytest.mark.parametrize(
+    "answer",
+    [b"<html>Service Unavailable</html>", http_error(404), http.client.IncompleteRead(b"HDF")],
+    ids=["not HDF5", "missing", "cut off"],
+)
+
+
+@BROKEN
+def test_an_unreadable_older_scan_is_left_out(service, caplog, answer):
+    service.names = [FIRST, SECOND]
+    service.answers[FIRST] = answer
+    service.source.start()
+    service.settle()
+    assert service.calls == ["items", FIRST, SECOND]
+    assert [e.name for e in service.source.store.timeline()] == [SECOND]
+    assert service.changed == [True] and not service.failures
+    assert FIRST in caplog.text
+    # It is asked for again, and a Reload that has the newest scan worked.
+    service.source.refresh()
+    service.settle()
+    assert service.calls[3:] == ["items", FIRST]
+    assert service.changed == [True] and not service.failures
+    del service.answers[FIRST]
+    service.source.refresh()
+    service.settle()
+    assert len(service.source.store.timeline()) == 2
+
+
+@BROKEN
+def test_an_unreadable_newest_scan_still_shows_the_older_one(service, caplog, answer):
+    service.names = [FIRST, SECOND]
+    service.answers[SECOND] = answer
+    service.source.start()
+    service.settle()
+    assert [e.name for e in service.source.store.timeline()] == [FIRST]
+    assert service.changed == [True] and service.failures == [False]
+    assert SECOND in caplog.text
+    # A Reload that cannot get the newest scan says so.
+    service.source.refresh()
+    service.settle()
+    assert service.changed == [True] and service.failures == [False, True]
+
+
+def test_no_readable_scan_is_a_failure(service):
+    service.names = [FIRST, SECOND]
+    service.answers = {FIRST: b"broken", SECOND: http_error(503)}
+    service.source.start()
+    service.settle()
+    assert service.calls == ["items", FIRST, SECOND]
+    assert not service.changed and service.failures == [True]
+
+
+ENDS = pytest.mark.parametrize(
+    "error", [urllib.error.URLError("no network"), http_error(429)], ids=["offline", "rate limit"]
+)
+
+
+@ENDS
+def test_the_fetch_ends_when_no_scan_can_come(service, error):
+    service.names = [FIRST, SECOND]
+    service.answers[FIRST] = error
+    service.source.start()
+    service.settle()
+    assert service.calls == ["items", FIRST]
+    assert not service.changed and service.failures == [True]
+
+
+@ENDS
+def test_scans_added_before_the_fetch_ended_are_shown(service, error):
+    service.names = [FIRST, SECOND]
+    service.answers[SECOND] = error
+    service.source.start()
+    service.settle()
+    assert service.source.store.analysis_time == T0
+    assert service.changed == [True] and service.failures == [False]

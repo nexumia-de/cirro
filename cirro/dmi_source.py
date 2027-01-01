@@ -12,10 +12,12 @@ stops with the window.
 Same signals and properties as RadarSource, so the window can use either
 (docs/data-sources.md, section 8)."""
 
+import http.client
 import json
 import logging
 import re
 import threading
+import urllib.error
 import urllib.parse
 import urllib.request
 from datetime import UTC, datetime, timedelta
@@ -159,21 +161,50 @@ class DmiSource(GObject.Object):
                 GLib.idle_add(self.emit, "changed", priority=GLib.PRIORITY_DEFAULT)
         error = None
         try:
-            have = {e.name for e in self.store.timeline()}
-            added = False
-            for name, _time in scans(self._get(items_url(self._now()))):
-                if self.store.closed:
-                    break
-                if name not in have:
-                    self.store.add(name, self._get(DOWNLOAD_URL + name))
-                    added = True
-            self.store.prune()
-            if added:
-                GLib.idle_add(self.emit, "changed", priority=GLib.PRIORITY_DEFAULT)
-        except Exception as error_:  # network, HTTP or format errors
+            error = self._fetch()
+        except Exception as error_:  # offline, or no list of scans
             log.warning("DMI refresh failed: %s", error_)
             error = str(error_)
         GLib.idle_add(self._finished, error, manual, priority=GLib.PRIORITY_DEFAULT)
+
+    def _fetch(self):
+        """Add the listed scans the store does not have. Returns why the
+        newest one is missing, None when it is there; raises when the
+        service cannot be reached."""
+        have = {e.name for e in self.store.timeline()}
+        added = False
+        error = None
+        try:
+            for name, _time in scans(self._get(items_url(self._now()))):
+                if self.store.closed:
+                    break
+                error = None if name in have else self._add(name)
+                added = added or (name not in have and error is None)
+        finally:
+            # Also when the connection broke after the first scans.
+            if added:
+                GLib.idle_add(self.emit, "changed", priority=GLib.PRIORITY_DEFAULT)
+                self.store.prune()
+        return error
+
+    def _add(self, name):
+        """Download one scan. One that is missing or unreadable is left
+        out, so that it does not keep the others away (issue #201): returns
+        why. Raises when the next one would fail as well."""
+        try:
+            data = self._get(DOWNLOAD_URL + name)
+        except (urllib.error.HTTPError, http.client.IncompleteRead) as error:
+            if getattr(error, "code", None) == 429:  # too many requests
+                raise
+            reason = str(error)
+        else:
+            try:
+                self.store.add(name, data)
+                return None
+            except Exception as error:  # not HDF5, or not as expected
+                reason = str(error)
+        log.warning("leaving out DMI scan %s: %s", name, reason)
+        return reason
 
     def _finished(self, error, manual):
         self.loading = False

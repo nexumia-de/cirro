@@ -1,0 +1,1 @@
+* **Fix**: [DMI radar](../decisions/dmi-radar.md#as-built) (issue #201): one scan that is missing or unreadable no longer keeps every newer one away for as long as DMI lists it, and scans added before a fetch failed are shown. Tests in `tests/test_dmi_source.py` use recorded scans and a fake server; which errors DMI's service really answers with was not observed.
