@@ -14,6 +14,7 @@ import pytest
 from gi.repository import GLib
 
 from cirro import dmi_source
+from cirro.fetch import TooLarge
 from cirro.frames import PAST, FrameStore
 from tests.main_loop import run_until
 
@@ -296,8 +297,13 @@ def http_error(code):
 
 BROKEN = pytest.mark.parametrize(
     "answer",
-    [b"<html>Service Unavailable</html>", http_error(404), http.client.IncompleteRead(b"HDF")],
-    ids=["not HDF5", "missing", "cut off"],
+    [
+        b"<html>Service Unavailable</html>",
+        http_error(404),
+        http.client.IncompleteRead(b"HDF"),
+        TooLarge("more than 1 bytes"),
+    ],
+    ids=["not HDF5", "missing", "cut off", "too large"],
 )
 
 

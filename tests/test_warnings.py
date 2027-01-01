@@ -159,6 +159,20 @@ def test_mostly_unreadable_alerts_are_not_no_warnings(old, new, bad):
         cap.parse_zip(change_one(old, new, every=True))
 
 
+def test_an_alert_that_unpacks_too_large_is_left_out_alone(monkeypatch, caplog):
+    sizes = sorted(info.file_size for info in zipfile.ZipFile(ZIP).infolist())
+    monkeypatch.setattr(cap, "ALERT_LIMIT", sizes[-2])
+    assert sizes[-2] < sizes[-1]
+    assert len(cap.parse_zip(ZIP.read_bytes())) == 49
+    assert "left out" in caplog.text
+
+
+def test_a_status_that_unpacks_too_large_is_refused(monkeypatch):
+    monkeypatch.setattr(cap, "STATUS_LIMIT", 1000)
+    with pytest.raises(ValueError, match="unpacks to"):
+        cap.parse_zip(ZIP.read_bytes())
+
+
 @pytest.mark.parametrize("colour", [b"255 235", b"255 235 999", b"yellow"])
 def test_a_malformed_colour_costs_only_the_colour(colour):
     found = cap.parse_zip(change_one(b"255 235 59", colour))

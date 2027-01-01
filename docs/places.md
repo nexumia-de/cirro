@@ -169,8 +169,9 @@ issue #139); `cirro/nominatim.py` holds Cirro's settings for them.
 - One worker thread runs all lookups, and the shared `Geocoder` allows
   at most one request per second across all threads, as the usage policy
   asks.
-- When offline or on an error, the title shows the coordinates, and the
-  lookup is retried after 5 minutes and at the next start. Where
+- When offline or on an error, also an answer of an unexpected shape,
+  the title shows the coordinates, the worker goes on with the next
+  place, and the lookup is retried after 5 minutes and at the next start. Where
   Nominatim knows no name (at sea), the coordinates become the default
   name, so they are not looked up again.
 - A place added from a search result takes the result's name as its

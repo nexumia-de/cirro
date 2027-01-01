@@ -58,7 +58,10 @@ class Namer:
             place, position = item
             try:
                 name = GEOCODER.reverse(*position)
-            except (OSError, ValueError) as error:
+                if name is not None and not isinstance(name, str):
+                    raise ValueError("the name is not a text")
+            except Exception as error:  # network, server, an answer of another shape
+                # Whatever it is, the next lookup needs this thread.
                 log.info("no place name for %s: %s", position, error)
                 GLib.idle_add(self._failed, place, priority=GLib.PRIORITY_DEFAULT)
                 continue

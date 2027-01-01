@@ -41,8 +41,9 @@ DMI hosts; the facts are verified live in
   80 min, because the newest scan is some minutes old itself. Until issue
   [#203](https://github.com/nexumia-de/cirro/issues/203) the oldest
   listed scan was downloaded and dropped again at every fetch.
-- A scan that is missing on the server or cannot be read is logged and
-  left out, and asked for again at the next fetch while DMI lists it; the
+- A scan that is missing on the server, cannot be read or is larger than
+  the [size limit](../radar-architecture.md) is logged and left out, and
+  asked for again at the next fetch while DMI lists it; the
   others are still downloaded (issue
   [#201](https://github.com/nexumia-de/cirro/issues/201)). A fetch counts
   as failed when the newest listed scan is missing afterwards, so Reload
