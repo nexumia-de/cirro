@@ -86,6 +86,7 @@ python.install_sources(
   'cirro/layers/overlay_notes.py',
   'cirro/layers/overlay_row.py',
   'cirro/layers/picker.py',
+  'cirro/layers/retries.py',
   'cirro/layers/settings.py',
   'cirro/layers/shown_now.py',
   'cirro/layers/station_layer.py',

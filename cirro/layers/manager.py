@@ -41,7 +41,8 @@ class LayerManager(GObject.Object):
     bar is set up again); `legend` when the base layer's legend is known
     (None: the radar's own, or none); `overlays` when an overlay was
     switched on or off or chose another variant; `ready` when an image
-    arrived; `failed` with the layer title."""
+    arrived; `failed` with the layer title; `stalled` when the base
+    layer's step after the one shown is given up."""
 
     __gsignals__ = {
         "changed": (GObject.SignalFlags.RUN_FIRST, None, ()),
@@ -49,6 +50,7 @@ class LayerManager(GObject.Object):
         "overlays": (GObject.SignalFlags.RUN_FIRST, None, ()),
         "ready": (GObject.SignalFlags.RUN_FIRST, None, ()),
         "failed": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
+        "stalled": (GObject.SignalFlags.RUN_FIRST, None, ()),
     }
 
     def __init__(self, simple_map, radar_layer, pins, persist=True, attribution=None):
@@ -113,6 +115,7 @@ class LayerManager(GObject.Object):
         if not self.radar:
             self.base = self._add(layer, variant, behind=self._radar_layer)
             self.base.connect("steps-changed", lambda *_: self.emit("changed"))
+            self.base.connect("stalled", lambda *_: self.emit("stalled"))
         self._load_legend()
         self._update_credits()
         if save:
