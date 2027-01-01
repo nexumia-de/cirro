@@ -1,8 +1,9 @@
 """HTTP GET for every data source, with the app's `User-Agent` (the
 services' usage policies ask for it): conditional requests, byte ranges
 and gzip, limits for size and time, and the count of received bytes for
-the bandwidth measurement (CIRRO_DEBUG=1). urllib, no GTK, so it runs in
-worker threads; `file:` URLs serve the recorded data."""
+the bandwidth measurement (CIRRO_DEBUG=1). urllib on kept connections
+(cirro/connections.py), no GTK, so it runs in worker threads; `file:` URLs
+serve the recorded data."""
 
 import gzip as gzip_
 import http.client
@@ -14,7 +15,7 @@ import urllib.error
 import urllib.request
 from dataclasses import dataclass
 
-from cirro import USER_AGENT
+from cirro import USER_AGENT, connections
 
 log = logging.getLogger(__name__)
 # The most bytes of an answer, as received and unpacked: several times the
@@ -26,6 +27,10 @@ LIMIT = 64 * 1024 * 1024
 # connection to 64 kbit/s.
 DEADLINE = 300
 _CHUNK = 64 * 1024
+# The most bytes of an error page worth reading to keep the connection.
+_ERROR_PAGE = 64 * 1024
+# Seconds to wait for it: the caller waits for the error meanwhile.
+_ERROR_WAIT = 2
 
 _received = 0
 _received_lock = threading.Lock()
@@ -67,6 +72,20 @@ def _read(response, limit, end):
     return b"".join(parts)
 
 
+def _finish(error):
+    """Read the page of an HTTPError, which nobody looks at, so that the
+    next request can use the connection: past frames may be missing (404),
+    and the poll mostly gets a 304."""
+    try:
+        if connections.limit_wait(error.fp, _ERROR_WAIT):
+            _read(error, _ERROR_PAGE, time.monotonic() + _ERROR_WAIT)
+            connections.keep(error.fp)
+    except (OSError, TooLarge, http.client.HTTPException) as reason:
+        log.debug("error page not read: %s", reason)
+    finally:
+        error.close()
+
+
 def _unpack(body, limit):
     with gzip_.GzipFile(fileobj=io.BytesIO(body)) as packed:
         unpacked = packed.read(limit + 1)
@@ -88,7 +107,7 @@ def get(
     """GET `url` → Answer, or None for `304 Not Modified` (with `etag`,
     the one of the copy the caller has). `byte_range`: (first, last) byte
     to ask for. `gzip`: accept a compressed answer. HTTP errors raise
-    urllib.error.HTTPError.
+    urllib.error.HTTPError, closed.
 
     `timeout`: seconds without a sign of the server. `deadline`: seconds
     until the whole body has to be there, else TimeoutError. An answer of
@@ -103,14 +122,16 @@ def get(
     request = urllib.request.Request(url, headers=headers)
     started = time.monotonic()
     try:
-        response = urllib.request.urlopen(request, timeout=timeout)
+        response = connections.urlopen(request, timeout=timeout)
     except urllib.error.HTTPError as error:
+        _finish(error)
         if error.code == 304:
             log.debug("%s: 304", url[:160])
             return None
         raise
     with response:
         body = _read(response, limit, started + deadline)
+        connections.keep(response)
         status = getattr(response, "status", None)
         tag = response.headers.get("ETag")
         kind = response.headers.get("Content-Type", "")
