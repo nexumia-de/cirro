@@ -2,7 +2,8 @@
 layer's WMS capabilities like any other layer; the data is one GeoJSON
 per time step for all stations, drawn by Cirro (station_layer.py)."""
 
-from cirro.layers import info, wfs
+from cirro.geoserver import wfs
+from cirro.layers import info
 from cirro.layers.station_layer import StationLayer
 from cirro.layers.view import LayerView
 

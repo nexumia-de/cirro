@@ -106,7 +106,7 @@ def describe(value, features):
 def station_text(value, stations, latitude, longitude, within_km=30):
     """Text of the nearest station within `within_km` (station layers),
     or None."""
-    from cirro.layers.wfs import nearest
+    from cirro.geoserver.wfs import nearest
 
     station, _ = nearest(stations, latitude, longitude, within_km)
     if station is None:

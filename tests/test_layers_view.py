@@ -11,7 +11,8 @@ gi = pytest.importorskip("gi")
 gi.require_version("Shumate", "1.0")
 from gi.repository import Shumate  # noqa: E402
 
-from cirro.layers import catalogue, wms  # noqa: E402
+from cirro.geoserver import wms  # noqa: E402
+from cirro.layers import catalogue  # noqa: E402
 from cirro.layers import view as view_module  # noqa: E402
 from cirro.layers.view import LayerView  # noqa: E402
 from tests.main_loop import run_pending, run_until  # noqa: E402

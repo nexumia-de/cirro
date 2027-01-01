@@ -4,8 +4,8 @@ from GetCapabilities on 2026-11-07)."""
 from datetime import timedelta
 from pathlib import Path
 
+from cirro.geoserver.timeaxis import parse_time, usable
 from cirro.layers import catalogue
-from cirro.layers.timeaxis import parse_time, usable
 
 NAMES = set((Path(__file__).parent / "data" / "wms" / "layer-names.txt").read_text().split())
 

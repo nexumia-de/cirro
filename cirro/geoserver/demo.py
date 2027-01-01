@@ -13,8 +13,6 @@ from datetime import UTC, datetime
 from functools import cache
 from pathlib import Path
 
-from cirro.layers.geometry import View
-
 
 @cache
 def directory():
@@ -39,10 +37,11 @@ def now():
     return datetime.fromisoformat(_recorded()["time"])
 
 
-def view():
-    """The recorded image area (EPSG:3857 bbox and size)."""
+def area():
+    """The recorded image area: EPSG:3857 bbox and size in pixels, as
+    `wms.map_url` takes them."""
     recorded = _recorded()
-    return View(tuple(recorded["bbox"]), tuple(recorded["size"]))
+    return tuple(recorded["bbox"]), tuple(recorded["size"])
 
 
 def stamp(text):

@@ -12,7 +12,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 from gi.repository import Adw, Gdk, Gtk  # noqa: E402
 
-from cirro.layers import wfs  # noqa: E402
+from cirro.geoserver import wfs  # noqa: E402
 from cirro.place_details import PlaceDetails  # noqa: E402
 from tests.main_loop import run_for  # noqa: E402
 

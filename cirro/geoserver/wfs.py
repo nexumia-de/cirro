@@ -7,7 +7,7 @@ import math
 import urllib.parse
 from dataclasses import dataclass
 
-from cirro.layers.wms import BASE_URL, check, get
+from cirro.geoserver.wms import BASE_URL, check, get
 
 
 @dataclass(frozen=True)
