@@ -299,6 +299,7 @@ def test_late_answers_find_no_widgets(open_window, app, capfd):
     window.close()
     run_until(lambda: closing.closed(window))
     run_until(lambda: not hasattr(window, "layers"))
+    assert source.store.closed  # its worker leaves the cache alone (issue #191)
     location.emit("changed", 52.0, 13.0, 10.0)
     location.emit("failed", "refused")
     source.emit("changed")

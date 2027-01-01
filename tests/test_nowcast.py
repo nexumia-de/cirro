@@ -157,6 +157,29 @@ def test_series_many_is_series_for_each_point(timeline):
     assert nowcast.series_many(timeline, T0, points, cancelled=lambda: True) is None
 
 
+def test_series_many_opens_no_file_it_knows(timeline):
+    points = [(50.11, 8.68), (52.52, 13.40), (30.0, 40.0)]  # the last one outside: NaN
+    cache = {}
+    first = nowcast.series_many(timeline, T0, points[:2], cache)
+    assert len(cache) == 2 * len(timeline)
+    asked = []
+
+    def sample(data, missing):
+        asked.append(missing)
+        return radar.sample_points(data, missing)
+
+    many = nowcast.series_many(timeline, T0, points, cache, sample=sample)
+    assert asked == [points[2:]] * len(timeline)
+    assert many[:2] == first
+    assert all(math.isnan(v.rate) for v in many[2])
+
+    def fail(*_):
+        raise AssertionError("sampled again")
+
+    again = nowcast.series_many(timeline, T0, points, cache, sample=fail)
+    assert again[:2] == first and all(math.isnan(v.rate) for v in again[2])
+
+
 @pytest.mark.parametrize(
     "rates, text",
     [

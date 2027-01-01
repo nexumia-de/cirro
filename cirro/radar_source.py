@@ -85,6 +85,12 @@ class RadarSource(GObject.Object):
         """Poll now (the reload button)."""
         self._run(self._poll_worker, manual=True)
 
+    def stop(self):
+        """The window is closed for good: poll no more, and end a running
+        refresh after the download it waits for."""
+        self.set_active(False)
+        self.store.close()
+
     # Scheduling
 
     def _cancel_timer(self):
@@ -127,24 +133,38 @@ class RadarSource(GObject.Object):
     def _poll_worker(self, manual):
         error = None
         try:
-            latest = source.poll_latest(self._etag, self._base_url)
-            if latest and latest.analysis_time != self.store.analysis_time:
-                for name, data in source.fetch_tar(latest.analysis_time, self._base_url):
-                    self.store.add(name, data)
-                self.store.prune()
-                GLib.idle_add(self.emit, "changed", priority=GLib.PRIORITY_DEFAULT)
-            if latest:
-                self._etag = latest.etag
-            self._fetch_past()
+            self._refresh()
         except Exception as error_:  # network, HTTP or format errors
             log.warning("radar refresh failed: %s", error_)
             error = str(error_)
         GLib.idle_add(self._finished, error, manual, priority=GLib.PRIORITY_DEFAULT)
 
+    def _refresh(self):
+        if self.store.closed:
+            return
+        latest = source.poll_latest(self._etag, self._base_url)
+        if self.store.closed:
+            return
+        if latest and latest.analysis_time != self.store.analysis_time:
+            members = source.fetch_tar(latest.analysis_time, self._base_url)
+            # All of them or none: with the analysis alone in the cache the
+            # next start would wait for the next one to have a forecast.
+            if self.store.closed:
+                return
+            for name, data in members:
+                self.store.add(name, data)
+            self.store.prune()
+            GLib.idle_add(self.emit, "changed", priority=GLib.PRIORITY_DEFAULT)
+        if latest:
+            self._etag = latest.etag
+        self._fetch_past()
+
     def _fetch_past(self):
         missing = self.store.missing_past()
         self._unavailable &= set(missing)
         for time_ in missing:
+            if self.store.closed:
+                return
             if time_ in self._unavailable:
                 continue
             try:
