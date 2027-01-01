@@ -122,6 +122,13 @@ scripts/check.sh test tests/test_places.py -k restore
   file and asserts the condition: it runs all that is ready in the main
   loop before each run of Python's cycle collector. One event per run was
   too few where the map loaded tiles (issue #207).
+- Log records hold text only in the tests, no exception (issue #237):
+  `tests/conftest.py` calls `log_records.keep_text_only()`
+  (`tests/log_records.py`). pytest keeps the records until a test ends. A
+  failed download answers in the main loop, so its exception refers to the
+  frames of the test that runs the loop, and these to the dialog it
+  closes: the dialog looked leaked. A test reads `caplog.text` or
+  `record.getMessage()`; `record.args` and `record.exc_info` are empty.
 - The suite also passes inside the GNOME runtime the Flatpak ships with
   (issue #220), run by phosh-toolkit's `scripts/test-in-runtime.sh
   de.nexumia.Cirro` ([how](../../phosh-toolkit/docs/runtime-tests.md)).

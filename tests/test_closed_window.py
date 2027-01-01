@@ -7,7 +7,6 @@ runtime and a real location portal."""
 
 import gc
 import json
-import logging
 import threading
 from collections import Counter
 from pathlib import Path
@@ -34,13 +33,6 @@ from tests.widgets import descendants  # noqa: E402
 BERLIN = {"id": "berlin", "latitude": 52.52, "longitude": 13.4, "name": "Berlin"}
 RECORDED = Path(__file__).parent / "data" / "demo"
 TIMES = 3
-
-
-@pytest.fixture(autouse=True)
-def no_records(caplog):
-    """pytest keeps the records, a logged error its frames and these the
-    window."""
-    caplog.set_level(logging.CRITICAL)
 
 
 @pytest.fixture
