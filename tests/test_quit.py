@@ -110,6 +110,9 @@ def test_the_app_ends_without_an_error(how, tmp_path):
     pytest.importorskip("gi")
     done = run(
         f"""
+        from tests import offline
+
+        offline.block()  # the real window shows a map
         from cirro import main
         from gi.repository import Gio, GLib
 
