@@ -16,7 +16,6 @@ import http.client
 import json
 import logging
 import re
-import threading
 import urllib.error
 import urllib.parse
 from datetime import UTC, datetime, timedelta
@@ -26,6 +25,7 @@ from gi.repository import GLib
 
 from cirro import fetch
 from cirro.frames import PAST, FrameStore
+from cirro.polling import Job
 from cirro.source_base import Source
 
 log = logging.getLogger(__name__)
@@ -83,7 +83,10 @@ class DmiSource(Source):
         self._metered = False  # fetch less often
         self._fetched = None  # when the last fetch finished
         self.provider = "dmi"
-        self._timer = 0  # runs while active
+        self._job = Job("dmi", self._finished)
+        # Runs all the time while active: it also looks at the data's age,
+        # so it is not the Timer of cirro/polling.py, set to the next poll.
+        self._timer = 0
 
     def start(self):
         self._run(manual=False, load_cache=True)
@@ -135,14 +138,11 @@ class DmiSource(Source):
         self.store.close()
 
     def _run(self, manual, load_cache=False):
-        if self.loading:
-            return
-        self.loading = True
-        threading.Thread(
-            target=self._worker, args=(manual, load_cache), name="dmi", daemon=True
-        ).start()
+        if self._job.start(self._worker, manual, load_cache):
+            self.loading = True
 
     def _worker(self, manual, load_cache):
+        """(why the newest scan is missing or None, manual)."""
         if load_cache:
             try:
                 self.store.load_cache(self._now())
@@ -150,13 +150,11 @@ class DmiSource(Source):
                 log.exception("cannot load the DMI cache")
             if self.store.analysis_time:
                 GLib.idle_add(self.emit, "changed", priority=GLib.PRIORITY_DEFAULT)
-        error = None
         try:
-            error = self._fetch()
-        except Exception as error_:  # offline, or no list of scans
-            log.warning("DMI refresh failed: %s", error_)
-            error = str(error_)
-        GLib.idle_add(self._finished, error, manual, priority=GLib.PRIORITY_DEFAULT)
+            return self._fetch(), manual
+        except Exception as error:  # offline, or no list of scans
+            log.warning("DMI refresh failed: %s", error)
+            return str(error), manual
 
     def _fetch(self):
         """Add the listed scans the store does not have, newest first: the
@@ -204,10 +202,10 @@ class DmiSource(Source):
         log.warning("leaving out DMI scan %s: %s", name, reason)
         return reason
 
-    def _finished(self, error, manual):
+    def _finished(self, outcome):
+        error, manual = outcome or ("unexpected error", False)
         self.loading = False
         self._fetched = self._now()
         self._update_stale()
         if error:
             self.emit("failed", error, manual or self.store.analysis_time is None)
-        return GLib.SOURCE_REMOVE

@@ -4,7 +4,6 @@ disk, so warnings show soon after a start and without a network. The
 zip is read, parsed and saved in the polling thread (docs/warnings.md)."""
 
 import logging
-import threading
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -12,6 +11,7 @@ from pathlib import Path
 from gi.repository import GLib, GObject
 
 from cirro.fetch import get
+from cirro.polling import Job, Timer
 from cirro.warnings import cap
 
 log = logging.getLogger(__name__)
@@ -129,8 +129,8 @@ class WarningSource(GObject.Object):
         self._cache_read = False
         self._active = False
         self._holders = set()  # who wants polling: window, notify
-        self._timer = 0
-        self._loading = False
+        self._timer = Timer(self._poll)
+        self._loading = Job("warnings", self._done)
         self._metered = False
 
     def refresh(self):
@@ -163,50 +163,32 @@ class WarningSource(GObject.Object):
         self._active = active
         if active:
             self._poll()
-        elif self._timer:
-            GLib.source_remove(self._timer)
-            self._timer = 0
+        else:
+            self._timer.cancel()
 
     def _schedule(self, delay):
-        if self._timer:
-            GLib.source_remove(self._timer)
-        self._timer = GLib.timeout_add_seconds(int(delay.total_seconds()), self._on_timer)
-
-    def _on_timer(self):
-        self._timer = 0
-        self._poll()
-        return GLib.SOURCE_REMOVE
+        self._timer.start(delay)
 
     def _poll(self):
-        if self._loading:
-            return
-        self._loading = True
-        threading.Thread(
-            target=self._work,
-            args=(self._etag, not self._cache_read),
-            name="warnings",
-            daemon=True,
-        ).start()
-        self._cache_read = True
+        if self._loading.start(self._work, self._etag, not self._cache_read):
+            self._cache_read = True
 
     # Worker: runs off the main thread except the callbacks passed to
     # GLib.idle_add. Parsing takes longer than a frame (docs/warnings.md).
 
     def _work(self, etag, read_cache):
+        """(Status or None, whether the server was reached)."""
         if read_cache:
             saved = self._load_cache()
             if saved:
                 etag = saved.etag
                 GLib.idle_add(self._loaded, saved, priority=GLib.PRIORITY_DEFAULT)
-        status, reached = None, True
         try:
             answer = self._fetch(etag)
         except Exception as error:  # network, server
             log.warning("warnings: %s", error)
-            reached = False
-        else:
-            status = self._read(answer, etag)
-        GLib.idle_add(self._done, status, reached, priority=GLib.PRIORITY_DEFAULT)
+            return None, False
+        return self._read(answer, etag), True
 
     def _load_cache(self):
         data, etag, checked = self._cache.load()
@@ -244,8 +226,8 @@ class WarningSource(GObject.Object):
             self.emit("changed")
         return GLib.SOURCE_REMOVE
 
-    def _done(self, status, reached):
-        self._loading = False
+    def _done(self, answer):
+        status, reached = answer or (None, True)
         if status:
             self._loaded(status)
         outdated = status is None and self._is_old()
@@ -256,7 +238,6 @@ class WarningSource(GObject.Object):
         if self._active:
             poll = METERED_POLL if self._metered else POLL
             self._schedule(poll if reached else RETRY)
-        return GLib.SOURCE_REMOVE
 
     def _is_old(self):
         # abs(): a time in the future comes from a wrong clock.
