@@ -1,0 +1,1 @@
+* **Fix** (tests): `test_closing_leaves_no_threads` in `tests/test_closed_window.py` compared the number of threads, so it failed now and then when workers of earlier tests ended while its window opened, and would have missed a thread left behind when one ended later (issue #219). It now looks only at the threads started since it began. No change to the app.
