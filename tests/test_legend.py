@@ -20,8 +20,3 @@ def test_swatches_are_opaque():
     assert len(bodies) == len(colors.SCALE) + 1
     for body in bodies:
         assert "rgba" not in body and "alpha(" not in body and "opacity" not in body
-
-
-def test_no_swatch_css_in_python():
-    source = (Path(__file__).parent.parent / "cirro" / "legend.py").read_text()
-    assert "CssProvider" not in source

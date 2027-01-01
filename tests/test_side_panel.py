@@ -7,17 +7,10 @@ gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 
-from gi.repository import Adw, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gtk  # noqa: E402
 
 from cirro.side_panel import SIDE_WIDTH, SidePanel  # noqa: E402
-
-
-def settle(ms=300):
-    context = GLib.MainContext.default()
-    done = []
-    GLib.timeout_add(ms, lambda: done.append(True))
-    while not done:
-        context.iteration(True)
+from tests.main_loop import run_for  # noqa: E402
 
 
 def make(width, height):
@@ -29,7 +22,7 @@ def make(width, height):
     view.set_content(panel)
     window = Adw.Window(content=view, default_width=width, default_height=height)
     window.present()
-    settle()
+    run_for(0.3)
     return window, panel, bar, area
 
 
@@ -61,10 +54,10 @@ def test_content_that_wraps_is_not_cut_off():
     window = Adw.Window(content=view, default_width=360, default_height=720)
     window.present()
     try:
-        settle()
+        run_for(0.3)
         # The content arrives while the window is open, as a layer's does.
         legend.set_label("None, none to low, low, low to moderate, moderate, high " * 5)
-        settle()
+        run_for(0.3)
         needed = legend.measure(Gtk.Orientation.VERTICAL, legend.get_width())[0]
         assert needed > legend.measure(Gtk.Orientation.VERTICAL, 560)[0]
         rect = bounds(legend, window)
@@ -80,7 +73,7 @@ def test_bar_moves_to_the_right_of_the_map_and_back():
     window, panel, bar, area = make(720, 360)
     try:
         panel.to_side()
-        settle()
+        run_for(0.3)
         assert panel.beside
         map_rect, bar_rect = bounds(area, window), bounds(bar, window)
         assert bar_rect.get_x() >= map_rect.get_x() + map_rect.get_width()
@@ -89,7 +82,7 @@ def test_bar_moves_to_the_right_of_the_map_and_back():
         assert map_rect.get_height() > 250
 
         panel.to_bar()
-        settle()
+        run_for(0.3)
         assert not panel.beside
         assert (
             bounds(bar, window).get_y()
@@ -103,11 +96,11 @@ def test_long_text_keeps_the_panel_width():
     window, panel, bar, area = make(720, 360)
     try:
         panel.to_side()
-        settle()
+        run_for(0.3)
         before = bounds(area, window).get_width()
         bar.set_wrap(True)
         bar.set_label("Light rain from 21:55, heavier from 22:20 until about 23:10, then dry")
-        settle()
+        run_for(0.3)
         assert bounds(bar, window).get_width() == SIDE_WIDTH
         assert bounds(area, window).get_width() == before
     finally:

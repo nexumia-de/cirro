@@ -109,6 +109,15 @@ scripts/check.sh test tests/test_places.py -k restore
   a virtual display and an empty `XDG_RUNTIME_DIR` of their own, so the
   check can also run inside a desktop or Phosh session
   ([why](../../phosh-toolkit/docs/check-command.md#the-session-of-the-tests)).
+- The tests keep their own config, cache, data and state directories:
+  `tests/conftest.py` points `XDG_*_HOME` at a temporary directory when it
+  is loaded, before `cirro` is imported, because the modules build their
+  paths on import. The places, settings and caches of whoever runs them
+  are neither read nor written (`tests/test_user_directories.py`).
+- A test that waits for the main loop uses `tests/main_loop.py`:
+  `run_until(condition)` fails when it times out, `run_for(seconds)` is
+  for animations and layouts without a state to wait for, `run_pending()`
+  does not wait.
 
 Run from the source tree, the app adds `data/icons` to the icon theme
 search path, because the icons are not installed. The folder is laid out

@@ -6,6 +6,7 @@ from datetime import UTC, datetime, timedelta
 import pytest
 
 from cirro.time_axis import Axis, between, track
+from tests.main_loop import run_for
 
 T0 = datetime(2026, 10, 26, 19, 40, tzinfo=UTC)
 
@@ -51,7 +52,7 @@ def widgets():
     pytest.importorskip("h5py")
     gi = pytest.importorskip("gi")
     gi.require_version("Gtk", "4.0")
-    from gi.repository import GLib, Gtk
+    from gi.repository import Gtk
 
     if not Gtk.init_check():
         pytest.skip("no display")
@@ -65,13 +66,7 @@ def widgets():
     window = Gtk.Window(child=box, default_width=360, default_height=120)
     window.present()
 
-    def settle():
-        context = GLib.MainContext.default()
-        deadline = GLib.get_monotonic_time() + 200_000
-        while GLib.get_monotonic_time() < deadline:
-            context.iteration(False)
-
-    yield timebar, above, settle
+    yield timebar, above
     window.destroy()
 
 
@@ -85,23 +80,23 @@ def slider_centre(timebar, widget):
 
 
 def test_timebar_axis_is_where_the_slider_is(widgets):
-    timebar, above, settle = widgets
+    timebar, above = widgets
     assert timebar.axis(above) is None and timebar.selected_time is None
     entries = frames()
     timebar.set_frames(entries, T0)
-    settle()
+    run_for(0.2)
     axis = timebar.axis(above)
     assert (axis.start, axis.end) == (minutes(-60), minutes(120))
     assert 12 < axis.x0 < axis.x1 < above.get_width()
     for index in (0, 12, 20, len(entries) - 1):
         timebar.step(index - timebar.index)
-        settle()
+        run_for(0.2)
         assert timebar.selected_time == entries[index].valid_time
         assert axis.x(timebar.selected_time) == pytest.approx(slider_centre(timebar, above), abs=1)
 
 
 def test_timebar_selected_time_between_frames(widgets):
-    timebar, _, settle = widgets
+    timebar, _ = widgets
     timebar.set_frames(frames(), T0)
     timebar._position = 12.5
     assert timebar.selected_time == minutes(2.5)
@@ -111,12 +106,12 @@ def test_timebar_selected_time_between_frames(widgets):
 
 
 def test_timebar_has_no_axis_for_daily_and_timeless_layers(widgets):
-    timebar, above, settle = widgets
+    timebar, above = widgets
     timebar.set_frames(frames(60), T0, daily=True)
-    settle()
+    run_for(0.2)
     assert timebar.axis(above) is None
     timebar.set_frames(frames(), T0)
-    settle()
+    run_for(0.2)
     assert timebar.axis(above) is not None
     timebar.set_timeless("No time steps")
     assert timebar.axis(above) is None and timebar.selected_time is None
