@@ -1,6 +1,9 @@
 """CAP warnings per place, with DWD's recorded status of 2026-11-22
 04:38 UTC (tests/data/cap, docs/data-sources.md section 4)."""
 
+import io
+import os
+import zipfile
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -115,6 +118,59 @@ def test_cancel_and_test_messages_are_skipped():
     assert cap.parse_alert(alert % (b"Actual", b"Cancel")) is None
 
 
+def change_one(old, new, every=False):
+    """The recorded status with `old` replaced in its first alert that
+    contains it, or in every alert."""
+    out, changed = io.BytesIO(), 0
+    with zipfile.ZipFile(ZIP) as recorded, zipfile.ZipFile(out, "w") as archive:
+        for name in recorded.namelist():
+            data = recorded.read(name)
+            if old in data and (every or not changed):
+                data = data.replace(old, new, 1)
+                changed += 1
+            archive.writestr(name, data)
+    assert changed
+    return out.getvalue()
+
+
+@pytest.mark.parametrize(
+    ("old", "new"),
+    [
+        (b"</alert>", b""),
+        (b"<polygon>", b"<polygon>north,"),
+        (b"<altitude>", b"<altitude>about "),
+        (b"<onset>", b"<onset>soon "),
+        (b"+01:00</expires>", b"</expires>"),  # no offset: cannot be compared
+    ],
+)
+def test_a_malformed_alert_is_left_out_alone(old, new, caplog):
+    found = cap.parse_zip(change_one(old, new))
+    assert len(found) == 49
+    assert len([r for r in caplog.records if "left out" in r.message]) == 1
+    cap.at_point(found, 47.99, 7.85, NOW)
+
+
+def test_no_readable_alert_is_not_no_warnings():
+    with pytest.raises(ValueError, match="none of the 50"):
+        cap.parse_zip(change_one(b"</alert>", b"", every=True))
+
+
+@pytest.mark.parametrize("colour", [b"255 235", b"255 235 999", b"yellow"])
+def test_a_malformed_colour_costs_only_the_colour(colour):
+    found = cap.parse_zip(change_one(b"255 235 59", colour))
+    assert len(found) == 50
+    assert [w.colour for w in found].count(None) == 1
+
+
+def test_as_of():
+    checked = datetime(2026, 11, 22, 12, 0).astimezone()
+    assert text.as_of(checked, checked + timedelta(hours=2)) == "as of 12:00"
+    assert text.as_of(checked, checked + timedelta(days=1)) == "as of Sun 12:00"
+    assert text.as_of(checked, checked + timedelta(days=9)) == "as of 22 Nov"
+    assert text.none_known(checked, checked) == "No warnings as of 12:00"
+    assert text.none_known(None, checked) == "Warnings not available"
+
+
 def test_short_line():
     assert cap.short([]) == ""
 
@@ -144,9 +200,25 @@ def test_disk_cache_round_trip(tmp_path):
     from cirro.warnings.source import DiskCache
 
     cache = DiskCache(tmp_path / "w")
-    assert cache.load() == (None, None)
-    cache.save(b"zip", '"abc"')
-    assert cache.load() == (b"zip", '"abc"')
+    assert cache.load() == (None, None, None)
+    cache.save(b"zip", '"abc"', NOW)
+    assert cache.load() == (b"zip", '"abc"', NOW)
+    later = NOW + timedelta(minutes=10)
+    cache.confirm(later)
+    assert cache.load() == (b"zip", '"abc"', later)
+
+
+@pytest.mark.parametrize("checked", [None, "", "yesterday", "2026-11-22T04:45:00"])
+def test_a_cache_without_a_usable_time_dates_from_its_download(tmp_path, checked):
+    """Version 0.9.1 and older saved no time."""
+    from cirro.warnings.source import DiskCache
+
+    (tmp_path / "status-EN.zip").write_bytes(b"zip")
+    (tmp_path / "status-EN.etag").write_text('"abc"')
+    os.utime(tmp_path / "status-EN.zip", (NOW.timestamp(), NOW.timestamp()))
+    if checked is not None:
+        (tmp_path / "status-EN.checked").write_text(checked)
+    assert DiskCache(tmp_path).load() == (b"zip", '"abc"', NOW)
 
 
 def test_detail_page_shows_the_instruction_as_body_text(warnings):

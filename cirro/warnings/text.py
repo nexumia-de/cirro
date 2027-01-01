@@ -1,6 +1,6 @@
 """Texts about a warning for the list and the detail page. No GTK."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 
 
 def _clock(time_, now):
@@ -43,6 +43,21 @@ def heights(area):
     if low > 0:
         return f"Between {low:.0f} and {high:.0f} m"
     return f"Below {high:.0f} m"
+
+
+def as_of(checked, now):
+    """ "as of 14:05", "as of Thu 14:05", "as of 3 Dec": when outdated
+    warnings were last confirmed."""
+    local = checked.astimezone()
+    if now.astimezone().date() - local.date() > timedelta(days=5):
+        return f"as of {local.day} {local:%b}"
+    return f"as of {_clock(checked, now)}"
+
+
+def none_known(checked, now):
+    """Instead of a warning while the status is outdated: no warning is
+    not the same as not knowing."""
+    return f"No warnings {as_of(checked, now)}" if checked else "Warnings not available"
 
 
 def now():
