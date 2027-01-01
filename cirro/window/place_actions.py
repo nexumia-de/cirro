@@ -10,7 +10,7 @@ from gi.repository import Adw, Gtk  # noqa: E402
 from phosh_toolkit.place_search import SearchDialog  # noqa: E402
 
 from cirro.nominatim import GEOCODER  # noqa: E402
-from cirro.toasts import CHARS_WITH_BUTTON, set_text  # noqa: E402
+from cirro.toasts import set_text  # noqa: E402
 
 
 class PlaceActions:
@@ -109,7 +109,7 @@ class PlaceActions:
         title = place.title
         position = self._places.remove(place)
         toast = Adw.Toast(button_label="_Undo")
-        set_text(toast, f"“{title}” deleted", chars=CHARS_WITH_BUTTON)
+        set_text(toast, f"“{title}” deleted")
         places = self._places
         toast.connect("button-clicked", lambda *_: places.restore(place, position))
         self._page_toasts.add_toast(toast)

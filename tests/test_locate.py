@@ -100,20 +100,6 @@ def test_a_refusal_says_what_helps(make, message):
     assert text(toasts[0]) == "Location unavailable\nTurn on location in the system settings"
 
 
-@pytest.fixture
-def text_scale():
-    """text_scale(factor) sets GNOME's text scaling for one test."""
-    Adw.init()
-    settings = Gtk.Settings.get_default()
-    before = settings.props.gtk_xft_dpi
-
-    def scale(factor):
-        settings.props.gtk_xft_dpi = int(96 * 1024 * factor)
-
-    yield scale
-    settings.props.gtk_xft_dpi = before
-
-
 @pytest.mark.parametrize("factor", [1.0, 1.25])
 @pytest.mark.parametrize("message", [SWITCHED_OFF, NO_PORTAL])
 def test_the_toast_fits_the_phone(message, factor, text_scale):

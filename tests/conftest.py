@@ -88,3 +88,19 @@ def make(app, monkeypatch, tmp_path):
     yield build
     for built in windows:
         built.destroy()
+
+
+@pytest.fixture
+def text_scale():
+    """text_scale(factor) sets GNOME's text scaling for one test."""
+    from gi.repository import Adw, Gtk
+
+    Adw.init()
+    settings = Gtk.Settings.get_default()
+    before = settings.props.gtk_xft_dpi
+
+    def scale(factor):
+        settings.props.gtk_xft_dpi = int(96 * 1024 * factor)
+
+    yield scale
+    settings.props.gtk_xft_dpi = before

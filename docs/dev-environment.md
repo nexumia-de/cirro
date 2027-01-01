@@ -122,6 +122,10 @@ scripts/check.sh test tests/test_places.py -k restore
   file and asserts the condition: it runs all that is ready in the main
   loop before each run of Python's cycle collector. One event per run was
   too few where the map loaded tiles (issue #207).
+- The suite also passes inside the GNOME runtime the Flatpak ships with
+  (issue #220), run by phosh-toolkit's `scripts/test-in-runtime.sh
+  de.nexumia.Cirro` ([how](../../phosh-toolkit/docs/runtime-tests.md)).
+  CI does not run it there yet (issue #229).
 - No test reaches the network, whatever the order or selection (issue
   #208). `tests/conftest.py` calls `offline.block()` (`tests/offline.py`):
   a Python connection to another computer, or the lookup of its name,
