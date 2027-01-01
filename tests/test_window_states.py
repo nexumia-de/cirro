@@ -1,5 +1,6 @@
 """The real window without radar data and when it is short (issue #151)."""
 
+import ctypes
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from types import SimpleNamespace
@@ -15,6 +16,7 @@ from gi.repository import Adw, Gtk  # noqa: E402
 
 from cirro import attribution  # noqa: E402
 from cirro.layers import catalogue  # noqa: E402
+from cirro.map_area import SCALE_ROOM  # noqa: E402
 from cirro.radar_status import NO_DATA  # noqa: E402
 from cirro.warnings import cap  # noqa: E402
 from cirro.warnings import text as warning_text  # noqa: E402
@@ -280,3 +282,85 @@ def test_the_map_scale_is_as_long_as_it_says(make, zoom):
     px = metres / viewport.get_reference_map_source().get_meters_per_pixel(zoom, *at)
     _, bar = label.compute_bounds(window.map)
     assert bar.get_width() == pytest.approx(px, abs=1)
+
+
+def source_note(window):
+    """The labels of the map's source note that are shown."""
+    return [
+        label.get_label()
+        for label in descendants(window.map.get_license(), Gtk.Label)
+        if label.get_mapped()
+    ]
+
+
+def test_the_source_note_is_one_text(make):
+    """The base map's credit too: libshumate's own lines took the room of
+    the others (issue #215)."""
+    window, _ = make(places=[BERLIN], default="berlin")
+    window.present()
+    run_for(0.3)
+    assert source_note(window) == [attribution.text("dwd", False, ())]
+    assert source_note(window)[0].startswith("© OpenStreetMap contributors · ")
+
+
+# With warnings the map is at its lowest. They are DWD's, for Germany,
+# where the radar is DWD's too but for the north of Sylt.
+@pytest.mark.parametrize(
+    "provider, warned", [("dwd", True), ("dwd", False), ("dmi", False)], ids=str
+)
+@pytest.mark.parametrize("factor", [1.0, 1.3])
+@pytest.mark.parametrize("size", [(360, 294), (360, 720), (1000, 700)], ids=str)
+def test_the_source_note_is_not_cut_off(make, warnings, text_scale, size, factor, provider, warned):
+    """The longest note there is, in the smallest window and with larger
+    text (issue #215)."""
+    text_scale(factor)
+    window, _ = make(places=[BERLIN], default="berlin")
+    window.set_default_size(*(side + BORDER for side in size))
+    window.present()
+    run_for(0.3)
+    window._banner.set_revealed(False)
+    if warned:
+        window.warning_line.set_warnings(warnings, None)
+    credits = {credit: None for layer in catalogue.LAYERS for credit in layer.credits}
+    note = window.map.get_license()
+    note.set_extra_text(attribution.text(provider, True, tuple(credits)))
+    run_for(0.4)
+    assert (window.get_width(), window.get_height()) == size
+    needed = note.measure(Gtk.Orientation.VERTICAL, window.map.get_width())[0]
+    assert needed <= window.map.get_height()
+    (_, text), (_, area) = note.compute_bounds(window.map), window.map.compute_bounds(window.map)
+    assert text.get_y() >= 0
+    assert text.get_y() + text.get_height() <= area.get_height()
+
+
+def resize(window, width, height):
+    """Resize the shown window in one step, as a tiling desktop does. GTK
+    has no call for it, so this asks the X server of the tests."""
+    gi.require_version("GdkX11", "4.0")
+    from gi.repository import GdkX11
+
+    surface = window.get_surface()
+    if not isinstance(surface, GdkX11.X11Surface):
+        pytest.skip("needs X11")
+    x11 = ctypes.CDLL("libX11.so.6")
+    x11.XOpenDisplay.restype = ctypes.c_void_p
+    display = ctypes.c_void_p(x11.XOpenDisplay(None))
+    x11.XResizeWindow(display, ctypes.c_ulong(surface.get_xid()), width + BORDER, height + BORDER)
+    x11.XCloseDisplay(display)
+    run_for(0.5)
+    assert (window.get_width(), window.get_height()) == (width, height)
+
+
+def test_a_window_narrow_in_one_step_fits_at_once(make, capfd):
+    """The note kept its margins of the wide window for one layout, and GTK
+    warned that the map was wider than its place (issue #215)."""
+    window, _ = make(places=[BERLIN], default="berlin")
+    window.set_default_size(1000 + BORDER, 700 + BORDER)
+    window.present()
+    run_for(0.4)
+    note = window.map.get_license()
+    assert window.get_width() == 1000 and note.get_margin_start() == SCALE_ROOM
+    for size in ((360, 720), (1000, 700), (360, 294), (720, 360), (1000, 700)):
+        resize(window, *size)
+        assert note.get_margin_start() == (SCALE_ROOM if size[0] == 1000 else 0)
+    assert "exceeds" not in capfd.readouterr().err

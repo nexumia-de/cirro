@@ -2,6 +2,11 @@
 licences and attribution): one owner composes it from the radar's
 provider and the credits of the DWD map layers shown. No GTK."""
 
+# The base map's credit, first in the note. libshumate would show its own
+# on separate lines, "Map Data ODBL OpenStreetMap Contributors, Map
+# Imagery CC-BY-SA 2.0 OpenStreetMap": longer, and out of date. One text
+# wraps into fewer lines, and a low map has room for few (issue #215).
+OSM = "© OpenStreetMap contributors"
 DWD = "Based on data from Deutscher Wetterdienst"
 DMI = "Radar: DMI, converted to rain rates (CC BY 4.0)"
 
@@ -9,7 +14,9 @@ DMI = "Radar: DMI, converted to rain rates (CC BY 4.0)"
 def text(provider, layers, credits):
     """The note for the radar of `provider` ("dwd" or "dmi") and, with
     `layers`, DWD map layers on the map, whose extra `credits` follow."""
-    parts = [DMI] if provider == "dmi" else []
+    parts = [OSM]
+    if provider == "dmi":
+        parts.append(DMI)
     if provider != "dmi" or layers:
         parts.append(DWD)
         parts.extend(credit for credit in credits if credit not in parts)

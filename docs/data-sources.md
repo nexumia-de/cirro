@@ -65,6 +65,9 @@ sources:
   - id: nominatim-policy
     resource: https://operations.osmfoundation.org/policies/nominatim/
     title: OSMF, Nominatim Usage Policy (read live from the phone on 2026-12-01)
+  - id: osm-legal-faq
+    resource: https://osmfoundation.org/wiki/Licence_and_Legal_FAQ
+    title: OSMF, Licence and Legal FAQ (through a web search on 2027-01-01)
   - id: osm-attribution
     resource: https://osmfoundation.org/wiki/Licence/Attribution_Guidelines
     title: OSMF, OpenStreetMap Attribution Guideline (read live from the phone on 2026-12-01)
@@ -397,9 +400,14 @@ problem, switch to another tile provider; the tile URL is a setting.
   (the central list of references DWD expects for processed data) with
   the CC BY 4.0 link (`cirro/about.py`). Text form only: no DWD logo (see
   `AGENTS.md`).
-- OSM: "© OpenStreetMap contributors" on the map (libshumate's licence
-  widget) and in the About dialog, with a link to the ODbL copyright
-  page.
+- OSM: "© OpenStreetMap contributors" on the map, first in the source
+  note, and in the About dialog, with a link to the ODbL copyright page.
+  libshumate's own text, "Map Data ODBL OpenStreetMap Contributors, Map
+  Imagery CC-BY-SA 2.0 OpenStreetMap", is not shown: it took the room of
+  the other credits on a low map (issue #215), and it is out of date. The
+  CC BY-SA 2.0 note is asked for only with tiles downloaded from osm.org
+  before 2020-07-01.[^osm-legal-faq] (Read through a web search on
+  2027-01-01; the page itself is blocked in the cloud environment.)
 - Recorded DWD sample data in `tests/data/` is marked `CC-BY-4.0`,
   copyright Deutscher Wetterdienst, in `REUSE.toml`.
 
@@ -672,4 +680,5 @@ The plan built on these facts is [map layers](map-layers.md).
 [^dmi-terms]: DMI, Terms of Use
 [^dmi-nowcast]: dmi-nowcast (fink42)
 [^nominatim-policy]: OSMF, Nominatim Usage Policy
+[^osm-legal-faq]: OSMF, Licence and Legal FAQ
 [^osm-attribution]: OSMF, OpenStreetMap Attribution Guideline

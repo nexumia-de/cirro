@@ -56,23 +56,21 @@ map, or the nowcast row.
 - The two buttons cover 44×94 px of the map at its lower end. A toast
   on the map can overlap them for its few seconds; it is drawn above
   them and stays usable.
-- The buttons sit 52 px above the map's lower edge, the height of the
-  shortest attribution, three lines at 360 px (`ATTRIBUTION_HEIGHT`).
-  Longer ones exist: with the credits of a map layer it was 64 px, with
-  DMI's radar and two credits 77 px in five lines, and ran under the
-  buttons. A larger offset would move the buttons up and with them the
-  heights at which the zoom buttons and the column give way (issue
-  #151). So the attribution ends left of the buttons instead
-  (`margin-end` of libshumate's licence widget: 56 px beside the column,
-  106 px beside the row, none once the buttons are hidden) and wraps
-  there, whatever its length. On a wide window it ends 166 px from the
-  left edge (`SCALE_ROOM`): the map scale is up to 150 px wide
-  (`SCALE_MAX_WIDTH`, libshumate's default, set explicitly) and has a
-  margin, so the two do not meet. A narrower scale is no way out:
-  libshumate's bar is a label and never shorter than its text, so with
-  a maximum of 100 px it was longer than the distance it stated. The price: a long note is one or
-  two lines higher at 360 px, and on a map of 100 px it covers most of
-  the map.
+- The buttons sit in the corner of the map, 6 px from its edges. The
+  source note ends left of them (`margin-end` of libshumate's licence
+  widget: 56 px, none once the buttons are hidden) and wraps there,
+  whatever its length. Until issue #215 they sat 52 px higher, the height
+  of the shortest note, from the time when the note ran below them; on a
+  low map they were side by side then, which left the note 50 px less.
+  Without the offset the column fits down to a map of 106 px, so the row
+  is gone, and the zoom buttons stay down to 195 px (before: 241 px).
+  Between 96 and 105 px the map lost its buttons.
+- On a wide map the note ends 166 px from the left edge (`SCALE_ROOM`):
+  the map scale is up to 150 px wide (`SCALE_MAX_WIDTH`, libshumate's
+  default, set explicitly) and has a margin, so the two do not meet. A
+  narrower scale is no way out: libshumate's bar is a label and never
+  shorter than its text, so with a maximum of 100 px it was longer than
+  the distance it stated.
 
 # How to reverse
 

@@ -125,16 +125,16 @@ def test_an_overlay_is_removed_next_to_its_name(start):
 def test_the_source_note_has_one_owner(start):
     """An overlay switched on under DMI's radar, or the radar changed
     under an overlay, used to overwrite the other's note."""
-    from cirro.attribution import DMI, DWD
+    from cirro.attribution import DMI, DWD, OSM
 
     layers = start().manager
     note = start.map.get_license()
     layers._attribution.set_provider("dmi")
-    assert note.get_extra_text() == DMI
+    assert note.get_extra_text() == f"{OSM} · {DMI}"
     layers.set_overlay("warnings", True)
-    assert note.get_extra_text() == f"{DMI} · {DWD} · {catalogue.BKG}"
+    assert note.get_extra_text() == f"{OSM} · {DMI} · {DWD} · {catalogue.BKG}"
     layers._attribution.set_provider("dwd")
-    assert note.get_extra_text() == f"{DWD} · {catalogue.BKG}"
+    assert note.get_extra_text() == f"{OSM} · {DWD} · {catalogue.BKG}"
 
 
 @pytest.fixture

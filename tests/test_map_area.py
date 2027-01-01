@@ -33,9 +33,8 @@ def make():
 
     def build(height):
         simple_map, buttons = Shumate.SimpleMap(), MapButtons()
-        # As in the window: the note starts with the map's own two lines.
-        registry = Shumate.MapSourceRegistry.new_with_defaults()
-        simple_map.set_map_source(registry.get_by_id(Shumate.MAP_SOURCE_OSM_MAPNIK))
+        # As in the window: no credit of libshumate's own.
+        simple_map.get_license().get_first_child().set_visible(False)
         area = map_area.MapArea(simple_map, Adw.Bin(visible=False), buttons)
         # Gives the area exactly this height.
         paned = Gtk.Paned(
@@ -66,7 +65,6 @@ def bounds(widget, area):
 @pytest.mark.parametrize(
     "height, zoom",
     [
-        (map_area.ROW_HEIGHT, False),
         (map_area.COLUMN_MIN_HEIGHT, False),
         (map_area.ZOOM_MIN_HEIGHT - 1, False),
         (map_area.ZOOM_MIN_HEIGHT, True),
@@ -81,11 +79,12 @@ def test_nothing_overlaps(make, height, zoom):
         lowest = bounds(zoom_buttons[-1], area)
         assert lowest.get_y() + lowest.get_height() < min(bounds(b, area).get_y() for b in own)
     assert not bounds(own[0], area).intersection(bounds(own[1], area))[0]
-    # The attribution stays readable.
+    # In the corner: the note is beside them, not below.
+    lowest = bounds(own[1], area)
+    assert lowest.get_y() + lowest.get_height() == height - map_area.GAP
     for button in own:
         rect = bounds(button, area)
         assert rect.get_y() >= 0
-        assert rect.get_y() + rect.get_height() <= height - map_area.ATTRIBUTION_HEIGHT
         assert rect.get_width() >= 44 and rect.get_height() >= 44
 
 
@@ -97,18 +96,14 @@ def longest_note():
     return attribution.text("dmi", True, credits)
 
 
-@pytest.mark.parametrize(
-    "height", [map_area.ROW_HEIGHT, map_area.COLUMN_MIN_HEIGHT, map_area.ZOOM_MIN_HEIGHT, 425]
-)
-@pytest.mark.parametrize("note", [attribution.DWD, None])
+@pytest.mark.parametrize("height", [map_area.COLUMN_MIN_HEIGHT, map_area.ZOOM_MIN_HEIGHT, 425])
+@pytest.mark.parametrize("note", [attribution.text("dwd", False, ()), None])
 def test_the_source_note_is_never_under_the_buttons(make, height, note):
-    """The offset above the map's edge only fits the shortest note."""
+    """The buttons are in the corner: the note ends left of them."""
     area, _, own = make(height)
     license_ = area.get_child().get_child().get_license()
     license_.set_extra_text(note or longest_note())
     run_for(0.3)
-    if note is None and height == 425:
-        assert license_.get_height() > map_area.ATTRIBUTION_HEIGHT
     text = bounds(license_, area)
     assert all(button.get_mapped() for button in own)
     for button in own:
@@ -117,7 +112,7 @@ def test_the_source_note_is_never_under_the_buttons(make, height, note):
 
 
 def test_the_source_note_has_the_whole_width_without_buttons(make):
-    area, _, own = make(map_area.ROW_HEIGHT - 1)
+    area, _, own = make(map_area.COLUMN_MIN_HEIGHT - 1)
     assert not any(button.get_mapped() for button in own)
     assert area.get_child().get_child().get_license().get_margin_end() == 0
 
@@ -127,7 +122,7 @@ def test_the_map_takes_touches_beside_the_buttons(make):
     simple_map = area.get_child().get_child()
     lowest = bounds(own[1], area)
     right = lowest.get_x() + lowest.get_width() + 3
-    below = lowest.get_y() + lowest.get_height() + 10
+    below = lowest.get_y() + lowest.get_height() + 3
     for x, y in ((right, lowest.get_y() + 10), (lowest.get_x() + 10, below)):
         assert area.pick(x, y, Gtk.PickFlags.DEFAULT).is_ancestor(simple_map)
 
