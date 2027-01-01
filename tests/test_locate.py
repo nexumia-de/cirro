@@ -8,10 +8,11 @@ gi.require_version("Adw", "1")
 gi.require_version("Shumate", "1.0")
 gi.require_version("Xdp", "1.0")
 
-from gi.repository import Adw, GLib, Gtk  # noqa: E402
+from gi.repository import Adw, Gtk  # noqa: E402
 
 from cirro import locating  # noqa: E402
 from tests.fake_location import FakeLocation  # noqa: E402
+from tests.main_loop import run_for  # noqa: E402
 from tests.widgets import descendants  # noqa: E402
 
 SPINNER = getattr(Adw, "Spinner", Gtk.Spinner)
@@ -123,9 +124,7 @@ def test_the_toast_fits_the_phone(message, factor, text_scale):
     window = Adw.Window(content=overlay, default_width=360, default_height=300)
     window.present()
     overlay.add_toast(locating.failed_toast(message))
-    loop = GLib.MainLoop()
-    GLib.timeout_add(500, loop.quit)
-    loop.run()
+    run_for(0.5)
     try:
         search, close = descendants(overlay, Gtk.Button)
         ok, rect = close.compute_bounds(overlay)

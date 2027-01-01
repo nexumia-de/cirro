@@ -4,7 +4,6 @@ notes in the About dialog. The rules for the notes themselves are tested
 in phosh-toolkit."""
 
 import json
-from pathlib import Path
 from unittest import mock
 
 import pytest
@@ -20,8 +19,6 @@ except ValueError:
     pytest.skip("GTK, libadwaita, libshumate or libsoup typelibs missing", allow_module_level=True)
 
 from cirro import APP_ID  # noqa: E402
-
-ROOT = Path(__file__).resolve().parent.parent
 
 
 @pytest.fixture
@@ -76,13 +73,6 @@ def test_a_login_start_keeps_the_toast_for_the_window(app, make, start, seen, mo
     assert last_version(seen) == "0.6.0"
     app.do_activate()  # the user opens the app
     assert len(toasts) == 1
-
-
-def test_main_menu_has_whats_new_above_about():
-    source = (ROOT / "cirro" / "window.py").read_text()
-    entry = '"_What\'s New", "app.whats-new"'
-    assert entry in source
-    assert source.index(entry) < source.index('"app.about"')
 
 
 def test_the_source_tree_has_notes(seen):

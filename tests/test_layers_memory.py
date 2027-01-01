@@ -19,6 +19,7 @@ from gi.repository import Gdk, GLib, Gtk, Shumate  # noqa: E402
 from cirro.layers import geometry, manager, view, wms  # noqa: E402
 from cirro.layers.timeaxis import Interval, TimeAxis  # noqa: E402
 from cirro.radar_layer import RadarLayer  # noqa: E402
+from tests.main_loop import run_pending  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not Gtk.init_check(), reason="no display")
 
@@ -50,20 +51,14 @@ class Pool:
                 future.set_result(job(*args))
             except Exception as error:
                 future.set_exception(error)
-            settle()
-        settle()
+            run_pending()
+        run_pending()
 
     def waiting(self):
         return [job for future, job, _ in self.jobs if not future.cancelled()]
 
     def shutdown(self, **_kwargs):
         self.jobs.clear()
-
-
-def settle():
-    context = GLib.MainContext.default()
-    while context.iteration(False):
-        pass
 
 
 def png(shade):
@@ -149,7 +144,7 @@ def layers(server, monkeypatch):
     layers.pool = layers._executor
     yield layers
     layers.close()
-    settle()
+    run_pending()
 
 
 def base(layers, layer_id="temperature"):
@@ -223,7 +218,7 @@ def test_an_answer_for_the_area_left_is_not_kept(layers, alive):
     before = len(alive)
     running.set_result(job(*args))
     del running
-    settle()
+    run_pending()
     assert len(alive) == before
     assert layers.ready(3)
 

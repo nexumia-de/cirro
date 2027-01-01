@@ -3,7 +3,6 @@ wraps, not in a value label that is cut (issue #92); a tap on a row shows
 the layer, the button at its end chooses the variant (issue #145). What
 is on comes first, in *Shown Now*, in step with the list (issue #150)."""
 
-import time
 from types import SimpleNamespace
 
 import pytest
@@ -11,12 +10,13 @@ import pytest
 gi = pytest.importorskip("gi")
 gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
-from gi.repository import Adw, GLib, Graphene, Gtk  # noqa: E402
+from gi.repository import Adw, Graphene, Gtk  # noqa: E402
 from widgets import descendants  # noqa: E402
 
 from cirro.layers import catalogue, picker  # noqa: E402
 from cirro.layers.control import shown_title  # noqa: E402
 from cirro.layers.variant_row import VariantRow  # noqa: E402
+from tests.main_loop import run_until  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not Gtk.init_check(), reason="no display")
 
@@ -241,14 +241,6 @@ def test_a_variant_chosen_in_shown_now_is_the_lists_too(rows_of):
     assert shown_now(rows) == shown
 
 
-def wait(condition):
-    context = GLib.MainContext.default()
-    end = time.monotonic() + 5
-    while not condition() and time.monotonic() < end:
-        context.iteration(False)
-    assert condition()
-
-
 def test_the_tapped_row_stays_in_place(rows_of):
     """*Shown Now* grows above it: the next tap would hit another row."""
     manager = Manager()
@@ -256,17 +248,17 @@ def test_the_tapped_row_stays_in_place(rows_of):
     row = rows[title("wind-barbs")]
     scroller = row.get_ancestor(Gtk.ScrolledWindow)
     place = scroller.get_vadjustment()
-    wait(lambda: place.get_upper() > place.get_page_size() > 1)
+    run_until(lambda: place.get_upper() > place.get_page_size() > 1)
 
     def top():
         return row.compute_point(scroller, Graphene.Point()).out_point.y
 
     group = groups(row)[0]
     place.set_value(place.get_value() + top() - 300)
-    wait(lambda: abs(top() - 300) <= 1)
+    run_until(lambda: abs(top() - 300) <= 1)
     for shown in (True, False):
         before, height = top(), group.get_height()
         row.activate()
         assert bool(manager.shown) == shown
-        wait(lambda height=height: group.get_height() != height)
+        run_until(lambda height=height: group.get_height() != height)
         assert abs(top() - before) <= 1

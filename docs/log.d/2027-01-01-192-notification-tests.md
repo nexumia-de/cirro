@@ -1,0 +1,2 @@
+* **Fix**: [Notifications](../notifications.md) (issue #192): a rain check still under way when notifications were switched off sent its notification all the same.
+* **Update**: [Development environment](../dev-environment.md) (issue #192): the tests have their own XDG directories and one helper for the main loop, `tests/main_loop.py`. New tests: the notification chain (`test_watcher.py`), broken radar files and tars, stores that cannot write, the warnings download; the main menu is read from the window instead of from the source text.

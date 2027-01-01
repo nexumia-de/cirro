@@ -5,10 +5,11 @@ import pytest
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 pytest.importorskip("gi.repository.Shumate")
-from gi.repository import GLib, Gtk, Shumate  # noqa: E402
+from gi.repository import Gtk, Shumate  # noqa: E402
 
 from cirro.pins import PIN_SIZE, PinLayer, raise_pin  # noqa: E402
 from cirro.places import PlaceStore  # noqa: E402
+from tests.main_loop import run_until  # noqa: E402
 
 
 def test_raised_pin_has_its_lower_edge_on_the_point():
@@ -76,9 +77,7 @@ def test_a_pin_below_the_selected_one_takes_its_taps(tmp_path):
         return hit if isinstance(hit, Gtk.Button) else hit.get_ancestor(Gtk.Button)
 
     try:
-        end = GLib.get_monotonic_time() + 5_000_000
-        while tapped(munich) is None and GLib.get_monotonic_time() < end:
-            GLib.MainContext.default().iteration(False)
+        run_until(lambda: tapped(munich) is not None)
         assert tapped(munich) is button(munich)
         assert tapped(south) is button(south)
     finally:

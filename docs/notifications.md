@@ -50,6 +50,10 @@ sources:
 - `cirro/notify/rain.py`, `cirro/notify/alerts.py`: the decisions, no
   GTK, tested in `tests/test_notify.py` with the recorded point series
   `tests/data/wms/info-rv-series.json` and the recorded CAP status.
+- `tests/test_watcher.py` runs the whole chain, recorded status or series
+  to sent notification, with a fake clock, server and application. A rain
+  check still under way when the user switches notifications off sends
+  nothing (issue #192).
 
 Why this design: [decision](decisions/notifications.md).[^decision]
 

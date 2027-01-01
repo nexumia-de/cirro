@@ -10,19 +10,14 @@ gi.require_version("Adw", "1")
 gi.require_version("Gtk", "4.0")
 gi.require_version("Shumate", "1.0")
 
-from gi.repository import Adw, Gdk, GLib, Gtk, Shumate  # noqa: E402
+from gi.repository import Adw, Gdk, Gtk, Shumate  # noqa: E402
 
 from cirro import map_area  # noqa: E402
 from cirro.map_buttons import MapButtons  # noqa: E402
+from tests.main_loop import run_for  # noqa: E402
 from tests.widgets import descendants  # noqa: E402
 
 CSS = Path(__file__).parent.parent / "cirro" / "style.css"
-
-
-def settle(ms=300):
-    loop = GLib.MainLoop()
-    GLib.timeout_add(ms, loop.quit)
-    loop.run()
 
 
 @pytest.fixture
@@ -48,7 +43,7 @@ def make():
         window = Adw.Window(content=paned, default_width=360, default_height=600)
         windows.append(window)
         window.present()
-        settle()
+        run_for(0.3)
         assert area.get_height() == height
         return area, descendants(simple_map, Gtk.Button), [buttons.search, buttons.locate]
 
@@ -103,7 +98,7 @@ def test_the_map_takes_touches_beside_the_buttons(make):
 def test_everything_is_back_on_a_higher_map(make):
     area, zoom_buttons, own = make(map_area.MIN_HEIGHT)
     area.get_parent().set_position(425)
-    settle()
+    run_for(0.3)
     assert all(button.get_mapped() for button in zoom_buttons + own)
     assert bounds(own[0], area).get_y() < bounds(own[1], area).get_y()
 

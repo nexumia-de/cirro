@@ -1,20 +1,21 @@
 """WarningSource with a fake server (issue #189): what is shown offline
 and after errors, and that the main thread neither reads nor parses.
-What this does not show: a real connection and the phone's speed."""
+What this does not show: DWD's own server and the phone's speed."""
 
 import threading
-import time
 from datetime import UTC, datetime, timedelta
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.error import URLError
+from urllib.error import HTTPError, URLError
 
 import pytest
 
 gi = pytest.importorskip("gi")
 
-from gi.repository import GLib  # noqa: E402
 
+from cirro import USER_AGENT  # noqa: E402
 from cirro.warnings import cap, source  # noqa: E402
+from tests.main_loop import run_until  # noqa: E402
 from tests.test_warnings import change_one  # noqa: E402
 
 ZIP = next((Path(__file__).parent / "data" / "cap").glob("*.zip")).read_bytes()
@@ -75,15 +76,7 @@ def poll(made):
         made.refresh()
     else:
         made.hold("test", True)
-    settle(made)
-
-
-def settle(made):
-    context, end = GLib.MainContext.default(), time.monotonic() + 10
-    while made._loading:
-        assert time.monotonic() < end, "timed out"
-        if not context.iteration(False):
-            time.sleep(0.002)
+    run_until(lambda: not made._loading)
 
 
 def save(tmp_path, checked, etag='"old"', data=ZIP):
@@ -173,7 +166,7 @@ def test_a_returning_window_asks_when_the_status_is_old(make, clock):
     clock.time += timedelta(hours=9)
     made.hold("window", True)
     assert made._loading
-    settle(made)
+    run_until(lambda: not made._loading)
     made.hold("window", False)
     assert made.checked == clock.time and len(server.asked) == 2
 
@@ -236,3 +229,64 @@ def test_recorded_mode_never_asks(tmp_path, clock):
     made.hold("test", True)
     made.refresh()
     assert not made._loading and server.asked == [] and not made.outdated
+
+
+def test_metered_polls_are_rarer_and_back_at_once(make):
+    made, _, delays = make((ZIP, '"new"'), None)
+    made.set_metered(True)
+    poll(made)
+    assert delays == [source.METERED_POLL]
+    made.set_metered(False)
+    assert delays == [source.METERED_POLL, source.POLL]
+
+
+def test_the_time_of_a_cache_without_one_is_its_download(tmp_path):
+    """Written by version 0.9.1 or older, or unreadable."""
+    save(tmp_path, NOW)
+    downloaded = datetime.fromtimestamp((tmp_path / "status-EN.zip").stat().st_mtime, UTC)
+    for broken in (b"yesterday", b"2026-11-22T04:45:00", b"\xff"):
+        (tmp_path / "status-EN.checked").write_bytes(broken)
+        assert source.DiskCache(tmp_path).load() == (ZIP, '"old"', downloaded)
+    (tmp_path / "status-EN.checked").unlink()
+    (tmp_path / "status-EN.etag").unlink()
+    assert source.DiskCache(tmp_path).load() == (ZIP, None, downloaded)
+
+
+@pytest.fixture
+def dwd():
+    """(URL of a local server with the status under ETag "1", the headers
+    of its requests); any other path is an error of the server."""
+    asked = []
+
+    class Handler(BaseHTTPRequestHandler):
+        def do_GET(self):
+            asked.append(self.headers)
+            if self.path != "/status.zip":
+                self.send_error(503)
+                return
+            unchanged = self.headers.get("If-None-Match") == '"1"'
+            self.send_response(304 if unchanged else 200)
+            self.send_header("ETag", '"1"')
+            self.send_header("Content-Length", "0" if unchanged else str(len(ZIP)))
+            self.end_headers()
+            if not unchanged:
+                self.wfile.write(ZIP)
+
+        def log_message(self, *_):
+            pass
+
+    with ThreadingHTTPServer(("127.0.0.1", 0), Handler) as server:
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        yield f"http://127.0.0.1:{server.server_port}/status.zip", asked
+        server.shutdown()
+
+
+def test_the_download_is_repeated_only_when_it_changed(dwd):
+    url, asked = dwd
+    assert source.fetch(url=url) == (ZIP, '"1"')
+    assert source.fetch('"1"', url) is None
+    assert source.fetch('"0"', url) == (ZIP, '"1"')
+    assert [headers["If-None-Match"] for headers in asked] == [None, '"1"', '"0"']
+    assert all(headers["User-Agent"] == USER_AGENT for headers in asked)
+    with pytest.raises(HTTPError):
+        source.fetch('"1"', url + ".old")

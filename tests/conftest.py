@@ -2,8 +2,22 @@
 The imports are in the fixtures: test files without GTK run without it."""
 
 import json
+import os
+import shutil
+import tempfile
 
 import pytest
+
+# The tests' own user directories. Set here and not in a fixture: GLib
+# reads them once, and the modules of cirro build their paths from them on
+# import, which happens while pytest collects the tests, before any fixture.
+HOME = tempfile.mkdtemp(prefix="cirro-tests-")
+for kind in ("CACHE", "CONFIG", "DATA", "STATE"):
+    os.environ[f"XDG_{kind}_HOME"] = os.path.join(HOME, kind.lower())
+
+
+def pytest_unconfigure():
+    shutil.rmtree(HOME, ignore_errors=True)
 
 
 @pytest.fixture(scope="session")

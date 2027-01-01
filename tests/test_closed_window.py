@@ -31,20 +31,12 @@ from cirro import window as window_module  # noqa: E402
 from cirro.nominatim import GEOCODER  # noqa: E402
 from cirro.places import PlaceStore  # noqa: E402
 from tests.fake_location import FakeLocation  # noqa: E402
+from tests.main_loop import run_for, run_until  # noqa: E402
 from tests.widgets import descendants  # noqa: E402
 
 BERLIN = {"id": "berlin", "latitude": 52.52, "longitude": 13.4, "name": "Berlin"}
 RECORDED = Path(__file__).parent / "data" / "demo"
 TIMES = 3
-
-
-def run_until(condition, seconds=10):
-    context = GLib.MainContext.default()
-    end = time.monotonic() + seconds
-    while not condition():
-        assert time.monotonic() < end, "timed out"
-        if not context.iteration(False):
-            time.sleep(0.005)
 
 
 @pytest.fixture(autouse=True)
@@ -149,8 +141,7 @@ def waiting_for_the_location(window):
 def opened(dialog):
     """libadwaita 1.5.0 forgets force_close() while the dialog slides in."""
     run_until(dialog.get_mapped)
-    end = time.monotonic() + 0.5
-    run_until(lambda: time.monotonic() > end)
+    run_for(0.5)
 
 
 def under_the_layer_picker(window):
@@ -339,8 +330,7 @@ def test_closing_a_window_leaves_the_next_one_working(open_window, app):
 def test_a_window_that_is_hidden_stays_whole(open_window):
     window = open_window()
     window.set_visible(False)
-    for _ in range(50):
-        GLib.MainContext.default().iteration(False)
+    run_for(0.1)
     assert not closing.closed(window)
     window.present()
     run_until(window.get_mapped)

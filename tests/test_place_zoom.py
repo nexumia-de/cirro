@@ -11,29 +11,14 @@ gi.require_version("Adw", "1")
 gi.require_version("Shumate", "1.0")
 gi.require_version("Xdp", "1.0")
 
-from gi.repository import GLib, Gtk, Shumate  # noqa: E402
+from gi.repository import Gtk, Shumate  # noqa: E402
 
 from cirro.place_zoom import LOCATION_ZOOM, PlaceZoom  # noqa: E402
+from tests.main_loop import run_until  # noqa: E402
 
 OVERVIEW = 5.8
 BERLIN = (52.52, 13.4)
 MUNICH = (48.14, 11.58)
-
-
-def until(condition):
-    """Run the main loop until `condition()`, 5 s at most."""
-    loop = GLib.MainLoop()
-    end = GLib.get_monotonic_time() + 5_000_000
-
-    def check():
-        if condition() or GLib.get_monotonic_time() > end:
-            loop.quit()
-            return GLib.SOURCE_REMOVE
-        return GLib.SOURCE_CONTINUE
-
-    GLib.timeout_add(5, check)
-    loop.run()
-    assert condition()
 
 
 @pytest.fixture
@@ -61,7 +46,7 @@ def shown(animated):
     viewport.set_zoom_level(OVERVIEW)
     window = Gtk.Window(child=simple_map, default_width=360, default_height=400)
     window.present()
-    until(lambda: shumate_map.get_width() > 0)
+    run_until(lambda: shumate_map.get_width() > 0)
     yield shumate_map, viewport, PlaceZoom(simple_map, OVERVIEW)
     window.destroy()
 
@@ -74,7 +59,7 @@ def is_at(viewport, place, zoom):
 def test_the_first_place_uses_the_default(shown):
     _, viewport, places = shown
     places.go_to(*BERLIN)
-    until(lambda: is_at(viewport, BERLIN, LOCATION_ZOOM))
+    run_until(lambda: is_at(viewport, BERLIN, LOCATION_ZOOM))
 
 
 @pytest.mark.parametrize("chosen, kept", [(6.2, 6.2), (10, 10), (12, 12), (4.5, OVERVIEW)])
@@ -96,13 +81,13 @@ def test_a_zoom_half_way_is_not_the_users(shown):
     """Another place is chosen, or the map dragged, during the move."""
     shumate_map, viewport, places = shown
     places.go_to(*BERLIN)
-    until(lambda: viewport.get_zoom_level() > OVERVIEW + 0.01)
+    run_until(lambda: viewport.get_zoom_level() > OVERVIEW + 0.01)
     assert viewport.get_zoom_level() < LOCATION_ZOOM - 0.01
     places.go_to(*MUNICH)
     shumate_map.stop_go_to()  # what a drag does
     assert viewport.get_zoom_level() < LOCATION_ZOOM - 0.01
     places.go_to(*BERLIN)
-    until(lambda: is_at(viewport, BERLIN, LOCATION_ZOOM))
+    run_until(lambda: is_at(viewport, BERLIN, LOCATION_ZOOM))
 
 
 def test_the_zoom_buttons_are_the_user(shown):
@@ -110,13 +95,13 @@ def test_the_zoom_buttons_are_the_user(shown):
     arrived = []
     shumate_map.connect("animation-completed", arrived.append)
     places.go_to(*BERLIN)
-    until(lambda: len(arrived) == 1)
+    run_until(lambda: len(arrived) == 1)
     shumate_map.zoom_out()
-    until(lambda: len(arrived) == 2)
+    run_until(lambda: len(arrived) == 2)
     chosen = viewport.get_zoom_level()
     assert chosen < LOCATION_ZOOM - 0.01
     places.go_to(*MUNICH)
-    until(lambda: is_at(viewport, MUNICH, chosen))
+    run_until(lambda: is_at(viewport, MUNICH, chosen))
 
 
 def test_the_window_uses_it_for_every_place(make, animated, monkeypatch, tmp_path):

@@ -4,7 +4,6 @@ does, and then nothing may hold it. What this does not show: the memory
 of a phone, and the GTK of the GNOME runtime."""
 
 import gc
-import time
 from pathlib import Path
 
 import pytest
@@ -19,20 +18,12 @@ from gi.repository import Adw, GLib, Gtk  # noqa: E402
 from cirro.layers import catalogue  # noqa: E402
 from cirro.layers.variant_row import VariantRow  # noqa: E402
 from cirro.warnings import cap  # noqa: E402
+from tests.main_loop import run_until  # noqa: E402
 from tests.widgets import descendants  # noqa: E402
 
 BERLIN = {"id": "berlin", "latitude": 52.52, "longitude": 13.4, "name": "Berlin"}
 CAP = next((Path(__file__).parent / "data" / "cap").glob("*.zip"))
 TIMES = 3
-
-
-def run_until(condition, seconds=5):
-    context = GLib.MainContext.default()
-    end = time.monotonic() + seconds
-    while not condition():
-        assert time.monotonic() < end, "timed out"
-        if not context.iteration(False):
-            time.sleep(0.005)
 
 
 @pytest.fixture
@@ -165,11 +156,12 @@ def test_a_closed_dialog_is_freed(window, show):
     freed = []
     for _ in range(TIMES):
         open_and_close(window, show, freed)
-    end = time.monotonic() + 2
-    while len(freed) < TIMES and time.monotonic() < end:
-        GLib.MainContext.default().iteration(False)
+
+    def all_freed():
         gc.collect()
-    assert len(freed) == TIMES
+        return len(freed) == TIMES
+
+    run_until(all_freed)
 
 
 def test_the_rows_of_an_open_picker_act(window):
