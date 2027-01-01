@@ -3,28 +3,26 @@ layer with its own time steps) and any number of overlays, which follow
 the base layer's time. Keeps the map's source note in step with them
 and remembers the choice (docs/map-layers.md). A new start opens with
 the radar, whatever base layer was shown last; the overlays come back
-(issue #150)."""
+(issue #150). The base layer's legend, the values under a tap and the
+map's area are in base_legend.py, tap_values.py and map_area.py."""
 
-import logging
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from gi.repository import GLib, GObject
+from gi.repository import GObject
 from phosh_toolkit.widgets import weakly
 
 from cirro.attribution import MapAttribution
-from cirro.geoserver import demo, timeaxis, wms
-from cirro.layers import catalogue, geometry, info, legend_data, settings
+from cirro.geoserver import demo, timeaxis
+from cirro.layers import catalogue, settings
+from cirro.layers.base_legend import BaseLegend
 from cirro.layers.cache import ImageCache
+from cirro.layers.map_area import MapArea
 from cirro.layers.station_view import StationView
+from cirro.layers.tap_values import TapValues
 from cirro.layers.view import LayerView
-from cirro.time_text import clock
 
-log = logging.getLogger(__name__)
-
-# Map moves settle for this long before new images are requested.
-DEBOUNCE_MS = 300
 # Steps fetched ahead of the selected one, for playback.
 PREFETCH = 4
 
@@ -66,9 +64,9 @@ class LayerManager(GObject.Object):
         self._pins = pins
         self._executor = ThreadPoolExecutor(max_workers=4, thread_name_prefix="layers")
         self._cache = ImageCache()
-        self._legends = {}
-        self._debounce = 0
-        self._closed = False
+        self._area = MapArea(simple_map, weakly(self._set_view))
+        self._legend = BaseLegend(self._executor, weakly(self._show_legend))
+        self._values = TapValues(self._executor)
         self._persist = persist
         self.base_id: str
         self.base_variant: int
@@ -77,8 +75,6 @@ class LayerManager(GObject.Object):
         self.base = None  # LayerView of a DWD base layer
         self.overlays = {}  # id → LayerView
         self._time = None
-        for prop in ("latitude", "longitude", "zoom-level", "rotation"):
-            self._viewport.connect(f"notify::{prop}", weakly(self._on_moved))
         self._set_base(self.base_id, self.base_variant, save=False)
         for layer_id, variant in overlays.items():
             self.set_overlay(layer_id, True, variant, save=False)
@@ -87,10 +83,8 @@ class LayerManager(GObject.Object):
     def close(self):
         """The window is closed for good: no more timers, requests and
         worker threads; answers on their way find nobody."""
-        self._closed = True
-        if self._debounce:
-            GLib.source_remove(self._debounce)
-            self._debounce = 0
+        for part in (self._area, self._legend, self._values):
+            part.close()
         for view in self.views():
             view.close()
         self._executor.shutdown(wait=False, cancel_futures=True)
@@ -153,9 +147,9 @@ class LayerManager(GObject.Object):
         self._map.insert_layer_behind(view.drawing, behind)
         view.connect("failed", lambda v, message: self.emit("failed", v.layer.title))
         view.connect("image", lambda *_: self.emit("ready"))
-        geometry_view = self._current_view()
-        if geometry_view:
-            view.set_view(geometry_view)
+        area = self._area.current()
+        if area:
+            view.set_view(area)
         return view
 
     def _drop(self, view):
@@ -223,38 +217,13 @@ class LayerManager(GObject.Object):
 
     # Map area
 
-    def _current_view(self):
-        width, height = self._map.get_width(), self._map.get_height()
-        if width <= 1 or height <= 1:
-            return None
-        return geometry.view(
-            self._viewport.get_latitude(),
-            self._viewport.get_longitude(),
-            self._viewport.get_zoom_level(),
-            width,
-            height,
-            self._map.get_scale_factor(),
-            self._viewport.get_rotation(),
-        )
-
-    def _on_moved(self, *_):
-        if self._closed:
-            return
-        if self._debounce:
-            GLib.source_remove(self._debounce)
-        self._debounce = GLib.timeout_add(DEBOUNCE_MS, self._apply_view)
-
-    def _apply_view(self):
-        self._debounce = 0
-        view = self._current_view()
-        if view:
-            for layer_view in self.views():
-                layer_view.set_view(view)
-        return GLib.SOURCE_REMOVE
+    def _set_view(self, view):
+        for layer_view in self.views():
+            layer_view.set_view(view)
 
     def resized(self, *_):
         """The window changed size (GTK widgets don't notify their own)."""
-        self._on_moved()
+        self._area.moved()
 
     def set_active(self, active):
         """Whether the window can be seen."""
@@ -280,88 +249,17 @@ class LayerManager(GObject.Object):
         self._attribution.set_layers(bool(self.views()), credits)
 
     def _load_legend(self):
-        if self.radar:
-            self.emit("legend", None)
-            return
-        layer, variant = self.base.layer, self.base.variant
-        key = (variant.wms[0], variant.style)
-        if key in self._legends:
-            self.emit("legend", self._legends[key])
-            return
-        self.emit("legend", None)
-        future = self._executor.submit(wms.fetch_legend, variant.wms[0], variant.style)
+        if self.base is None:
+            self._legend.clear()
+        else:
+            self._legend.load(self.base.layer, self.base.variant)
 
-        def done(f):
-            if self._closed:
-                return GLib.SOURCE_REMOVE
-            try:
-                legend = legend_data.parse(f.result(), layer.legend)
-            except Exception as error:
-                log.warning("%s: legend: %s", variant.wms[0], error)
-                legend = None
-            if legend and layer.unit:
-                legend = legend_data.Legend(legend.kind, legend.entries, layer.unit)
-            self._legends[key] = legend
-            if self.base is not None and self.base.variant == variant:
-                self.emit("legend", legend)
-            return GLib.SOURCE_REMOVE
+    def _show_legend(self, legend):
+        self.emit("legend", legend)
 
-        future.add_done_callback(lambda f: GLib.idle_add(done, f, priority=GLib.PRIORITY_DEFAULT))
-
-    def value_at(self, latitude, longitude, callback, limit=2):
-        """callback(layer title, value and time) for each of up to `limit`
+    def value_at(self, latitude, longitude, method, limit=2):
+        """method(layer title, value and time) for each of up to `limit`
         shown layers that can tell their value under a point, the base
-        layer first. Returns whether any was asked."""
-        asked = 0
-        for view in self.views():
-            if asked >= limit:
-                break
-            if view.layer.value is None or view.caps is None:
-                continue
-            if isinstance(view, StationView):
-                text = view.describe_at(latitude, longitude)
-                if text:
-                    asked += 1
-                    when = f" · {clock(view.time)}" if view.time else ""
-                    GLib.idle_add(
-                        lambda title=view.layer.title, t=f"{text}{when}": (
-                            callback(title, t),
-                            GLib.SOURCE_REMOVE,
-                        )[1],
-                        priority=GLib.PRIORITY_DEFAULT,
-                    )
-                continue
-            time_ = None if view.timeless else view.time
-            if not view.timeless and time_ is None:
-                continue
-            url = wms.feature_info_url(
-                view.variant.wms,
-                latitude,
-                longitude,
-                time_,
-                view.variant.cql,
-                view.caps.reference_time,
-                view.layer.value.fields,
-                view.variant.dims,
-            )
-            future = self._executor.submit(wms.fetch_feature_info, url)
-            future.add_done_callback(
-                lambda f, layer=view.layer, t=time_: GLib.idle_add(
-                    self._value_done, f, layer, t, callback, priority=GLib.PRIORITY_DEFAULT
-                )
-            )
-            asked += 1
-        return asked > 0
-
-    def _value_done(self, future, layer, time_, callback):
-        if self._closed:
-            return GLib.SOURCE_REMOVE
-        try:
-            text = info.describe(layer.value, future.result())
-        except Exception as error:
-            log.warning("%s: value: %s", layer.id, error)
-            text = None
-        if text:
-            when = f" · {clock(time_)}" if time_ is not None else ""
-            callback(layer.title, f"{text}{when}")
-        return GLib.SOURCE_REMOVE
+        layer first (cirro/layers/tap_values.py). Returns whether any was
+        asked."""
+        return self._values.ask(self.views(), latitude, longitude, method, limit)
