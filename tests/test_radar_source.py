@@ -1,6 +1,8 @@
 """RadarSource refresh cycle with the downloads replaced by recorded
 members (see test_frames.py), driven by a GLib main loop."""
 
+import io
+import tarfile
 import urllib.error
 from datetime import timedelta
 from pathlib import Path
@@ -12,6 +14,7 @@ gi = pytest.importorskip("gi")
 from test_frames import STEP, T0, member  # noqa: E402
 
 from cirro import frames, radar_source, source  # noqa: E402
+from tests.local_server import serving  # noqa: E402
 from tests.main_loop import run_pending, run_until  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -72,6 +75,41 @@ def test_refresh_cycle(fake_dwd, tmp_path):
     run_until(lambda: not rs.loading)
     assert calls == ["poll", "tar 2115"]
     assert rs.store.analysis_time == T0 + STEP
+
+
+def test_filling_the_past_hour_takes_one_connection(tmp_path):
+    """Issue #209: each of the 26 requests had its own, with a handshake."""
+    analyses = [T0 - i * STEP for i in range(13)]
+    tars = {}
+    for analysis in analyses:
+        buffer = io.BytesIO()
+        with tarfile.open(fileobj=buffer, mode="w", format=tarfile.USTAR_FORMAT) as tar:
+            for lead in (0, 5) if analysis == T0 else (0,):
+                name, data = member(analysis, lead)
+                info = tarfile.TarInfo(name)
+                info.size = len(data)
+                tar.addfile(info, io.BytesIO(data))
+        tars["/" + source.tar_url(analysis, "")] = buffer.getvalue()
+    tars["/" + source.LATEST] = tars["/" + source.tar_url(T0, "")]
+
+    def answer(handler):
+        data = tars[handler.path]
+        if wanted := handler.headers.get("Range"):
+            first, last = map(int, wanted.removeprefix("bytes=").split("-"))
+            handler.reply(206, data[first : last + 1])
+        else:
+            handler.reply(200, data)
+
+    with serving(answer) as server:
+        store = frames.FrameStore(tmp_path)
+        rs = radar_source.RadarSource(store, server.url, lambda: T0 + timedelta(minutes=4))
+        rs.start()
+        run_until(lambda: not rs.loading)
+        rs.stop()
+        assert not store.missing_past()
+        assert len(server.requests) == 26
+        assert server.opened == 1
+        assert server.closed.acquire(timeout=5)  # with the worker thread
 
 
 def test_stale_and_failure(fake_dwd, tmp_path, monkeypatch):

@@ -21,6 +21,7 @@ python.install_sources(
   'cirro/back_to_now.py',
   'cirro/banner_box.py',
   'cirro/colors.py',
+  'cirro/connections.py',
   'cirro/data_saver.py',
   'cirro/decoding.py',
   'cirro/dmi.py',

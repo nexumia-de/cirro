@@ -25,7 +25,7 @@ gi.require_version("Xdp", "1.0")
 from gi.repository import GLib, Gtk  # noqa: E402
 from phosh_toolkit import closing, collector  # noqa: E402
 
-from cirro import nowcast  # noqa: E402
+from cirro import connections, nowcast  # noqa: E402
 from cirro import window as window_module  # noqa: E402
 from cirro.nominatim import GEOCODER  # noqa: E402
 from cirro.places import PlaceStore  # noqa: E402
@@ -51,7 +51,8 @@ def offline(monkeypatch, caplog):
             raise urllib.error.URLError("offline")
         return urlopen(request, *args, **kwargs)
 
-    monkeypatch.setattr(urllib.request, "urlopen", opened)
+    monkeypatch.setattr(urllib.request, "urlopen", opened)  # the place names
+    monkeypatch.setattr(connections, "urlopen", opened)
 
 
 @pytest.fixture
