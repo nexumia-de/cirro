@@ -180,6 +180,38 @@ def test_unusable_default_is_the_own_location(tmp_path, default):
     assert [p.id for p in PlaceStore(path).places()] == ["b"]
 
 
+def test_default_and_id_as_numbers_still_match(tmp_path):
+    path = tmp_path / "places.json"
+    path.write_text(json.dumps({"version": 1, "default": 5, "places": [{**GOOD, "id": 5}]}))
+    store = PlaceStore(path)
+    assert store.default is store.places()[0]
+
+
+@pytest.mark.parametrize("text", ['{"version": 1, "places": [5]}', "[]"])
+def test_a_broken_file_is_not_overwritten_before_it_is_kept(tmp_path, text):
+    path = tmp_path / "places.json"
+    path.write_text(text)
+    bad = tmp_path / "places.json.bad"
+    bad.mkdir()  # stands in for a full disk: the file cannot be kept
+    store = PlaceStore(path)
+    store.add(1.0, 2.0)
+    assert path.read_text() == text
+    bad.rmdir()
+    store.add(3.0, 4.0)
+    assert bad.read_text() == text
+    assert len(PlaceStore(path).places()) == 2
+
+
+def test_saving_goes_on_when_the_broken_file_is_gone(tmp_path):
+    path = tmp_path / "places.json"
+    path.write_text("[]")
+    (tmp_path / "places.json.bad").mkdir()
+    store = PlaceStore(path)
+    path.unlink()
+    store.add(1.0, 2.0)
+    assert len(PlaceStore(path).places()) == 1
+
+
 def test_names_of_the_wrong_shape_keep_the_place(tmp_path):
     path = tmp_path / "places.json"
     names = {"name": None, "default_name": "A\ud800"}

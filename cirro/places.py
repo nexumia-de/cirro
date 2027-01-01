@@ -141,6 +141,8 @@ class PlaceStore(GObject.Object):
         self._default = OWN
         # The location portal is started at launch once it gave a fix.
         self.location_enabled = False
+        # False while a broken file could not be kept as `.bad`.
+        self._set_aside = True
         self._load()
 
     # Reading and writing
@@ -160,16 +162,16 @@ class PlaceStore(GObject.Object):
             log.warning("%s unreadable, starting without places: %s", self.path, error)
             data = {}
             if not self.read_only:
-                set_aside(self.path)
+                self._set_aside = set_aside(self.path)
         places, complete = self._read_places(data)
         if not complete and not self.read_only:
             # The next save writes only what could be read.
-            set_aside(self.path, copy=True)
+            self._set_aside = set_aside(self.path, copy=True)
         self.model.splice(0, 0, places)
         for place in places:
             self._watch(place)
-        default = data.get("default")
-        self._default = str(default) if any(place.id == default for place in places) else OWN
+        default = _text(data.get("default"))
+        self._default = default if any(place.id == default for place in places) else OWN
         self.location_enabled = bool(data.get("location_enabled", False))
 
     @staticmethod
@@ -207,7 +209,10 @@ class PlaceStore(GObject.Object):
         self.save()
 
     def save(self):
-        if not self.read_only:
+        if not self._set_aside:
+            # Writing now would lose what could not be read.
+            self._set_aside = not self.path.exists() or set_aside(self.path, copy=True)
+        if self._set_aside and not self.read_only:
             data = {
                 "version": VERSION,
                 "default": self._default,

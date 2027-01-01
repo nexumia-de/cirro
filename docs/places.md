@@ -104,7 +104,9 @@ There is no GTK in the model, so it is tested without a display
   (no id, coordinates that are no numbers or not on the globe) is
   skipped, and the file is first copied to `places.json.bad`
   (`cirro/set_aside.py`), because the next save writes only what could
-  be read. A newer `.bad` replaces an older one.
+  be read. A newer `.bad` replaces an older one. While the file cannot
+  be kept as `.bad` (a full disk), nothing is saved over it; every save
+  tries again.
 - The file also holds the default place (`default`, an id) and
   `location_enabled`.
 
