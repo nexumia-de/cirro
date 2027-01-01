@@ -1,7 +1,7 @@
-"""Map layers in the window: the "Layers" button on the map, the time
-bar while a DWD base layer is shown, the legend below the map and the
-value under a tap. The window keeps the radar; this switches between
-the radar's timeline and a layer's (docs/map-layers.md)."""
+"""Map layers in the window: the "Layers" button, the time bar while a
+DWD base layer is shown, the legend below the map and the value under a
+tap. The window keeps the radar and decides whose time the bar shows
+(cirro/window/timeline.py, docs/map-layers.md)."""
 
 import gi
 
@@ -17,7 +17,7 @@ from cirro.layers.manager import LayerManager  # noqa: E402
 from cirro.layers.overlay_notes import OverlayNotes  # noqa: E402
 from cirro.layers.picker import LayerPicker  # noqa: E402
 from cirro.radar_status import LAYER_FAILED, LAYER_LOADING, LAYER_NO_DATA  # noqa: E402
-from cirro.timebar import updated  # noqa: E402
+from cirro.time_text import updated  # noqa: E402
 
 LAYERS_ICON = "de.nexumia.Cirro-layers-symbolic"
 
@@ -32,7 +32,6 @@ def shown_title(layer, variant):
 class LayerControl:
     def __init__(
         self,
-        window,
         simple_map,
         radar_layer,
         pins,
@@ -40,20 +39,19 @@ class LayerControl:
         radar_legend,
         legend_box,
         toasts,
-        radar_timeline,
         persist=True,
+        attribution=None,
     ):
-        """`radar_timeline()` gives (entries, analysis time) of the radar,
-        to put back on the time bar when the radar is chosen again."""
-        self._window = window
+        """`timebar` shows the steps of a DWD base layer while one is
+        chosen; the radar's frames on it are the window's. `self.button`
+        opens the picker: the window places it."""
         self._timebar = timebar
         self._radar_legend = radar_legend
         self._legend_box = legend_box
         self._toasts = toasts
-        self._radar_timeline = radar_timeline
         self._map = simple_map
         self._failed_toast = None
-        self.manager = LayerManager(simple_map, radar_layer, pins, persist)
+        self.manager = LayerManager(simple_map, radar_layer, pins, persist, attribution)
         self.manager.connect("changed", self._on_changed)
         self.manager.connect("legend", self._on_legend)
         self.manager.connect("overlays", self._on_overlays)
@@ -64,20 +62,15 @@ class LayerControl:
         self.overlay_notes = OverlayNotes()
         self.overlay_notes.connect("remove", weakly(self._on_remove))
         legend_box.append(self.overlay_notes)
-        for prop in ("default-width", "default-height", "maximized", "fullscreened"):
-            window.connect(f"notify::{prop}", weakly(self.manager.resized))
-        window.connect("map", weakly(self.manager.resized))
 
-        # Thumb reach: at the end of the time bar, in the bottom bar.
-        button = Gtk.Button(
+        self.button = Gtk.Button(
             icon_name=LAYERS_ICON,
             tooltip_text="Map Layers",
             css_classes=["circular", "flat", "cirro-touch"],
             valign=Gtk.Align.CENTER,
             action_name="win.layers",
         )
-        button.update_property([Gtk.AccessibleProperty.LABEL], ["Map Layers"])
-        timebar.append(button)
+        self.button.update_property([Gtk.AccessibleProperty.LABEL], ["Map Layers"])
 
         click = Gtk.GestureClick()
         click.connect("released", weakly(self._on_tap))
@@ -99,8 +92,8 @@ class LayerControl:
     def _on_remove(self, _notes, layer_id):
         self.manager.set_overlay(layer_id, False)
 
-    def present_picker(self):
-        LayerPicker(self.manager).present(self._window)
+    def present_picker(self, parent):
+        LayerPicker(self.manager).present(parent)
 
     def show_layer(self, spec):
         """`id` or `id:variant`: as base layer, or switch an overlay on."""
@@ -117,10 +110,8 @@ class LayerControl:
     def _on_changed(self, manager):
         self._radar_legend.set_visible(manager.radar)
         if manager.radar:
+            # The radar's frames: cirro/window/radar_view.py.
             self.legend.set_legend(None)
-            entries, t0 = self._radar_timeline()
-            if entries:
-                self._timebar.set_frames(entries, t0)
             return
         steps, current = manager.steps()
         if steps:

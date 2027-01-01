@@ -2,7 +2,7 @@
 
 import numpy as np
 
-from cirro.radar import NODATA
+from cirro.radar_frame import NODATA
 
 # Lower bound in mm/h and colour of each class; below the first bound the
 # overlay is transparent. Blue → green → yellow → red → magenta, the usual

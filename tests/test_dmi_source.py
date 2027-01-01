@@ -97,12 +97,30 @@ class Dmi:
         self.calls.clear()
 
 
+class FakeGLib:
+    """GLib with the timer of `service`."""
+
+    def __init__(self, service):
+        self.timeout_add_seconds = service.add_timer
+        self.source_remove = service.remove_timer
+
+    def __getattr__(self, name):
+        return getattr(GLib, name)
+
+
 @pytest.fixture
 def service(tmp_path, monkeypatch):
     service = Dmi(tmp_path)
-    monkeypatch.setattr(dmi_source.GLib, "timeout_add_seconds", service.add_timer)
-    monkeypatch.setattr(dmi_source.GLib, "source_remove", service.remove_timer)
+    # For this module only: in GLib itself the fake would also take the
+    # timers of others, e.g. of a window an earlier test closed.
+    monkeypatch.setattr(dmi_source, "GLib", FakeGLib(service))
     return service
+
+
+def test_the_fake_timer_is_only_the_sources(service):
+    other = GLib.timeout_add_seconds(3600, lambda: GLib.SOURCE_REMOVE)
+    assert GLib.source_remove(other)
+    assert not service.timers
 
 
 def test_start_fetches_once(service):

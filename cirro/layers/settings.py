@@ -1,23 +1,17 @@
 """The chosen map layers, kept in settings.ini next to the playback
 speed: the base layer with its variant and the overlays with theirs."""
 
-import contextlib
-import logging
-
 from gi.repository import GLib
 
+from cirro import settings_file
 from cirro.layers import catalogue
-from cirro.timebar import SETTINGS
-
-log = logging.getLogger(__name__)
+from cirro.settings_file import SETTINGS
 
 
 def load(path=SETTINGS):
     """(base id, base variant, {overlay id: variant})."""
-    keyfile = GLib.KeyFile()
-    try:
-        keyfile.load_from_file(str(path), GLib.KeyFileFlags.NONE)
-    except GLib.Error:
+    keyfile = settings_file.read(path)
+    if keyfile is None:
         return catalogue.RADAR, 0, {}
 
     def read(name, default):
@@ -48,14 +42,9 @@ def load(path=SETTINGS):
 
 
 def save(base, variant, overlays, path=SETTINGS):
-    keyfile = GLib.KeyFile()
-    with contextlib.suppress(GLib.Error):
-        keyfile.load_from_file(str(path), GLib.KeyFileFlags.KEEP_COMMENTS)
-    keyfile.set_string("layers", "base", base)
-    keyfile.set_string("layers", "base-variant", str(variant))
-    keyfile.set_string("layers", "overlays", ";".join(f"{k}:{v}" for k, v in overlays.items()))
-    try:
-        path.parent.mkdir(parents=True, exist_ok=True)
-        keyfile.save_to_file(str(path))
-    except (OSError, GLib.Error) as error:
-        log.warning("cannot save %s: %s", path, error)
+    def change(keyfile):
+        keyfile.set_string("layers", "base", base)
+        keyfile.set_string("layers", "base-variant", str(variant))
+        keyfile.set_string("layers", "overlays", ";".join(f"{k}:{v}" for k, v in overlays.items()))
+
+    settings_file.edit(change, path)

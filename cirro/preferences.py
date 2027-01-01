@@ -9,8 +9,8 @@ gi.require_version("Gtk", "4.0")
 from gi.repository import Adw, GLib, Gtk  # noqa: E402
 from phosh_toolkit.style import style_row  # noqa: E402
 
-from cirro.settings_file import load_string, save_string  # noqa: E402
-from cirro.timebar import SETTINGS, SPEEDS  # noqa: E402
+from cirro.playback_speed import SPEEDS  # noqa: E402
+from cirro.settings_file import SETTINGS, load_string, save_string  # noqa: E402
 
 # Group and key of the style in settings.ini.
 STYLE_KEY = ("appearance", "style")

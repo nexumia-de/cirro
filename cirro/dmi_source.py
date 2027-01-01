@@ -19,14 +19,14 @@ import re
 import threading
 import urllib.error
 import urllib.parse
-import urllib.request
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-from gi.repository import GLib, GObject
+from gi.repository import GLib
 
-from cirro import USER_AGENT
+from cirro import fetch
 from cirro.frames import PAST, FrameStore
+from cirro.source_base import Source
 
 log = logging.getLogger(__name__)
 
@@ -50,10 +50,8 @@ def _now():
     return datetime.now(UTC)
 
 
-def _get(url, timeout=30):
-    request = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        return response.read()
+def _get(url):
+    return fetch.get(url).body
 
 
 def items_url(now):
@@ -75,15 +73,7 @@ def scans(body):
     return sorted(found, key=lambda item: item[1])
 
 
-class DmiSource(GObject.Object):
-    __gsignals__ = {
-        "changed": (GObject.SignalFlags.RUN_FIRST, None, ()),
-        "failed": (GObject.SignalFlags.RUN_FIRST, None, (str, bool)),
-    }
-
-    loading = GObject.Property(type=bool, default=False)
-    stale = GObject.Property(type=bool, default=False)
-
+class DmiSource(Source):
     def __init__(self, store=None, now=_now, get=_get):
         super().__init__()
         self.store = store or FrameStore(CACHE, names=NAMES)
@@ -92,6 +82,7 @@ class DmiSource(GObject.Object):
         self._active = False
         self._metered = False  # fetch less often
         self._fetched = None  # when the last fetch finished
+        self.provider = "dmi"
         self._timer = 0  # runs while active
 
     def start(self):

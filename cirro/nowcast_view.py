@@ -12,7 +12,7 @@ from cirro import colors, nowcast  # noqa: E402
 from cirro.radar_status import NO_DATA  # noqa: E402
 from cirro.sampling import Sampling  # noqa: E402
 from cirro.time_axis import Axis  # noqa: E402
-from cirro.timebar import clock  # noqa: E402
+from cirro.time_text import clock  # noqa: E402
 
 # Time axis of the chart, in minutes relative to the analysis time.
 FIRST, LAST, STEP = -60, 120, 5

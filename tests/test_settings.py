@@ -6,8 +6,8 @@ pytest.importorskip("h5py")
 gi = pytest.importorskip("gi")
 gi.require_version("Gtk", "4.0")
 
+from cirro.playback_speed import load_speed, save_speed  # noqa: E402
 from cirro.settings_file import load_bool, load_string, save_bool, save_string  # noqa: E402
-from cirro.timebar import load_speed, save_speed  # noqa: E402
 
 
 def test_speed_round_trip(tmp_path):

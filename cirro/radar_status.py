@@ -3,7 +3,7 @@ persistent states (no data, data out of date) and the texts of the
 short-lived failure toasts. Short enough for 360 px
 (docs/radar-architecture.md, "Refresh cycle")."""
 
-from cirro.timebar import clock
+from cirro.time_text import clock
 
 NO_DATA = "No radar data"
 RELOAD_FAILED = "Reload failed"

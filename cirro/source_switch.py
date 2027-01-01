@@ -1,29 +1,16 @@
 """One radar source for the window that switches between providers by
 the selected place: DWD's RV, or DMI's composite in Denmark (issue #11).
-It forwards the API of RadarSource (store, loading, stale, changed,
-failed, start, set_active, refresh, set_metered) to the current one;
-stop() is for all of them."""
+It forwards the contract of a source (cirro/source_base.py) to the
+current one; stop() is for all of them."""
 
 from typing import Any
 
 from gi.repository import GObject
 
-ATTRIBUTION = {
-    "dwd": "Based on data from Deutscher Wetterdienst",
-    "dmi": "Radar: DMI, converted to rain rates (CC BY 4.0)",
-}
+from cirro.source_base import Source
 
 
-class SourceSwitch(GObject.Object):
-    __gsignals__ = {
-        "changed": (GObject.SignalFlags.RUN_FIRST, None, ()),
-        "failed": (GObject.SignalFlags.RUN_FIRST, None, (str, bool)),
-    }
-
-    loading = GObject.Property(type=bool, default=False)
-    stale = GObject.Property(type=bool, default=False)
-    provider = GObject.Property(type=str, default="dwd")
-
+class SourceSwitch(Source):
     def __init__(self, sources):
         """`sources`: {provider name: source or a function making one}."""
         super().__init__()

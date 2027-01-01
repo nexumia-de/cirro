@@ -13,15 +13,15 @@ from datetime import datetime, timedelta
 from gi.repository import GLib, GObject
 from phosh_toolkit.widgets import weakly
 
+from cirro.attribution import MapAttribution
 from cirro.layers import catalogue, demo, geometry, info, legend_data, settings, timeaxis, wms
 from cirro.layers.cache import ImageCache
 from cirro.layers.station_view import StationView
 from cirro.layers.view import LayerView
-from cirro.timebar import clock
+from cirro.time_text import clock
 
 log = logging.getLogger(__name__)
 
-SOURCE_NOTE = "Based on data from Deutscher Wetterdienst"
 # Map moves settle for this long before new images are requested.
 DEBOUNCE_MS = 300
 # Steps fetched ahead of the selected one, for playback.
@@ -51,12 +51,13 @@ class LayerManager(GObject.Object):
         "failed": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
     }
 
-    def __init__(self, simple_map, radar_layer, pins, persist=True):
+    def __init__(self, simple_map, radar_layer, pins, persist=True, attribution=None):
         """`persist`: read and save the choice (not with recorded demo
-        data, which screenshots use)."""
+        data, which screenshots use). `attribution`: the map's source
+        note (cirro/attribution.py), told which layers are shown."""
         super().__init__()
         self._map = simple_map.get_map()
-        self._license = simple_map.get_license()
+        self._attribution = attribution or MapAttribution(simple_map.get_license())
         self._viewport = simple_map.get_viewport()
         self._radar_layer = radar_layer
         self._pins = pins
@@ -272,7 +273,7 @@ class LayerManager(GObject.Object):
             for credit in view.layer.credits:
                 if credit not in credits:
                     credits.append(credit)
-        self._license.set_extra_text(" · ".join([SOURCE_NOTE] + credits))
+        self._attribution.set_layers(bool(self.views()), credits)
 
     def _load_legend(self):
         if self.radar:

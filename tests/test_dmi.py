@@ -23,7 +23,7 @@ PROJDEF = "+proj=stere +ellps=WGS84 +lat_0=56 +lon_0=10.5666 +lat_ts=56"
 
 def test_oblique_stereographic_matches_proj():
     pyproj = pytest.importorskip("pyproj")
-    ours = projection.stereographic(radar.parse_projdef(PROJDEF))
+    ours = projection.stereographic(projection.parse_projdef(PROJDEF))
     lon = np.array([3.0, 20.735, 4.379, 18.893, 12.57, 10.0])
     lat = np.array([60.0, 59.828, 52.294, 52.159, 55.68, 56.0])
     x, y = ours.forward(lon, lat)
@@ -60,7 +60,7 @@ def test_z_r_relation():
 
 def test_grid_corners_are_cell_centres():
     # UL (3 E, 60 N) and LR lie 1983 × 1727 cells apart.
-    stere = projection.stereographic(radar.parse_projdef(PROJDEF))
+    stere = projection.stereographic(projection.parse_projdef(PROJDEF))
     (ulx, uly), (lrx, lry) = stere.forward(3.0, 60.0), stere.forward(18.89328087, 52.15916121)
     assert round((lrx - ulx) / 500) == 1983 and round((uly - lry) / 500) == 1727
 
@@ -143,6 +143,22 @@ def test_source_switch():
     assert switch.stale
     switch.refresh()
     assert "refresh" in dmi_.calls and "refresh" not in dwd.calls
+
+
+def test_every_source_keeps_the_contract_the_window_uses(tmp_path):
+    """The window asks none of them what it is."""
+    from cirro import radar_source
+    from cirro.source_base import Source
+
+    recorded = radar_source.demo(tmp_path)
+    denmark = dmi_source.DmiSource(store=object())
+    switch = SourceSwitch({"dwd": recorded, "dmi": lambda: denmark})
+    for source in (recorded, denmark, switch):
+        assert isinstance(source, Source)
+    assert (recorded.provider, denmark.provider) == ("dwd", "dmi")
+    recorded.set_provider("dmi")  # recorded data has one radar
+    assert recorded.provider == "dwd"
+    denmark.set_metered(True)
 
 
 def test_stopping_the_switch_stops_every_source_it_made():

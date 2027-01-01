@@ -9,31 +9,41 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Adw", "1")
 gi.require_version("Shumate", "1.0")
 from gi.repository import Adw, Gdk, Gio, GLib, Gtk, Shumate  # noqa: E402
-from phosh_toolkit import feedback, http, release_notes, style, whats_new  # noqa: E402
+from phosh_toolkit import feedback, http, style, whats_new  # noqa: E402
 
 from cirro import (  # noqa: E402
     APP_ID,
     NAME,
     NIGHTLY,
     REPO,
-    REPO_URL,
-    SUPPORT_URL,
     USER_AGENT,
     VERSION_LABEL,
+    about,
     decoding,
 )
 from cirro.data_saver import DataSaver, load_enabled, save_enabled  # noqa: E402
 from cirro.notify import background  # noqa: E402
 from cirro.notify.watcher import Watcher  # noqa: E402
+from cirro.playback_speed import load_speed, save_speed  # noqa: E402
 from cirro.preferences import STYLE_KEY, PreferencesDialog  # noqa: E402
 from cirro.settings_file import load_bool, load_string, save_bool  # noqa: E402
-from cirro.timebar import load_speed, save_speed  # noqa: E402
 from cirro.warnings.source import WarningSource  # noqa: E402
 from cirro.window import Window  # noqa: E402
 
 # The release notes of a run from the source tree; the installed app
 # reads its installed metainfo.
 SOURCE_METAINFO = Path(__file__).resolve().parent.parent / "data" / "de.nexumia.Cirro.metainfo.xml"
+
+
+SHORTCUTS = {
+    "app.quit": ["<Control>q"],
+    "app.preferences": ["<Control>comma"],
+    "app.step-time(1)": ["<Control>Right"],
+    "app.step-time(-1)": ["<Control>Left"],
+    "win.search": ["<Control>f"],
+    "win.layers": ["<Control>l"],
+    "win.reload": ["<Control>r", "F5"],
+}
 
 
 class Application(Adw.Application):
@@ -54,9 +64,9 @@ class Application(Adw.Application):
         self.warnings = None
         self.data_saver = None
         self.watcher = None
-        about = Gio.SimpleAction.new("about", None)
-        about.connect("activate", self._on_about)
-        self.add_action(about)
+        about_ = Gio.SimpleAction.new("about", None)
+        about_.connect("activate", self._on_about)
+        self.add_action(about_)
         quit_ = Gio.SimpleAction.new("quit", None)
         quit_.connect("activate", lambda *_: self.quit())
         self.add_action(quit_)
@@ -66,7 +76,7 @@ class Application(Adw.Application):
         step = Gio.SimpleAction.new("step-time", GLib.VariantType("i"))
         step.connect("activate", self._on_step_time)
         self.add_action(step)
-        # app.playback-speed(f): radar playback speed factor (timebar.SPEEDS),
+        # app.playback-speed(f): radar playback speed factor (playback_speed.SPEEDS),
         # set in the preferences, kept across starts.
         speed = Gio.SimpleAction.new_stateful(
             "playback-speed", GLib.VariantType("d"), GLib.Variant("d", load_speed())
@@ -97,14 +107,12 @@ class Application(Adw.Application):
         # a map layer (base or overlay, "radar" for the radar), for
         # screenshots and testing (docs/map-layers.md).
         layers = Gio.SimpleAction.new("layers", None)
-        layers.connect(
-            "activate", lambda *_: self._window_call(lambda w: w.layers.present_picker())
-        )
+        layers.connect("activate", lambda *_: self._window_call(lambda w: w.show_layer_picker()))
         self.add_action(layers)
         show_layer = Gio.SimpleAction.new("show-layer", GLib.VariantType("s"))
         show_layer.connect(
             "activate",
-            lambda _, value: self._window_call(lambda w: w.layers.show_layer(value.unpack())),
+            lambda _, value: self._window_call(lambda w: w.show_layer(value.unpack())),
         )
         self.add_action(show_layer)
         # app.report-problem: issue through the user's token or GitHub's form
@@ -119,10 +127,13 @@ class Application(Adw.Application):
         # app.whats-new: what the last updates brought; do_activate shows
         # a toast after an update (docs/release-channels.md).
         self.whats_new = whats_new.install(self, source=SOURCE_METAINFO)
-        self.set_accels_for_action("app.quit", ["<Control>q"])
-        self.set_accels_for_action("app.preferences", ["<Control>comma"])
-        self.set_accels_for_action("app.step-time(1)", ["<Control>Right"])
-        self.set_accels_for_action("app.step-time(-1)", ["<Control>Left"])
+        self.install_shortcuts()
+
+    def install_shortcuts(self):
+        """The window's as well: its main menu shows only the shortcuts
+        set before the menu is built."""
+        for action, keys in SHORTCUTS.items():
+            self.set_accels_for_action(action, keys)
 
     def do_startup(self):
         Adw.Application.do_startup(self)
@@ -198,7 +209,7 @@ class Application(Adw.Application):
         window = self.props.active_window
         if window is None:
             window = Window(self)
-            window.timebar.set_speed(self.lookup_action("playback-speed").get_state().unpack())
+            window.set_speed(self.lookup_action("playback-speed").get_state().unpack())
             if NIGHTLY:
                 # libadwaita's striped header bar for development builds.
                 window.add_css_class("devel")
@@ -212,7 +223,7 @@ class Application(Adw.Application):
 
     def _on_step_time(self, action, frames):
         if self.props.active_window:
-            self.props.active_window.timebar.step(frames.unpack())
+            self.props.active_window.step_time(frames.unpack())
 
     def _on_preferences(self, *_):
         window = self.props.active_window
@@ -226,94 +237,24 @@ class Application(Adw.Application):
 
     def _on_show_places(self, *_):
         if self.props.active_window:
-            self.props.active_window.split.set_show_content(False)
+            self.props.active_window.show_places()
 
     def _on_save_mobile_data(self, action, value):
         action.set_state(value)
         save_enabled(value.unpack())
-        for window in self.get_windows():
-            if hasattr(window, "data_saver"):
-                window.data_saver.set_enabled(value.unpack())
+        # The application's own, which the windows and the notifications
+        # share: also without a window.
+        if self.data_saver is not None:
+            self.data_saver.set_enabled(value.unpack())
 
     def _on_playback_speed(self, action, value):
         action.set_state(value)
         save_speed(value.unpack())
         if self.props.active_window:
-            self.props.active_window.timebar.set_speed(value.unpack())
+            self.props.active_window.set_speed(value.unpack())
 
     def _on_about(self, *_):
-        dialog = Adw.AboutDialog(
-            application_name=NAME,
-            application_icon=APP_ID,
-            version=VERSION_LABEL,
-            developer_name="suitably",
-            website=REPO_URL,
-            issue_url=feedback.issue_url(REPO, VERSION_LABEL),
-            license_type=Gtk.License.AGPL_3_0,
-            comments="Rain radar with a 2-hour forecast. Not affiliated "
-            "with the Deutscher Wetterdienst.",
-        )
-        # "What's New" from the metainfo, the same text GNOME Software shows.
-        release_notes.add_to(dialog, APP_ID, SOURCE_METAINFO)
-        dialog.add_link("Support Development", SUPPORT_URL)
-        dialog.add_legal_section(
-            "Weather Data",
-            "Based on data from Deutscher Wetterdienst, gridded data reproduced graphically",
-            Gtk.License.CUSTOM,
-            "Radar composites reprojected and coloured by Weather Radar "
-            "(Cirro). Licensed "
-            "under <a href='https://creativecommons.org/licenses/by/4.0/'>"
-            "CC BY 4.0</a>.",
-        )
-        dialog.add_legal_section(
-            "Radar for Denmark",
-            "Based on data from DMI (Danmarks Meteorologiske Institut)",
-            Gtk.License.CUSTOM,
-            "Reflectivity composites converted to rain rates, reprojected "
-            "and coloured by Weather Radar (Cirro). Licensed under "
-            "<a href='https://creativecommons.org/licenses/by/4.0/'>"
-            "CC BY 4.0</a>.",
-        )
-        dialog.add_legal_section(
-            "Map Layers",
-            "Based on data from Deutscher Wetterdienst",
-            Gtk.License.CUSTOM,
-            "Weather maps from the Deutscher Wetterdienst's map service, "
-            "shown unchanged, under "
-            "<a href='https://creativecommons.org/licenses/by/4.0/'>"
-            "CC BY 4.0</a>. Warning, pollen and health weather areas: "
-            "© GeoBasis-DE / BKG. Satellite images and lightning from "
-            "satellite: © EUMETSAT.",
-        )
-        dialog.add_legal_section(
-            "Map Data",
-            "© OpenStreetMap contributors",
-            Gtk.License.CUSTOM,
-            "Available under the <a href='https://www.openstreetmap.org/"
-            "copyright'>Open Database License</a>. Place names and search "
-            "by Nominatim.",
-        )
-        # Bundled libraries (docs/dependencies.md); full licence texts are
-        # in /app/share/licenses/de.nexumia.Cirro/.
-        for name, holder, license_type, text in (
-            ("libshumate", "© The libshumate authors", Gtk.License.LGPL_2_1, None),
-            (
-                "protobuf-c",
-                "© Dave Benson and the protobuf-c authors",
-                Gtk.License.CUSTOM,
-                "BSD-2-Clause",
-            ),
-            (
-                "NumPy",
-                "© NumPy Developers",
-                Gtk.License.CUSTOM,
-                "BSD-3-Clause; includes code under 0BSD, MIT, Zlib and CC0-1.0.",
-            ),
-            ("h5py", "© Andrew Collette and contributors", Gtk.License.CUSTOM, "BSD-3-Clause"),
-            ("HDF5", "© The HDF Group", Gtk.License.CUSTOM, "BSD-3-Clause"),
-        ):
-            dialog.add_legal_section(name, holder, license_type, text)
-        dialog.present(self.props.active_window)
+        about.present(self.props.active_window, SOURCE_METAINFO)
 
 
 def main(argv):

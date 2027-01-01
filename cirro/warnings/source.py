@@ -5,15 +5,13 @@ zip is read, parsed and saved in the polling thread (docs/warnings.md)."""
 
 import logging
 import threading
-import urllib.error
-import urllib.request
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from gi.repository import GLib, GObject
 
-from cirro import USER_AGENT
+from cirro.fetch import get
 from cirro.warnings import cap
 
 log = logging.getLogger(__name__)
@@ -36,17 +34,8 @@ DIRECTORY = Path(GLib.get_user_cache_dir()) / "cirro" / "warnings"
 
 def fetch(etag=None, url=URL, timeout=30):
     """(zip bytes, ETag), or None while the ETag is unchanged."""
-    headers = {"User-Agent": USER_AGENT}
-    if etag:
-        headers["If-None-Match"] = etag
-    request = urllib.request.Request(url, headers=headers)
-    try:
-        with urllib.request.urlopen(request, timeout=timeout) as response:
-            return response.read(), response.headers.get("ETag")
-    except urllib.error.HTTPError as error:
-        if error.code == 304:
-            return None
-        raise
+    answer = get(url, etag=etag, timeout=timeout)
+    return None if answer is None else (answer.body, answer.etag)
 
 
 @dataclass(frozen=True)

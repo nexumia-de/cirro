@@ -13,10 +13,12 @@ gi.require_version("Xdp", "1.0")
 
 from gi.repository import Adw, Gtk  # noqa: E402
 
+from cirro import attribution  # noqa: E402
+from cirro.layers import catalogue  # noqa: E402
 from cirro.radar_status import NO_DATA  # noqa: E402
 from cirro.warnings import cap  # noqa: E402
 from cirro.warnings import text as warning_text  # noqa: E402
-from cirro.window import LEGEND_MIN_HEIGHT  # noqa: E402
+from cirro.window.breakpoints import LEGEND_MIN_HEIGHT  # noqa: E402
 from tests.main_loop import run_for  # noqa: E402
 from tests.widgets import descendants  # noqa: E402
 
@@ -44,7 +46,7 @@ def test_offline_is_one_state(make):
     assert not window.source.loading
     assert said(window) == (NO_DATA, NO_DATA, True)
     # A place chosen later says the same.
-    window._show_point(None, 50.1, 8.7)
+    window.selection.show_point(None, 50.1, 8.7)
     assert said(window) == (NO_DATA, NO_DATA, True)
     window._banner.emit("button-clicked")
     assert said(window) == (WAITING, "Loading radar…", False)
@@ -59,14 +61,15 @@ def test_a_source_without_data_says_whether_it_is_asked(make, loading):
     window, _ = make(places=[BERLIN], default="berlin")
     run_for(0.4)
     store = SimpleNamespace(timeline=lambda: [], analysis_time=None)
-    window._failed = loading  # the other source's state
-    real, window.source = window.source, SimpleNamespace(store=store, loading=loading, stale=False)
+    window.radar.failed = loading  # the other source's state
+    radar = window.radar
+    real, radar._source = radar._source, SimpleNamespace(store=store, loading=loading, stale=False)
     try:
-        window._on_frames_changed(window.source)
+        radar._on_frames_changed(radar._source)
         expected = (WAITING, "Loading radar…", False) if loading else (NO_DATA, NO_DATA, True)
         assert said(window) == expected
     finally:
-        window.source = real
+        radar._source = real
 
 
 @pytest.fixture
@@ -142,7 +145,7 @@ def test_outdated_warnings_say_their_age(make, status, monkeypatch):
     status(CHECKED, cap.parse_zip(CAP.read_bytes()))
     assert line(window.unknown_line) == f"No warnings {as_of}"
     assert not window.warning_line.get_visible()
-    window._select("freiburg")
+    window.selection.select("freiburg")
     assert line(window.unknown_line) is None
     assert line(window.warning_line._label) == f"3 warnings: Fog, frost, icy surfaces · {as_of}"
     window.warning_line.emit("clicked")
@@ -155,7 +158,7 @@ def test_outdated_warnings_say_their_age(make, status, monkeypatch):
     assert not window.warning_line.get_visible()
     assert line(window.unknown_line).startswith("Warnings not available since Sun ")
     # Aarhus: DWD does not warn there.
-    window._show_point(None, 56.16, 10.2)
+    window.selection.show_point(None, 56.16, 10.2)
     assert line(window.unknown_line) is None
 
 
@@ -188,7 +191,7 @@ def test_the_window_fits_the_age_of_the_warnings(make, status, height):
 @pytest.mark.parametrize("name", ["Berlin", "Garmisch-Partenkirchen, Zugspitze"])
 def test_the_undo_toast_shows_the_whole_name(make, name):
     window, toasts = make(places=[{**BERLIN, "name": name}], default="berlin")
-    window._delete("berlin")
+    window.place_actions.delete("berlin")
     (toast,) = toasts
     assert_readable(toast, f"“{name}” deleted")
     assert toast.get_button_label() == "_Undo"
@@ -236,3 +239,45 @@ def assert_readable(toast, text):
             assert ok and rect.get_x() + rect.get_width() <= overlay.get_width()
     finally:
         phone.destroy()
+
+
+@pytest.mark.parametrize("width", [861, 900])
+@pytest.mark.parametrize("zoom", [7.5, 11])
+def test_a_long_source_note_ends_before_the_map_scale(make, width, zoom):
+    """From 861 px on the scale is shown, next to the list of places: the
+    map is narrow then and the scale wide at these zoom levels."""
+    window, _ = make(places=[BERLIN], default="berlin")
+    window.set_default_size(width + BORDER, 700 + BORDER)
+    window.present()
+    credits = []
+    for layer in catalogue.LAYERS:
+        credits += [credit for credit in layer.credits if credit not in credits]
+    note, scale = window.map.get_license(), window.map.get_scale()
+    note.set_extra_text(attribution.text("dmi", True, credits))
+    window.map.get_viewport().set_zoom_level(zoom)
+    run_for(0.4)
+    assert window.get_width() == width and scale.get_mapped()
+    (_, text), (_, bar) = note.compute_bounds(window.map), scale.compute_bounds(window.map)
+    assert bar.get_width() > 60
+    assert bar.get_x() + bar.get_width() <= text.get_x()
+    # Where the note begins depends on how its text wraps; it may begin
+    # at its margin.
+    assert bar.get_x() + bar.get_width() <= note.get_margin_start()
+
+
+@pytest.mark.parametrize("zoom", [5.65, 5.8, 7.5, 11])
+def test_the_map_scale_is_as_long_as_it_says(make, zoom):
+    """libshumate's bar is a label and never shorter than its text: with
+    too small a maximum width it states less than its length."""
+    window, _ = make(places=[BERLIN], default="berlin")
+    window.set_default_size(900 + BORDER, 700 + BORDER)
+    window.present()
+    viewport, label = window.map.get_viewport(), window.map.get_scale().get_first_child()
+    viewport.set_zoom_level(zoom)
+    run_for(0.4)
+    number, unit = label.get_label().split()
+    metres = int(number) * {"m": 1, "km": 1000}[unit]
+    at = viewport.get_latitude(), viewport.get_longitude()
+    px = metres / viewport.get_reference_map_source().get_meters_per_pixel(zoom, *at)
+    _, bar = label.compute_bounds(window.map)
+    assert bar.get_width() == pytest.approx(px, abs=1)

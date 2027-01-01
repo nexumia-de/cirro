@@ -1,0 +1,1 @@
+* **Update**: [Data sources](../data-sources.md), section 7: the About dialog with the legal sections for the data and the bundled libraries moved from `cirro/main.py` (334 → 263 lines) to `cirro/about.py`; `main.py` keeps the application and its actions. No behaviour change.
