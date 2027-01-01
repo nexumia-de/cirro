@@ -11,7 +11,8 @@ from gi.repository import Adw, Gtk  # noqa: E402
 from phosh_toolkit.widgets import weakly  # noqa: E402
 
 from cirro import toasts as toast_text  # noqa: E402
-from cirro.layers import catalogue, demo  # noqa: E402
+from cirro.geoserver import demo  # noqa: E402
+from cirro.layers import catalogue  # noqa: E402
 from cirro.layers.legend import LayerLegend  # noqa: E402
 from cirro.layers.manager import LayerManager  # noqa: E402
 from cirro.layers.overlay_notes import OverlayNotes  # noqa: E402

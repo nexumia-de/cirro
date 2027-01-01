@@ -6,7 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from cirro.layers import demo, wms
+from cirro.geoserver import demo, wms
+from cirro.layers.geometry import View
 
 DEMO = Path(__file__).parent / "data" / "demo"
 LAYER = "Icon-eu_reg00625_fd_gl_T"
@@ -41,7 +42,7 @@ def test_recorded_answers(demo_mode):
     caps = wms.fetch_capabilities(LAYER)
     assert caps.reference_time == "2026-11-22T00:00:00.000Z"
     assert wms.fetch_legend(LAYER)
-    view = demo.view()
+    view = View(*demo.area())
     for hour in (4, 5, 6):
         url = wms.map_url(
             [LAYER],

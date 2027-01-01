@@ -73,11 +73,18 @@ python.install_sources(
   subdir: 'cirro',
 )
 python.install_sources(
+  'cirro/geoserver/__init__.py',
+  'cirro/geoserver/demo.py',
+  'cirro/geoserver/timeaxis.py',
+  'cirro/geoserver/wfs.py',
+  'cirro/geoserver/wms.py',
+  subdir: 'cirro/geoserver',
+)
+python.install_sources(
   'cirro/layers/__init__.py',
   'cirro/layers/cache.py',
   'cirro/layers/catalogue.py',
   'cirro/layers/control.py',
-  'cirro/layers/demo.py',
   'cirro/layers/geometry.py',
   'cirro/layers/info.py',
   'cirro/layers/legend.py',
@@ -92,11 +99,8 @@ python.install_sources(
   'cirro/layers/shown_now.py',
   'cirro/layers/station_layer.py',
   'cirro/layers/station_view.py',
-  'cirro/layers/timeaxis.py',
   'cirro/layers/variant_row.py',
   'cirro/layers/view.py',
-  'cirro/layers/wfs.py',
-  'cirro/layers/wms.py',
   subdir: 'cirro/layers',
 )
 python.install_sources(

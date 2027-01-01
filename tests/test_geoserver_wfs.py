@@ -7,7 +7,7 @@ from urllib.parse import parse_qs, urlparse
 
 import pytest
 
-from cirro.layers import wfs
+from cirro.geoserver import wfs
 
 DATA = json.loads((Path(__file__).parent / "data" / "wms" / "wfs-RBSN_FF.json").read_text())
 

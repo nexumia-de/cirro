@@ -14,7 +14,8 @@ from gi.repository import GLib, GObject
 from phosh_toolkit.widgets import weakly
 
 from cirro.attribution import MapAttribution
-from cirro.layers import catalogue, demo, geometry, info, legend_data, settings, timeaxis, wms
+from cirro.geoserver import demo, timeaxis, wms
+from cirro.layers import catalogue, geometry, info, legend_data, settings
 from cirro.layers.cache import ImageCache
 from cirro.layers.station_view import StationView
 from cirro.layers.view import LayerView

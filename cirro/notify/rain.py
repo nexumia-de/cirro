@@ -5,8 +5,8 @@ the 2–12 MB tar the map needs (docs/data-sources.md, section 2). No GTK."""
 import json
 from datetime import datetime, timedelta
 
-from cirro.layers import wms
-from cirro.layers.timeaxis import format_time
+from cirro.geoserver import wms
+from cirro.geoserver.timeaxis import format_time
 from cirro.nowcast import RAIN
 
 LAYER = "Radar_rv_product_1x1km_ger"

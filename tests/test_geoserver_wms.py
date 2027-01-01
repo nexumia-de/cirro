@@ -9,7 +9,7 @@ from urllib.parse import parse_qs, urlparse
 import pytest
 
 from cirro import fetch
-from cirro.layers import wms
+from cirro.geoserver import wms
 
 DATA = Path(__file__).parent / "data" / "wms"
 UTC = UTC

@@ -13,7 +13,7 @@ from datetime import UTC, datetime, timedelta
 from gi.repository import GLib
 from phosh_toolkit.widgets import weakly
 
-from cirro.layers import wfs, wms
+from cirro.geoserver import wfs, wms
 
 log = logging.getLogger(__name__)
 
