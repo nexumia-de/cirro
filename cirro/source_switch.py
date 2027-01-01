@@ -1,7 +1,8 @@
 """One radar source for the window that switches between providers by
 the selected place: DWD's RV, or DMI's composite in Denmark (issue #11).
 It forwards the API of RadarSource (store, loading, stale, changed,
-failed, start, set_active, refresh, set_metered) to the current one."""
+failed, start, set_active, refresh, set_metered) to the current one;
+stop() is for all of them."""
 
 from typing import Any
 
@@ -88,3 +89,9 @@ class SourceSwitch(GObject.Object):
 
     def refresh(self):
         self._current.refresh()
+
+    def stop(self):
+        """Also a source not shown now: its refresh may still run."""
+        for source in self._sources.values():
+            if isinstance(source, GObject.Object):
+                source.stop()

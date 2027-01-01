@@ -57,20 +57,32 @@ def series(
 
 
 def series_many(
-    entries, analysis_time, points, cancelled=lambda: False, sample=radar.sample_points
+    entries,
+    analysis_time,
+    points,
+    cache=None,
+    cancelled=lambda: False,
+    sample=radar.sample_points,
 ):
     """series() for several points in one pass over the frames: a list
-    of value lists, one per point, or None if cancelled."""
+    of value lists, one per point, or None if cancelled. Each member is
+    opened once, for the points `cache` does not know yet."""
+    if cache is None:
+        cache = {}
     out = [[] for _ in points]
     if not points:
         return out
     for entry in entries:
         if cancelled():
             return None
-        rates = sample(entry.data, points)
+        rates = {p: cache.get((entry.name, *p)) for p in points}
+        missing = [p for p, rate in rates.items() if rate is None]
+        if missing:
+            for point, rate in zip(missing, sample(entry.data, missing), strict=True):
+                rates[point] = cache[(entry.name, *point)] = rate
         minutes = round((entry.valid_time - analysis_time).total_seconds() / 60)
-        for values, rate in zip(out, rates, strict=False):
-            values.append(Value(entry.valid_time, minutes, entry.forecast, rate))
+        for values, point in zip(out, points, strict=True):
+            values.append(Value(entry.valid_time, minutes, entry.forecast, rates[point]))
     return out
 
 

@@ -128,3 +128,16 @@ def test_entry_decodes(store):
 def test_rejects_foreign_names(store):
     with pytest.raises(ValueError):
         store.add("../evil", SAMPLE.read_bytes())
+
+
+def test_a_closed_store_deletes_no_files(store, tmp_path):
+    """They are the next window's by then (issue #191)."""
+    add_tar(store, T0, leads=(0, 5))
+    directory = tmp_path / "frames"
+    (directory / "other").write_bytes(b"")
+    store.close()
+    store.prune()
+    store.load_cache(T0)
+    assert len(list(directory.iterdir())) == 3
+    frames.FrameStore(directory).load_cache(T0)
+    assert len(list(directory.iterdir())) == 2
