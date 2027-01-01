@@ -49,6 +49,17 @@ class FrameStore:
         self._entries = {}  # valid time → Entry
         self._analysis_time = None
         self._cache_dir = Path(cache_dir) if cache_dir else None
+        self._closed = False
+
+    @property
+    def closed(self):
+        return self._closed
+
+    def close(self):
+        """The window is closed for good: its source downloads nothing
+        more, and no file is deleted any more. The next window's store may
+        use the same directory and have newer frames in it (issue #191)."""
+        self._closed = True
 
     @property
     def analysis_time(self):
@@ -116,6 +127,8 @@ class FrameStore:
             keep = {e.name for e in self._entries.values()}
         if self._cache_dir and self._cache_dir.is_dir():
             for path in self._cache_dir.iterdir():
+                if self._closed:
+                    return
                 if path.name not in keep:
                     path.unlink(missing_ok=True)
 
@@ -137,6 +150,8 @@ class FrameStore:
         if not self._cache_dir or not self._cache_dir.is_dir():
             return
         for path in sorted(self._cache_dir.iterdir()):
+            if self._closed:
+                return
             if not self._names.fullmatch(path.name):
                 path.unlink(missing_ok=True)
                 continue

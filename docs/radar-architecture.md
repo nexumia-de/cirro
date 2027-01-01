@@ -242,6 +242,12 @@ radar source and on the location, the workers (`FrameRenderer.stop()`,
   worker (16 of 16 runs). So a worker gets the frames and a cancel flag,
   and its answer finds the widget through a weak reference on the main
   thread. A new worker must do the same.
+- **The radar source** ends after the download it waits for (`stop()` of
+  `RadarSource` and `DmiSource`; `SourceSwitch` passes it to both), and
+  its `FrameStore` is closed: it deletes no more files. The next window's
+  store uses the same directory, and the closed one's used to delete the
+  newer frames in it when its download ended (issue #191). A download of
+  a whole analysis that ends after closing is dropped, not half saved.
 - Late answers find a window without widgets: `add_toast()` and
   `_update_active()` ask `closing.closed(self)`, the other sources are
   disconnected or stopped. The next window may be open by then, so

@@ -403,7 +403,7 @@ class Window(Adw.ApplicationWindow):
         self.warnings.disconnect_by_func(self._on_warnings_changed)
         self.warnings.disconnect_by_func(self._update_warnings)
         self.data_saver.disconnect_by_func(self._on_data_saver)
-        self.source.set_active(False)
+        self.source.stop()
         for handler in (self._on_frames_changed, self._on_failed, self._update_banner):
             self.source.disconnect_by_func(handler)
         if isinstance(self.source, SourceSwitch):

@@ -37,7 +37,8 @@ whole frame; HDF5 still decompresses the member, which is one chunk.
 19:40 UTC analysis, 2026-10-26), against about 2 s for full decodes.
 Values are cached per member and point, so a new analysis only samples
 its 25 new members; the worker thread drops a computation when the
-place or the timeline changed in the meantime.
+place or the timeline changed in the meantime. The places list does the
+same for all its places with `series_many()` ([places](places.md)).
 
 # Sentence
 
