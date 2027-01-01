@@ -16,7 +16,7 @@ gi.require_version("Gtk", "4.0")
 gi.require_version("Shumate", "1.0")
 from gi.repository import Gdk, GLib, Gtk, Shumate  # noqa: E402
 
-from cirro.layers import geometry, manager, view, wms  # noqa: E402
+from cirro.layers import geometry, manager, retries, view, wms  # noqa: E402
 from cirro.layers.timeaxis import Interval, TimeAxis  # noqa: E402
 from cirro.radar_layer import RadarLayer  # noqa: E402
 from tests.main_loop import run_pending  # noqa: E402
@@ -75,6 +75,7 @@ class Server:
         self.image = png(0)
         self.requests = []  # the time of each image asked for
         self.timeless = False
+        self.failing = 0  # so many image requests fail from now on
 
     def capabilities(self, _name):
         now = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
@@ -83,6 +84,9 @@ class Server:
 
     def map(self, url):
         self.requests.append(url)
+        if self.failing:
+            self.failing -= 1
+            raise TimeoutError("timed out")
         return self.image
 
 
@@ -240,6 +244,76 @@ def test_playback_goes_on_after_panning(layers):
     layers.look(12.0)
     layers.pool.run()
     assert layers.ready(4)
+
+
+@pytest.fixture
+def stalled(layers, server, monkeypatch):
+    """stalled(n): step 3 is shown, and of the requests playback needs
+    after it the next `n` fail; those asked again wait for no clock.
+    `stalled.times` counts how often playback was told to give up."""
+    monkeypatch.setattr(retries, "DELAY", timedelta(0))
+
+    def start(failing):
+        base(layers)
+        layers.connect("stalled", lambda *_: stalled.append(True))
+        layers.show(3)
+        layers.pool.run(1)
+        server.requests.clear()
+        server.failing = failing
+        layers.pool.run()
+        # The answers' timers, and what they ask for.
+        while layers.pool.waiting():
+            layers.pool.run()
+
+    stalled = start.times = []
+    return start
+
+
+def test_a_failed_step_playback_needs_is_asked_for_again(layers, stalled):
+    stalled(manager.PREFETCH)
+    assert all(layers.ready(index) for index in range(3, 4 + manager.PREFETCH))
+    assert not stalled.times
+
+
+def test_a_step_that_keeps_failing_is_given_up(layers, server, stalled):
+    stalled(1000)
+    assert layers.ready(3) and not layers.ready(4)
+    assert len(server.requests) == manager.PREFETCH * (1 + retries.RETRIES)
+    assert stalled.times == [True]
+    # Not the step shown: nothing to say while nobody plays.
+    assert not layers.base.failed
+
+
+@pytest.mark.parametrize("again", [lambda m: m.show(3), lambda m: m.retry()], ids=["play", "retry"])
+def test_a_step_given_up_is_asked_for_again_by_the_user(layers, server, stalled, again):
+    stalled(1000)
+    server.failing = 0
+    again(layers)
+    layers.pool.run()
+    assert layers.ready(4)
+
+
+def test_a_failed_step_waits_before_it_is_asked_for_again(layers, server):
+    base(layers)
+    layers.show(3)
+    layers.pool.run(1)
+    server.failing = 1
+    layers.pool.run()
+    assert not layers.ready(4) and not layers.pool.waiting()
+    assert layers.base._retries.waiting
+
+
+@pytest.mark.parametrize(
+    "leave", [lambda m: m.close(), lambda m: m.set_active(False)], ids=["closed", "out of sight"]
+)
+def test_nothing_is_asked_for_again_when_nobody_looks(layers, server, leave):
+    base(layers)
+    layers.show(3)
+    layers.pool.run(1)
+    server.failing = 1
+    layers.pool.run()
+    leave(layers)
+    assert not layers.base._retries.waiting
 
 
 def test_scrubbing_back_and_forth_keeps_the_next_step_ready(layers):

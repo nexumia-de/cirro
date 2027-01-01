@@ -36,8 +36,14 @@ DMI hosts; the facts are verified live in
   timer: with the window left open the data was never fetched again and
   never called out of date. While "Save Mobile Data" applies, the
   10 min are 15, as its [preference](metered-polling.md) says.
+- Scans are downloaded newest first, and only those the timeline keeps:
+  not older than 60 min before the newest readable one. The list asks for
+  80 min, because the newest scan is some minutes old itself. Until issue
+  [#203](https://github.com/nexumia-de/cirro/issues/203) the oldest
+  listed scan was downloaded and dropped again at every fetch.
 - A scan that is missing on the server, cannot be read or is larger than
-  the [size limit](../radar-architecture.md) is logged and left out, and asked for again at the next fetch while DMI lists it; the
+  the [size limit](../radar-architecture.md) is logged and left out, and
+  asked for again at the next fetch while DMI lists it; the
   others are still downloaded (issue
   [#201](https://github.com/nexumia-de/cirro/issues/201)). A fetch counts
   as failed when the newest listed scan is missing afterwards, so Reload

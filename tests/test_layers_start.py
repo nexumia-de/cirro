@@ -1,6 +1,7 @@
 """A new start opens with the rain radar and brings the overlays back
 (issue #150); one tap leads back to it from another layer."""
 
+from datetime import UTC, datetime, timedelta
 from functools import partial
 from types import SimpleNamespace
 
@@ -14,6 +15,7 @@ from widgets import descendants  # noqa: E402
 
 from cirro.layers import catalogue, control, manager, settings  # noqa: E402
 from cirro.radar_layer import RadarLayer  # noqa: E402
+from cirro.radar_status import LAYER_FAILED  # noqa: E402
 from cirro.timebar import TimeBar  # noqa: E402
 
 pytestmark = pytest.mark.skipif(not Gtk.init_check(), reason="no display")
@@ -24,7 +26,12 @@ class View(GObject.Object):
 
     __gsignals__ = {
         name: (GObject.SignalFlags.RUN_FIRST, None, args)
-        for name, args in (("steps-changed", ()), ("failed", (str,)), ("image", ()))
+        for name, args in (
+            ("steps-changed", ()),
+            ("failed", (str,)),
+            ("image", ()),
+            ("stalled", ()),
+        )
     }
     caps, steps, failed, timeless = None, (), False, False
 
@@ -33,6 +40,17 @@ class View(GObject.Object):
         self.layer, self.variant_index = layer, variant
         self.variant = layer.variant(variant)
         self.drawing = RadarLayer(viewport)
+        self.loaded = set()
+        self.retried = False
+
+    def ready(self, time_):
+        return time_ in self.loaded
+
+    def now_index(self, _now):
+        return 0
+
+    def retry(self):
+        self.retried = True
 
     def set_view(self, view):
         pass
@@ -117,3 +135,52 @@ def test_the_source_note_has_one_owner(start):
     assert note.get_extra_text() == f"{DMI} · {DWD} · {catalogue.BKG}"
     layers._attribution.set_provider("dwd")
     assert note.get_extra_text() == f"{DWD} · {catalogue.BKG}"
+
+
+@pytest.fixture
+def playing(start):
+    """A layer that plays and waits for its second step."""
+    layers = start()
+    layers.toasts = []
+    layers._toasts = SimpleNamespace(add_toast=layers.toasts.append)
+    layers.show_layer("temperature")
+    first = datetime(2027, 1, 1, tzinfo=UTC)
+    view = layers.manager.base
+    view.steps = [first + timedelta(hours=hours) for hours in range(3)]
+    view.loaded = {view.steps[0]}
+    layers._timebar.set_frames([manager.Step(t, False) for t in view.steps], first)
+    layers._timebar.set_playing(True)
+    return layers
+
+
+def test_playback_that_cannot_go_on_stops_and_says_so(playing):
+    """Issue #198: the bar stayed on "Pause" and did not move."""
+    playing.manager.base.emit("stalled")
+    assert not playing._timebar.playing
+    (toast,) = playing.toasts
+    assert (toast.get_title(), toast.get_button_label()) == (LAYER_FAILED, "_Retry")
+    toast.emit("button-clicked")
+    assert playing.manager.base.retried and playing._timebar.playing
+
+
+def test_a_step_given_up_says_nothing_while_paused(playing):
+    playing._timebar.set_playing(False)
+    playing.manager.base.emit("stalled")
+    assert not playing.toasts
+
+
+def test_retry_does_not_play_what_was_paused(playing):
+    playing._timebar.set_playing(False)
+    playing.manager.base.emit("failed", "timed out")
+    (toast,) = playing.toasts
+    toast.emit("button-clicked")
+    assert playing.manager.base.retried and not playing._timebar.playing
+
+
+def test_play_selects_the_step_shown_again(playing):
+    """So that its layer asks again for the steps it gave up."""
+    bar, selected = playing._timebar, []
+    bar.set_playing(False)
+    bar.connect("selected", lambda _bar, index: selected.append(index))
+    bar.set_playing(True)
+    assert selected == [0]

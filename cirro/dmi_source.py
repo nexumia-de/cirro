@@ -159,24 +159,27 @@ class DmiSource(Source):
         GLib.idle_add(self._finished, error, manual, priority=GLib.PRIORITY_DEFAULT)
 
     def _fetch(self):
-        """Add the listed scans the store does not have. Returns why the
-        newest one is missing, None when it is there; raises when the
-        service cannot be reached."""
+        """Add the listed scans the store does not have, newest first: the
+        newest readable one decides how far back the timeline goes, and
+        older ones, which prune() would drop again, are not downloaded
+        (issue #203). Returns why the newest one is missing, None when it
+        is there; raises when the service cannot be reached."""
         have = {e.name for e in self.store.timeline()}
         added = False
-        error = None
+        errors = []  # of each scan looked at, None when it is there
         try:
-            for name, _time in scans(self._get(items_url(self._now()))):
-                if self.store.closed:
+            for name, time in reversed(scans(self._get(items_url(self._now())))):
+                t0 = self.store.analysis_time
+                if self.store.closed or (t0 and time < t0 - PAST):
                     break
-                error = None if name in have else self._add(name)
-                added = added or (name not in have and error is None)
+                errors.append(None if name in have else self._add(name))
+                added = added or (name not in have and errors[-1] is None)
         finally:
             # Also when the connection broke after the first scans.
             if added:
                 GLib.idle_add(self.emit, "changed", priority=GLib.PRIORITY_DEFAULT)
                 self.store.prune()
-        return error
+        return errors[0] if errors else None
 
     def _add(self, name):
         """Download one scan. One that is missing or unreadable is left

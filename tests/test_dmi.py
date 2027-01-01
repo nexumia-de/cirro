@@ -196,5 +196,5 @@ def test_a_stopped_dmi_source_fetches_and_deletes_nothing_more(tmp_path):
         get=get,
     )
     source._worker(manual=False, load_cache=False)
-    assert downloaded == names[:1]
+    assert downloaded == names[1:]  # the newest comes first
     assert (tmp_path / "next-window").exists()

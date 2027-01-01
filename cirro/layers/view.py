@@ -17,6 +17,7 @@ from phosh_toolkit.widgets import weakly  # noqa: E402
 
 from cirro.layers import catalogue, demo, wms  # noqa: E402
 from cirro.layers.memory import BASE_LIMIT, OVERLAY_LIMIT, ImageMemory  # noqa: E402
+from cirro.layers.retries import Retries  # noqa: E402
 from cirro.layers.timeaxis import latest_at, overlay_time, usable  # noqa: E402
 from cirro.radar_layer import RadarLayer  # noqa: E402
 
@@ -37,12 +38,15 @@ def refresh_after(axis):
 
 class LayerView(GObject.Object):
     """`steps-changed` when the time steps changed; `image` when an image
-    arrived (to check readiness while playing); `failed` with a message."""
+    arrived (to check readiness while playing); `failed` with a message;
+    `stalled` when the step playback needs next is given up after asking
+    for it again (`set_time()` and `retry()` start anew)."""
 
     __gsignals__ = {
         "steps-changed": (GObject.SignalFlags.RUN_FIRST, None, ()),
         "image": (GObject.SignalFlags.RUN_FIRST, None, ()),
         "failed": (GObject.SignalFlags.RUN_FIRST, None, (str,)),
+        "stalled": (GObject.SignalFlags.RUN_FIRST, None, ()),
     }
 
     def __init__(self, layer, variant_index, viewport, cache, executor):
@@ -65,6 +69,7 @@ class LayerView(GObject.Object):
         # url → (texture, bounds, fetched at)
         self._memory = ImageMemory(BASE_LIMIT if layer.role == catalogue.BASE else OVERLAY_LIMIT)
         self._pending = {}  # url → its future
+        self._retries = Retries(weakly(self._ask_again))
         self._failed = False
         self._closed = False
         self._timer = 0
@@ -180,12 +185,15 @@ class LayerView(GObject.Object):
         next, which are fetched too."""
         self._time = time_
         self._ahead = tuple(ahead)
+        self._retries.reset()
         self._show()
 
     def set_view(self, view):
         before = self._view
         # Recorded images cover one fixed area (store screenshots).
         self._view = demo.view() if demo.active() and view is not None else view
+        if self._view != before:
+            self._retries.reset()
         self._show()
         if self.needs_view and self._view != before:
             # What is drawn stays drawn until the new area's image is in.
@@ -199,6 +207,7 @@ class LayerView(GObject.Object):
         if active == self._active:
             return
         self._active = active
+        self._retries.reset()
         needed = self._needed()
         if active:
             self._fetch_ahead(needed)
@@ -265,8 +274,11 @@ class LayerView(GObject.Object):
     def _fetch_ahead(self, needed):
         """Requests what is missing of `_needed()` but the image to show."""
         for url, time_ in list(needed.items())[1:]:
-            if url not in self._memory:
+            if url not in self._memory and not self._retries.given_up(url):
                 self._request(url, time_, self._view)
+
+    def _ask_again(self):
+        self._fetch_ahead(self._needed())
 
     def ready(self, time_):
         return self._drawable and self._url(time_, self._view) in self._memory
@@ -303,8 +315,11 @@ class LayerView(GObject.Object):
                 return GLib.SOURCE_REMOVE
             if url == self._wanted():
                 self._fail(str(error))
+            else:
+                self._failed_ahead(url)
             return GLib.SOURCE_REMOVE
         self._failed = False
+        self._retries.loaded(url)
         needed = self._needed()
         if url not in needed and (not self._active or (self.needs_view and view != self._view)):
             return GLib.SOURCE_REMOVE  # it is on the disk, should it be wanted again
@@ -316,6 +331,16 @@ class LayerView(GObject.Object):
         self.emit("image")
         return GLib.SOURCE_REMOVE
 
+    def _failed_ahead(self, url):
+        """Playback selects nothing while it waits for the next step, so
+        nothing else would ask for that one again."""
+        ahead = list(self._needed())[1:]
+        if url not in ahead:
+            return
+        self._retries.failed(url)
+        if url == ahead[0] and self._retries.given_up(url):
+            self.emit("stalled")
+
     def _fail(self, message):
         if not self._failed:
             self._failed = True
@@ -323,6 +348,7 @@ class LayerView(GObject.Object):
 
     def retry(self):
         self._failed = False
+        self._retries.reset()
         if self.caps is None:
             self._load_capabilities()
         else:
@@ -333,6 +359,7 @@ class LayerView(GObject.Object):
         if self._timer:
             GLib.source_remove(self._timer)
             self._timer = 0
+        self._retries.reset()
         self._cancel_except(())
         self._memory.keep(())
 

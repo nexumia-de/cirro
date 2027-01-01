@@ -45,9 +45,14 @@ def layer_view(executor):
     return LayerView(layer, 0, Shumate.Viewport(), None, executor)
 
 
-def waiting_for_its_image(executor):
+def with_its_steps(executor):
     view = layer_view(executor)
     run_until(lambda: view.caps is not None)
+    return view
+
+
+def waiting_for_its_image(executor):
+    view = with_its_steps(executor)
     view.set_view(VIEW)
     return view
 
@@ -77,3 +82,20 @@ def test_a_closed_view_is_freed_while_its_image_loads(monkeypatch, blocked, exec
     monkeypatch.setattr(wms, "fetch_capabilities", lambda _name: wms.Capabilities(None))
     monkeypatch.setattr(view_module, "_load", blocked[0])
     check_freed(waiting_for_its_image, executor, blocked)
+
+
+def test_a_closed_view_does_not_wait_for_the_garbage_collector(monkeypatch, executor):
+    """Nothing the view owns holds it in turn, as its retries did."""
+    monkeypatch.setattr(wms, "fetch_capabilities", lambda _name: wms.Capabilities(None))
+    view = with_its_steps(executor)
+    alive = {"view"}
+    view.weak_ref(alive.discard, "view")
+    gc.collect()
+    gc.disable()
+    try:
+        view.close()
+        del view
+        run_pending()
+        assert not alive
+    finally:
+        gc.enable()

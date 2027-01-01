@@ -39,6 +39,7 @@ issues below decide which ones and how they are presented.
 | `cache.py` | PNGs on disk in `~/.cache/cirro/layers/`, 80 MB, least recently used out: images not used since the app started first (by file time), then in the order of use counted in memory, because files written in quick succession can have equal times; a file that vanishes while the sizes are added up or while it prunes (another window uses the same directory) is left out and never costs the image just loaded; not for timeless layers. |
 | `geometry.py` | The visible map area in Web Mercator, at most 1280 px per side. |
 | `view.py` | One shown layer: its steps (refreshed every 5 min for nowcasts, 30 min otherwise, and when the window is seen again after [more than 5 min](radar-architecture.md#back-to-now)), textures for the view and time, fetching the next four steps for playback, cancelling queued requests nobody waits for any more, dropping steps the server has no data for ("No data available", or "Could not find a match for 'time'" for the flash layers, whose `PT1M` axis has gaps). A request that still runs holds the view only weakly, so a closed view is freed at once. |
+| `retries.py` | Which failed steps that playback needs are asked for again, and when one is given up ([failed steps](#a-step-that-fails-while-playing)). |
 | `memory.py` | The decoded images in memory, bounded by bytes per layer ([memory](radar-architecture.md#map-layer-images-issue-187)). |
 | `manager.py` | Base layer plus overlays, overlays following the base layer's time (nearest own step within half a step, at least 10 min; else the newest step not after it, if at most one own step older, so hourly and daily station values stay on the radar until the next one is due), the map's source note with extra credits, the base layer's legend, tap values. |
 | `control.py` | The window side: layers button at the end of the time bar, the time bar's entries for a DWD base layer ("Loading layer…" until its capabilities are in, "No data for this layer" after a failed request or without steps, never "Loading radar…"; Retry after failed capabilities puts it back to loading), legend, failure toast ("Layer not available" with Retry, default timeout, so it does not block other toasts), tap → toast: the value and its time ("0.0 mm · 02:00"), wrapped, never cut off at 360 px; the layer is named below the map, so its title is a second line only while several layers are on the map or a short window hides the legends (issue #151). It does not know the window or the radar's frames: the window places `LayerControl.button`, tells the manager about its size and gives the picker its parent; `cirro/window/timeline.py` puts the radar back on the time bar. |
@@ -116,6 +117,23 @@ issues below decide which ones and how they are presented.
 - Checked on 2026-11-07: every catalogue entry and variant (137) loads
   its capabilities, an image and its legend from the live server;
   screenshots at 360×720 (light and dark) and 1000×700.
+
+## A step that fails while playing
+
+Playback waits for the next step and selects nothing meanwhile, so a
+failed request for it (a timeout, a dropped connection) has to be
+repeated by the layer itself (issue #198):
+
+- Each of the next four steps that fails is asked for again 3 s later,
+  at most twice (`retries.py`); selecting a step, moving the map, Retry
+  and a window that is seen again start the count anew. This is on top
+  of the one immediate repeat in `wms.py`.
+- When the next step is given up while the bar plays, playback stops and
+  the toast "Layer not available" shows; its Retry loads the steps and
+  plays on. An offline phone gets there in about 10 s; against a server
+  that lets every request time out (30 s) it takes over 1.5 min.
+- While paused nothing is said, because the step shown is there. Play
+  selects the shown step again, which asks for the given-up ones.
 
 # Layers Cirro shows
 

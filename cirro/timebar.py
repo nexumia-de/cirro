@@ -292,6 +292,10 @@ class TimeBar(Gtk.Box):
         if playing:
             if self.index == len(self._entries) - 1:
                 self._adjustment.set_value(0)
+            else:
+                # Selected again: what shows it asks again for the next
+                # frames, should they have failed to load while paused.
+                self._update(emit=True)
             self._last_tick = 0
             renderer = self.get_native().get_renderer() if self.get_native() else None
             self._fps = fps_override() or (
